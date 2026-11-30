@@ -37,6 +37,13 @@ import { env } from '../../../src/config/env.js';
 // module are unaffected -- it is still exported from here, just no longer
 // an independent literal.
 import { assertSafeMongoConnectionUri, PROTECTED_DB_NAMES } from '../../../src/config/protectedDbGuard.js';
+// Media Migration Stage 3: a SEPARATE, stricter exact-target allowlist for
+// the two scripts (batch1-import.mjs, gallery-migration.mjs) that must now
+// target ONLY the one approved Atlas TEST database/cluster -- reusing
+// (never duplicating or modifying) Bug 19's already-reviewed
+// scripts/backup/protectedDbGuard.mjs constants/functions. See
+// connectToMigrationDbWithExactTarget() below for the full rationale.
+import { BACKUP_SOURCE_DB_NAME, APPROVED_RESTORE_CLUSTER_HOST, assertExpectedRestoreClusterHost } from '../../backup/protectedDbGuard.mjs';
 
 export { PROTECTED_DB_NAMES };
 
@@ -122,4 +129,113 @@ export async function connectToMigrationDb() {
 
   await connectDb();
   return assertSafeDatabaseTarget(mongoose.connection);
+}
+
+// ---------------------------------------------------------------------------
+// Media Migration Stage 3 — strict, exact-target guard
+//
+// connectToMigrationDb() above is, by design, a BLOCKLIST: it accepts any
+// ambiently-configured database except the one standing-rules-protected
+// name, because several other scripts (batch2-import.mjs,
+// panchatantra-redirect-migration.mjs, and others) legitimately need that
+// general-purpose behavior. batch1-import.mjs and gallery-migration.mjs now
+// need something stricter: an ALLOWLIST of exactly one database
+// ("vyoma_2_0_test" on cluster "vyoma-test-cluster.ctnt2ww.mongodb.net"),
+// rejecting every other target outright -- production, the protected
+// dry-run database, vyoma_2_0_test_restore_check, or anything else -- not
+// merely "isn't the one protected name". This reuses (never duplicates or
+// modifies) scripts/backup/protectedDbGuard.mjs's already-reviewed
+// BACKUP_SOURCE_DB_NAME / APPROVED_RESTORE_CLUSTER_HOST /exact-hostname
+// comparison, which already define exactly this target for Bug 19's own
+// backup tooling.
+//
+// Hostname is checked ONLY from the configured URI's own text, BEFORE any
+// connection is attempted -- never from the post-connection
+// mongoose.connection.host. For a real mongodb+srv:// Atlas deployment,
+// connection.host resolves to one individual replica-set member's own
+// hostname (e.g. "ac-xxxxx-shard-00-01.ctnt2ww.mongodb.net"), not the SRV
+// seed hostname an operator actually configured -- comparing that against
+// APPROVED_RESTORE_CLUSTER_HOST would virtually always (and incorrectly)
+// fail. The configured URI's own hostname text, by contrast, is exactly
+// what the operator set, and is the correct and sufficient place to verify
+// cluster identity. Database NAME, unlike hostname, IS reliably reported
+// post-connection (mongoose.connection.name resolves the real, selected
+// database), so that is re-verified against the live connection as defense
+// in depth, in case a URI's path segment ever disagreed with the driver's
+// own resolution (e.g. a dbName connection option overriding the path).
+export const EXACT_TARGET_CONFIRM_ENV_VAR = 'MIGRATION_EXACT_TARGET_CONFIRM';
+
+// Step 1 (pre-connection, no network activity of any kind): validates the
+// configured URI's text alone. Throws on: missing/blank, unparseable or
+// wrong-hostname (via assertExpectedRestoreClusterHost, reused as-is), or a
+// database name that is not exactly BACKUP_SOURCE_DB_NAME -- which rejects
+// every other target (production, the protected dry-run database,
+// vyoma_2_0_test_restore_check, a typo, anything) by construction, since
+// none of those names equal "vyoma_2_0_test".
+export function assertExactMigrationTargetUri(uri, { label = 'configured' } = {}) {
+  if (typeof uri !== 'string' || !uri.trim()) {
+    throw new Error(
+      `Refusing to proceed: no ${label} MongoDB URI is set. This script may only target database ` +
+        `"${BACKUP_SOURCE_DB_NAME}" on cluster "${APPROVED_RESTORE_CLUSTER_HOST}" -- that exact target must be ` +
+        'explicitly configured before any connection is attempted.'
+    );
+  }
+  const uriText = uri.trim();
+  assertExpectedRestoreClusterHost(uriText, { label });
+  const dbName = extractConfiguredDatabaseName(uriText);
+  if (dbName !== BACKUP_SOURCE_DB_NAME) {
+    throw new Error(
+      `Refusing to proceed: the ${label} URI resolves to database "${dbName || '(none -- URI has no database-name segment)'}", ` +
+        `not the one approved target "${BACKUP_SOURCE_DB_NAME}". Aborting before any connection.`
+    );
+  }
+  return dbName;
+}
+
+// Step 2 (post-connection): re-verifies the database the MongoDB client
+// actually resolved to (connection.name), never its host. Also re-runs the
+// existing protected-name blocklist (assertSafeDatabaseTarget) first, as
+// defense in depth -- redundant given the allowlist below, but keeps this
+// function consistent with every other guard in this file.
+export function assertExactMigrationTargetConnection(connection) {
+  assertSafeDatabaseTarget(connection);
+  const actualName = connection?.name || connection?.db?.databaseName || null;
+  if (actualName !== BACKUP_SOURCE_DB_NAME) {
+    throw new Error(
+      `Refusing to proceed: the MongoDB client actually connected to database "${actualName}", not the expected ` +
+        `"${BACKUP_SOURCE_DB_NAME}". Aborting before any read or write.`
+    );
+  }
+  return actualName;
+}
+
+// commit=true additionally requires an explicit, independently-typed
+// operator confirmation -- the same convention already established by
+// scripts/wordpress/import/migrationTargetGuard.mjs's MIGRATION_TARGET_CONFIRM
+// -- before any connection is attempted. A dry-run never writes, so it does
+// not require this; --commit always means "about to write for real".
+function assertExplicitCommitConfirmation(commit, envObject) {
+  if (!commit) return;
+  const confirm = envObject[EXACT_TARGET_CONFIRM_ENV_VAR];
+  if (confirm !== BACKUP_SOURCE_DB_NAME) {
+    throw new Error(
+      `Refusing to --commit: set ${EXACT_TARGET_CONFIRM_ENV_VAR}="${BACKUP_SOURCE_DB_NAME}" to explicitly confirm you ` +
+        `intend to write to exactly this database, before any connection is attempted. (Expected ` +
+        `"${BACKUP_SOURCE_DB_NAME}", got ${confirm === undefined ? 'unset' : JSON.stringify(confirm)}.)`
+    );
+  }
+}
+
+// Connects via the app's own connectDb() (unmodified), after the strict
+// pre-connection checks above, and re-verifies post-connection. `commit`
+// must be passed explicitly by the caller (its own --commit flag) so a
+// dry-run is never asked for the confirmation env var.
+export async function connectToMigrationDbWithExactTarget({ commit = false, envObject = process.env } = {}) {
+  const configuredUri = env.mongodbUri;
+  assertExactMigrationTargetUri(configuredUri, { label: 'configured' });
+  assertExplicitCommitConfirmation(commit, envObject);
+  assertSafeMongoConnectionUri(configuredUri, { label: 'configured' }); // existing blocklist, defense in depth
+
+  await connectDb();
+  return assertExactMigrationTargetConnection(mongoose.connection);
 }

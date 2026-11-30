@@ -21,6 +21,31 @@
 // migrationRevision.test.js, patronsRestorationMigrations.test.js, and
 // leadershipAwardsImagesMigration.test.js.
 //
+// Media Migration Stage 3 — gallery-migration.mjs moved OFF the shared,
+// blocklist-only connectToMigrationDb() for the same reason as the three
+// scripts above: it is now commit-capable against the one approved Atlas
+// TEST database and must use the stricter, exact-allowlist
+// connectToMigrationDbWithExactTarget() (migrationDb.mjs) instead. Removed
+// from MIGRATION_SCRIPTS below; its own dedicated wiring/field-scope
+// coverage lives in Backend/src/modules/content/galleryMigration.safety.test.js,
+// and the new guard's own behavior is covered directly in migrationDb.test.js.
+//
+// Media Migration Stage 7 Priority 1 — events-migration.mjs and
+// events-general-migration.mjs moved OFF connectToMigrationDb() for the
+// same reason: both are now commit-capable against the one approved Atlas
+// TEST database (events-general-migration.mjs additionally depends on
+// events-migration.mjs's own committed baseline, making exact-target
+// enforcement especially important here). Removed from MIGRATION_SCRIPTS
+// below; dedicated wiring/field-scope coverage lives in
+// Backend/src/modules/content/eventsMigration.safety.test.js.
+//
+// Media Migration Stage 7 Priority 3 — newsletter-migration.mjs,
+// newsletter-cover-migration.mjs, and press-media-migration.mjs moved OFF
+// connectToMigrationDb() for the same reason: all three are now commit-
+// capable against the one approved Atlas TEST database. Removed from
+// MIGRATION_SCRIPTS below; dedicated wiring/field-scope coverage lives in
+// Backend/src/modules/content/newsletterPressMigration.safety.test.js.
+//
 // What this file checks, and why it's enough:
 //   - Every script now delegates its database connection to the single,
 //     shared, already-and-separately-tested connectToMigrationDb()
@@ -59,15 +84,9 @@ const MIGRATION_SCRIPTS = [
   'credibility-documents-migration.mjs',
   'donate-subscription-link-migration.mjs',
   'donation-scheme-images-migration.mjs',
-  'events-general-migration.mjs',
-  'events-migration.mjs',
   'fix-legal-body.mjs',
-  'gallery-migration.mjs',
   'leadership-coreteam-bg-removal-apply.mjs',
-  'newsletter-cover-migration.mjs',
-  'newsletter-migration.mjs',
   'patron-test-category-cleanup.mjs',
-  'press-media-migration.mjs',
   'social-impact-fy25-migration.mjs',
   'testimonial-images-migration.mjs',
   'volunteer-images-migration.mjs',
@@ -86,7 +105,16 @@ test(`exactly ${MIGRATION_SCRIPTS.length} migration scripts + ${DEPLOY_SCRIPTS.l
   // Task 7D.33 — 27 -> 24: patrons-migration.mjs, patron-categories-unify-
   // migration.mjs, and leadership-awards-images-migration.mjs moved to
   // their own dedicated test coverage (see this file's header comment).
-  assert.equal(MIGRATION_SCRIPTS.length, 24);
+  // Media Migration Stage 3 — 24 -> 23: gallery-migration.mjs moved to its
+  // own dedicated test coverage for the same reason (see header comment).
+  // Media Migration Stage 7 Priority 1 — 23 -> 21: events-migration.mjs and
+  // events-general-migration.mjs moved to their own dedicated test coverage
+  // for the same reason (see header comment).
+  // Media Migration Stage 7 Priority 3 — 21 -> 18: newsletter-migration.mjs,
+  // newsletter-cover-migration.mjs, and press-media-migration.mjs moved to
+  // their own dedicated test coverage for the same reason (see header
+  // comment).
+  assert.equal(MIGRATION_SCRIPTS.length, 18);
   assert.equal(DEPLOY_SCRIPTS.length, 1);
 });
 

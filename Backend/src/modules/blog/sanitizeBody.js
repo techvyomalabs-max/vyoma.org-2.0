@@ -38,6 +38,49 @@ const ALIGNABLE_TAGS = ['p', 'h1', 'h2', 'h3', 'h4', 'td'];
 const IMAGE_ALLOWED_HOSTS = new Set(['vyoma.org', 'www.vyoma.org']);
 const IMAGE_S3_HOST_RE = /^[a-z0-9.-]+\.s3\.[a-z0-9-]+\.amazonaws\.com$/i;
 
+// Media Migration Stage 7 Priority 2 (Blog inline-image preservation) --
+// a DELIBERATELY NARROW addition, not a general "trust this hostname"
+// rule like IMAGE_ALLOWED_HOSTS/IMAGE_S3_HOST_RE above. Three independent
+// conditions must ALL hold before an image src on this server's own
+// backend is ever accepted:
+//   1. The URL's origin (protocol + hostname + port) must match this
+//      server's own already-configured BACKEND_PUBLIC_URL EXACTLY -- never
+//      a hardcoded literal, so this is automatically correct for TEST now
+//      and for the real production backend later with no further code
+//      change, and never a substring/suffix match.
+//   2. The protocol component of that origin must be https -- enforced by
+//      requiring BACKEND_PUBLIC_URL itself to be https (see
+//      getBackendPublicImageOrigin() below); a misconfigured http value is
+//      refused outright, never silently accepted.
+//   3. The PATH must be exactly /api/v1/public/blog-inline-images/<id>,
+//      where <id> is exactly a 24-hex-character Mongo ObjectId -- not an
+//      arbitrary path on this hostname. This is what keeps the addition
+//      scoped to this one route rather than trusting the entire backend
+//      origin for any path.
+// A query string or hash fragment never affects this check (both are
+// irrelevant to url.pathname) and can never be used to smuggle a
+// different, unintended resource past the path regex above.
+const BLOG_INLINE_IMAGE_PATH_RE = /^\/api\/v1\/public\/blog-inline-images\/[a-f0-9]{24}$/i;
+
+function getBackendPublicImageOrigin() {
+  if (!env.backendPublicUrl) return null;
+  let parsed;
+  try {
+    parsed = new URL(env.backendPublicUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:') return null;
+  return parsed.origin;
+}
+
+function isBlogInlineImageSrc(url) {
+  const backendOrigin = getBackendPublicImageOrigin();
+  if (!backendOrigin) return false;
+  if (url.origin !== backendOrigin) return false;
+  return BLOG_INLINE_IMAGE_PATH_RE.test(url.pathname);
+}
+
 function isSafeImageSrc(src) {
   if (typeof src !== 'string' || !src) return false;
   let url;
@@ -54,7 +97,12 @@ function isSafeImageSrc(src) {
     String(url.port || '') === String(env.port) &&
     url.pathname.startsWith('/local-media/');
 
-  return isLocalDevHost || IMAGE_ALLOWED_HOSTS.has(url.hostname) || IMAGE_S3_HOST_RE.test(url.hostname);
+  return (
+    isLocalDevHost ||
+    IMAGE_ALLOWED_HOSTS.has(url.hostname) ||
+    IMAGE_S3_HOST_RE.test(url.hostname) ||
+    isBlogInlineImageSrc(url)
+  );
 }
 
 export function sanitizeBlogBody(html) {

@@ -54,7 +54,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { disconnectDb } from '../../../src/config/db.js';
-import { connectToMigrationDb } from './migrationDb.mjs';
+// Media Migration Stage 7 Priority 3: upgraded from the shared, blocklist-
+// only connectToMigrationDb() to the stricter, exact-allowlist
+// connectToMigrationDbWithExactTarget() -- same guard Gallery/Events already
+// use (Media Migration Stage 3 / Stage 7 Priority 1).
+import { connectToMigrationDbWithExactTarget } from './migrationDb.mjs';
 import { pathToFileURL } from 'node:url';
 import { ContentModel } from '../../../src/modules/content/content.model.js';
 
@@ -365,7 +369,7 @@ async function main() {
   console.log(`[OK] Built: 1 latest, ${NEWSLETTER_ARCHIVE.reduce((n, g) => n + g.issues.length, 0)} archive issues across ${NEWSLETTER_ARCHIVE.length} year group(s), ${NEWSLETTER_SPECIAL.length} special issue(s).`);
   console.log(`[OK] ${withUrl} of ${LEGACY_ISSUES.length} issues have a destination URL; 1 (Vol.1, Dec 2011) intentionally has none (cover image only, per instruction not to add a cover-image field).`);
 
-  const dbName = await connectToMigrationDb();
+  const dbName = await connectToMigrationDbWithExactTarget({ commit });
   try {
     console.log('[OK] Connected to configured MongoDB (URI value not printed; database name:', dbName || '(unknown)', ').');
     const { errors: baselineErrors, docs } = await assertBaseline();

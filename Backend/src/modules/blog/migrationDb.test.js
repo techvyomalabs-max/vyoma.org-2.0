@@ -24,7 +24,12 @@ import {
   assertSafeDatabaseTarget,
   extractConfiguredDatabaseName,
   connectToMigrationDb,
+  EXACT_TARGET_CONFIRM_ENV_VAR,
+  assertExactMigrationTargetUri,
+  assertExactMigrationTargetConnection,
+  connectToMigrationDbWithExactTarget,
 } from '../../../scripts/wordpress/import/migrationDb.mjs';
+import { BACKUP_SOURCE_DB_NAME, APPROVED_RESTORE_CLUSTER_HOST } from '../../../scripts/backup/protectedDbGuard.mjs';
 
 const MIGRATION_DB_SOURCE = fs.readFileSync(
   new URL('../../../scripts/wordpress/import/migrationDb.mjs', import.meta.url),
@@ -203,4 +208,168 @@ test('connectToMigrationDb() succeeds against an explicit, disposable mongodb-me
       await disconnectDb();
     }
   });
+});
+
+// ---------------------------------------------------------------------------
+// Media Migration Stage 3 — strict exact-target guard
+// (assertExactMigrationTargetUri / assertExactMigrationTargetConnection /
+// connectToMigrationDbWithExactTarget), required by batch1-import.mjs and
+// gallery-migration.mjs now that they are commit-capable against the one
+// approved Atlas TEST database. All of these checks are pure string
+// parsing or local-connection-name checks -- no network activity against
+// the real Atlas cluster is ever made or needed to exercise them; a test
+// that actually SUCCEEDED in connecting would require reaching the real
+// "vyoma-test-cluster.ctnt2ww.mongodb.net" host, which is exactly what
+// "no live database connections" (this project's own standing rule for
+// offline test suites) forbids -- so only the rejection paths and the pure
+// pre-connection accept path are exercised here.
+// ---------------------------------------------------------------------------
+
+const REAL_HOST = APPROVED_RESTORE_CLUSTER_HOST; // 'vyoma-test-cluster.ctnt2ww.mongodb.net'
+const REAL_DB = BACKUP_SOURCE_DB_NAME; // 'vyoma_2_0_test'
+
+test('EXACT_TARGET_CONFIRM_ENV_VAR is the expected, documented env var name', () => {
+  assert.equal(EXACT_TARGET_CONFIRM_ENV_VAR, 'MIGRATION_EXACT_TARGET_CONFIRM');
+});
+
+test('assertExactMigrationTargetUri accepts the exact approved host+database, with no network connection', () => {
+  const dbName = assertExactMigrationTargetUri(`mongodb+srv://${REAL_HOST}/${REAL_DB}?retryWrites=true`);
+  assert.equal(dbName, REAL_DB);
+});
+
+test('assertExactMigrationTargetUri rejects a missing/blank URI', () => {
+  assert.throws(() => assertExactMigrationTargetUri(undefined), /no configured MongoDB URI is set/);
+  assert.throws(() => assertExactMigrationTargetUri(''), /no configured MongoDB URI is set/);
+  assert.throws(() => assertExactMigrationTargetUri('   '), /no configured MongoDB URI is set/);
+});
+
+test('assertExactMigrationTargetUri rejects a malformed/unparseable URI', () => {
+  assert.throws(() => assertExactMigrationTargetUri('not a uri'), /could not be parsed as a valid URI/);
+});
+
+test('assertExactMigrationTargetUri rejects the wrong hostname, even with the correct database name', () => {
+  assert.throws(
+    () => assertExactMigrationTargetUri(`mongodb+srv://wrong-cluster.example.net/${REAL_DB}`),
+    /not the expected "vyoma-test-cluster\.ctnt2ww\.mongodb\.net"/
+  );
+});
+
+test('assertExactMigrationTargetUri rejects a deceptive hostname that merely contains the approved host as a substring', () => {
+  assert.throws(() => assertExactMigrationTargetUri(`mongodb+srv://evil-${REAL_HOST}/${REAL_DB}`), /not the expected/);
+  assert.throws(() => assertExactMigrationTargetUri(`mongodb+srv://${REAL_HOST}.attacker.example/${REAL_DB}`), /not the expected/);
+});
+
+test('assertExactMigrationTargetUri rejects the wrong database name on the correct host (production/other)', () => {
+  assert.throws(
+    () => assertExactMigrationTargetUri(`mongodb+srv://${REAL_HOST}/vyoma_2_0_production`),
+    /not the one approved target "vyoma_2_0_test"/
+  );
+});
+
+test('assertExactMigrationTargetUri rejects the protected dry-run database name on the correct host', () => {
+  assert.throws(
+    () => assertExactMigrationTargetUri(`mongodb+srv://${REAL_HOST}/vyoma_migration_dryrun`),
+    /not the one approved target "vyoma_2_0_test"/
+  );
+});
+
+test('assertExactMigrationTargetUri rejects the restore-check database name on the correct host', () => {
+  assert.throws(
+    () => assertExactMigrationTargetUri(`mongodb+srv://${REAL_HOST}/vyoma_2_0_test_restore_check`),
+    /not the one approved target "vyoma_2_0_test"/
+  );
+});
+
+test('assertExactMigrationTargetUri rejects a URI with no database-name segment at all (ambiguous target)', () => {
+  assert.throws(() => assertExactMigrationTargetUri(`mongodb+srv://${REAL_HOST}/`), /not the one approved target/);
+});
+
+test('assertExactMigrationTargetConnection accepts a connection whose resolved name is exactly the approved database', async () => {
+  await mongoose.connect(mem.getUri(REAL_DB));
+  try {
+    assert.equal(assertExactMigrationTargetConnection(mongoose.connection), REAL_DB);
+  } finally {
+    await mongoose.disconnect();
+  }
+});
+
+test('assertExactMigrationTargetConnection rejects a connection whose resolved name differs from the approved database (post-connection mismatch)', async () => {
+  await mongoose.connect(mem.getUri('some_other_live_database'));
+  try {
+    assert.throws(
+      () => assertExactMigrationTargetConnection(mongoose.connection),
+      /actually connected to database "some_other_live_database".*expected.*vyoma_2_0_test/s
+    );
+  } finally {
+    await mongoose.disconnect();
+  }
+});
+
+test('assertExactMigrationTargetConnection rejects the protected dry-run database even if somehow reached', async () => {
+  await mongoose.connect(mem.getUri('vyoma_migration_dryrun'));
+  try {
+    assert.throws(() => assertExactMigrationTargetConnection(mongoose.connection), /protected list/);
+  } finally {
+    await mongoose.disconnect();
+  }
+});
+
+test('connectToMigrationDbWithExactTarget() validates host+database from the configured URI BEFORE calling connectDb() (static source order)', () => {
+  const precheckIdx = MIGRATION_DB_SOURCE.indexOf('assertExactMigrationTargetUri(configuredUri');
+  const commitCheckIdx = MIGRATION_DB_SOURCE.indexOf('assertExplicitCommitConfirmation(commit', precheckIdx);
+  const connectIdx = MIGRATION_DB_SOURCE.indexOf('await connectDb();', precheckIdx);
+  assert.ok(precheckIdx !== -1, 'expected the pre-check to call assertExactMigrationTargetUri(configuredUri, ...)');
+  assert.ok(commitCheckIdx !== -1 && commitCheckIdx > precheckIdx, 'expected the commit-confirmation check after the host/database pre-check');
+  assert.ok(connectIdx !== -1 && connectIdx > commitCheckIdx, 'the configured-target and confirmation checks must both run before connectDb() is ever called');
+});
+
+test('connectToMigrationDbWithExactTarget() rejects an unconfigured target before connecting, opening no connection at all', async () => {
+  await withEnv({ nodeEnv: 'development', mongodbUri: undefined }, async () => {
+    await assert.rejects(() => connectToMigrationDbWithExactTarget({ commit: false }), /no configured MongoDB URI is set/);
+    assert.equal(mongoose.connection.readyState, 0, 'no connection should exist after a pre-connection rejection');
+  });
+});
+
+test('connectToMigrationDbWithExactTarget() rejects the wrong host before connecting, opening no connection at all', async () => {
+  await withEnv({ nodeEnv: 'development', mongodbUri: `mongodb+srv://wrong-cluster.example.net/${REAL_DB}` }, async () => {
+    await assert.rejects(() => connectToMigrationDbWithExactTarget({ commit: false }), /not the expected "vyoma-test-cluster\.ctnt2ww\.mongodb\.net"/);
+    assert.equal(mongoose.connection.readyState, 0);
+  });
+});
+
+test('connectToMigrationDbWithExactTarget() rejects the wrong database before connecting, opening no connection at all', async () => {
+  await withEnv({ nodeEnv: 'development', mongodbUri: `mongodb+srv://${REAL_HOST}/some_other_db` }, async () => {
+    await assert.rejects(() => connectToMigrationDbWithExactTarget({ commit: false }), /not the one approved target "vyoma_2_0_test"/);
+    assert.equal(mongoose.connection.readyState, 0);
+  });
+});
+
+test('connectToMigrationDbWithExactTarget({ commit: true }) requires MIGRATION_EXACT_TARGET_CONFIRM to exactly equal the resolved database name', async () => {
+  await withEnv({ nodeEnv: 'development', mongodbUri: `mongodb+srv://${REAL_HOST}/${REAL_DB}` }, async () => {
+    await assert.rejects(
+      () => connectToMigrationDbWithExactTarget({ commit: true, envObject: {} }),
+      /set MIGRATION_EXACT_TARGET_CONFIRM="vyoma_2_0_test" to explicitly confirm/
+    );
+    assert.equal(mongoose.connection.readyState, 0, 'must reject before connecting when the confirmation is missing');
+
+    await assert.rejects(
+      () => connectToMigrationDbWithExactTarget({ commit: true, envObject: { MIGRATION_EXACT_TARGET_CONFIRM: 'wrong_value' } }),
+      /set MIGRATION_EXACT_TARGET_CONFIRM="vyoma_2_0_test" to explicitly confirm/
+    );
+    assert.equal(mongoose.connection.readyState, 0, 'must reject before connecting when the confirmation value is wrong');
+  });
+});
+
+test('connectToMigrationDbWithExactTarget({ commit: false }) (dry-run) does not require MIGRATION_EXACT_TARGET_CONFIRM at all', () => {
+  // Purely a pre-connection check of the confirmation gate itself: dry-run
+  // never reaches connectDb() in this test either (mongodbUri is left as
+  // whatever this process's real ambient value is, which this assertion
+  // does not depend on) -- it only proves the function does not throw the
+  // confirmation error for a dry-run, by checking the gate function takes
+  // the early return path. Exercised indirectly via assertExactMigrationTargetUri
+  // succeeding alone would still throw on commit's confirmation check if that
+  // gate were wrongly unconditional -- this test pins that it is not.
+  const commitIdx = MIGRATION_DB_SOURCE.indexOf('function assertExplicitCommitConfirmation(commit, envObject) {');
+  const earlyReturnIdx = MIGRATION_DB_SOURCE.indexOf('if (!commit) return;', commitIdx);
+  assert.ok(commitIdx !== -1 && earlyReturnIdx !== -1 && earlyReturnIdx > commitIdx, 'expected an early return for a non-commit (dry-run) call');
 });

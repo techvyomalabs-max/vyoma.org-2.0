@@ -39,7 +39,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { disconnectDb } from '../../../src/config/db.js';
-import { connectToMigrationDb } from './migrationDb.mjs';
+// Media Migration Stage 7 Priority 3: upgraded from the shared, blocklist-
+// only connectToMigrationDb() to the stricter, exact-allowlist
+// connectToMigrationDbWithExactTarget() -- same guard Gallery/Events already
+// use (Media Migration Stage 3 / Stage 7 Priority 1).
+import { connectToMigrationDbWithExactTarget } from './migrationDb.mjs';
 import { pathToFileURL } from 'node:url';
 import { ContentModel } from '../../../src/modules/content/content.model.js';
 
@@ -174,7 +178,7 @@ async function main() {
   }
   console.log(`[OK] Manifest self-check passed: ${EXPECTED_RADIO} radio URLs, ${EXPECTED_SECTIONS} sections, ${totalClippings} total clipping items.`);
 
-  const dbName = await connectToMigrationDb();
+  const dbName = await connectToMigrationDbWithExactTarget({ commit });
   try {
     console.log('[OK] Connected to configured MongoDB (URI value not printed; database name:', dbName || '(unknown)', ').');
     const docs = {};

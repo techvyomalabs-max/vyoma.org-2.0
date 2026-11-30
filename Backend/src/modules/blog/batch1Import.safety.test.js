@@ -42,8 +42,14 @@ import {
   upsertBlogPosts,
   assertSafeDatabaseTarget,
   assertDisposableTestDatabase,
+  assertNoConflictingModeFlags,
+  validateParsedContent,
+  classifyBaselineState,
   DEFAULT_WXR_PATH,
+  computeImageIssuesSignature,
+  ACCEPT_DROPPED_INLINE_IMAGES_ENV_VAR,
 } from '../../../scripts/wordpress/import/batch1-import.mjs';
+import { ContentModel } from '../content/content.model.js';
 import { BlogPostModel } from './blogPost.model.js';
 import { BlogPostRevisionModel } from './blogPostRevision.model.js';
 import { BlogCategoryModel } from './blogCategory.model.js';
@@ -344,6 +350,23 @@ test('finding: inline images hosted on Google\'s image CDN (not vyoma.org) are d
   }
 });
 
+test('computeImageIssuesSignature is deterministic, order-independent, and sensitive to any change in the issue list', () => {
+  const a = ['issue for post X: url1', 'issue for post Y: url2'];
+  const b = ['issue for post Y: url2', 'issue for post X: url1']; // same set, different order
+  const c = ['issue for post X: url1', 'issue for post Z: url3']; // a genuinely different set
+  assert.equal(computeImageIssuesSignature(a), computeImageIssuesSignature(a), 'must be deterministic for the same input');
+  assert.equal(computeImageIssuesSignature(a), computeImageIssuesSignature(b), 'must not depend on array order');
+  assert.notEqual(computeImageIssuesSignature(a), computeImageIssuesSignature(c), 'a different issue set must produce a different signature');
+  assert.match(computeImageIssuesSignature(a), /^[0-9a-f]{64}$/, 'must be a 64-hex-character SHA256');
+});
+
+test('the --commit image-preservation gate only accepts an EXACT signature match via the documented env var (static source check)', () => {
+  const source = fs.readFileSync(new URL('../../../scripts/wordpress/import/batch1-import.mjs', import.meta.url), 'utf8');
+  assert.ok(source.includes(`process.env[ACCEPT_DROPPED_INLINE_IMAGES_ENV_VAR]`), 'gate must read the documented env var, not an ad-hoc one');
+  assert.ok(source.includes('acceptedSignature === issuesSignature'), 'gate must require an EXACT signature match, never a truthy/boolean check alone');
+  assert.equal(ACCEPT_DROPPED_INLINE_IMAGES_ENV_VAR, 'BLOG_ACCEPT_DROPPED_INLINE_IMAGES_SHA256');
+});
+
 test('sanitization preserves required formatting tags (headings, lists, links, tables) wherever the raw post already uses them', (t) => {
   if (!wxrExists) return t.skip(WXR_SKIP);
   // img is checked separately above -- vyoma.org-hosted images survive,
@@ -466,24 +489,26 @@ test('assertDisposableTestDatabase accepts a connection that genuinely matches t
 // unguarded connectDb() call site, this test fails instead of silently
 // losing coverage.
 //
-// Task 7H.2: batch1-import.mjs no longer calls connectDb() +
-// assertSafeDatabaseTarget() as two separate statements at each call site --
-// both are now combined inside migrationDb.mjs's connectToMigrationDb(),
-// which this file calls instead. That guarantee is therefore baked into the
-// shared helper itself (exercised directly by migrationDb.test.js), not
-// something a call site here could accidentally detach from. This test now
+// Task 7H.2 (updated, Media Migration Stage 3): batch1-import.mjs no longer
+// calls connectDb() + assertSafeDatabaseTarget() as two separate statements
+// at each call site -- both are now combined inside migrationDb.mjs's
+// connectToMigrationDbWithExactTarget(), which this file calls instead (the
+// stricter, exact-allowlist guard required once this script became
+// commit-capable against the one approved Atlas TEST database -- see
+// migrationDb.test.js for that guard's own direct coverage). This test now
 // confirms two things: this file has exactly the expected two call sites to
 // the guarded helper, and it never bypasses it with a raw, unguarded
-// connectDb() call of its own.
-test('batch1-import.mjs connects to MongoDB only through the shared, guarded connectToMigrationDb()', async () => {
+// connectDb() call or the older, weaker connectToMigrationDb() of its own.
+test('batch1-import.mjs connects to MongoDB only through the shared, guarded connectToMigrationDbWithExactTarget()', async () => {
   const fs = await import('node:fs');
   const sourcePath = new URL('../../../scripts/wordpress/import/batch1-import.mjs', import.meta.url);
   const source = fs.readFileSync(sourcePath, 'utf8');
-  const guardedCalls = [...source.matchAll(/await connectToMigrationDb\(\);/g)];
+  const guardedCalls = [...source.matchAll(/await connectToMigrationDbWithExactTarget\(\{ commit \}\);/g)];
   // One in main() (the full importer path), one in runFixMediaSync() -- if
   // this count ever changes, that's worth a deliberate look.
-  assert.equal(guardedCalls.length, 2, 'expected exactly two connectToMigrationDb() call sites (main() and runFixMediaSync())');
-  assert.ok(!/\bawait connectDb\(\)/.test(source), 'must not call connectDb() directly anywhere -- only through connectToMigrationDb()');
+  assert.equal(guardedCalls.length, 2, 'expected exactly two connectToMigrationDbWithExactTarget() call sites (main() and runFixMediaSync())');
+  assert.ok(!/\bawait connectDb\(\)/.test(source), 'must not call connectDb() directly anywhere -- only through connectToMigrationDbWithExactTarget()');
+  assert.ok(!/\bawait connectToMigrationDb\(\)/.test(source), 'must not use the weaker, blocklist-only connectToMigrationDb() -- this file requires the exact-target allowlist');
 });
 
 // Point 4: document, without touching, the 5 real posts whose inline images
@@ -540,4 +565,89 @@ test('finding: documents the exact Google-hosted image URLs and per-post counts 
 
   const totalAffectedImages = Object.values(EXPECTED_GOOGLE_HOSTED_IMAGES).reduce((sum, arr) => sum + arr.length, 0);
   assert.equal(totalAffectedImages, 8, '5 posts, 8 total Google-hosted images expected to be dropped (3+1+2+1+1)');
+});
+
+// ---------------------------------------------------------------------------
+// Media Migration Stage 3 — --blog-only mode: Blog and Testimonial content
+// must be independently migratable, and --blog-only must never read,
+// validate, or write HOME_TESTIMONIALS / TESTIMONIALS_FEATURED /
+// TESTIMONIALS_ALL (the dedicated, 86-item testimonial-final-migration.mjs
+// is now the sole authoritative path for that data).
+// ---------------------------------------------------------------------------
+
+function makeSyntheticBlogPosts() {
+  return Array.from({ length: 19 }, (_, i) => ({
+    postId: String(i + 1),
+    title: `Synthetic Post ${i + 1}`,
+    oldSlug: `synthetic-post-${i + 1}`,
+    postDate: '2024-01-01 00:00:00',
+    author: 'Tester',
+    categories: ['Synthetic'],
+    tags: [],
+    bodyHtml: '<p>Synthetic body</p>',
+    rankMathTitle: null,
+    rankMathDescription: null,
+  }));
+}
+
+test('assertNoConflictingModeFlags throws when --blog-only and --fix-media-sync are combined', () => {
+  assert.throws(() => assertNoConflictingModeFlags(true, true), /must never be combined/);
+});
+
+test('assertNoConflictingModeFlags does not throw for any other flag combination', () => {
+  assert.doesNotThrow(() => assertNoConflictingModeFlags(true, false));
+  assert.doesNotThrow(() => assertNoConflictingModeFlags(false, true));
+  assert.doesNotThrow(() => assertNoConflictingModeFlags(false, false));
+});
+
+test('validateParsedContent({ blogOnly: true }) skips all testimonial checks, even with clearly invalid/absent testimonial source data', () => {
+  const parsed = { blogPosts: makeSyntheticBlogPosts(), testimonials: [{ postId: '1', name: 'Nobody', designation: null, category: 'Old', quote: 'q' }] };
+  const { errors, homeSlider, old } = validateParsedContent(parsed, { blogOnly: true });
+  assert.deepEqual(errors, [], 'expected zero errors: Blog data is valid and testimonial data is intentionally not checked in --blog-only mode');
+  assert.deepEqual(homeSlider, []);
+  assert.deepEqual(old, []);
+});
+
+test('validateParsedContent (default, blogOnly omitted) still validates testimonials and reports the same invalid data as an error', () => {
+  const parsed = { blogPosts: makeSyntheticBlogPosts(), testimonials: [{ postId: '1', name: 'Nobody', designation: null, category: 'Old', quote: 'q' }] };
+  const { errors } = validateParsedContent(parsed);
+  assert.ok(errors.some((e) => e.includes('dipl-testimonial')), 'expected the testimonial-count error to still fire outside --blog-only mode');
+});
+
+test('classifyBaselineState({ blogOnly: true }) does not require pages/home or media Content documents to exist', async () => {
+  await resetBlog();
+  await ContentModel.deleteMany({ type: { $in: ['pages/home', 'pages/media', 'media'] } });
+  const result = await classifyBaselineState([], [], { blogOnly: true });
+  assert.deepEqual(result.errors, [], '--blog-only mode must not require any testimonial-related Content baseline');
+});
+
+test('classifyBaselineState (default, blogOnly omitted) still requires the pages/home Content document to exist', async () => {
+  await resetBlog();
+  await ContentModel.deleteMany({ type: { $in: ['pages/home', 'pages/media', 'media'] } });
+  const result = await classifyBaselineState([], []);
+  assert.ok(
+    result.errors.some((e) => e.includes('pages/home')),
+    'expected a baseline error about the missing pages/home Content document outside --blog-only mode'
+  );
+});
+
+test('main()\'s testimonial-field writes (pages/home + writeMediaTestimonials) are gated behind "if (!blogOnly)" in both the plan log and the commit path', async () => {
+  const fs = await import('node:fs');
+  const source = fs.readFileSync(new URL('../../../scripts/wordpress/import/batch1-import.mjs', import.meta.url), 'utf8');
+  assert.match(
+    source,
+    /if \(!blogOnly\) \{\s*await ContentModel\.findOneAndUpdate\(\{ type: 'pages\/home' \}[\s\S]{0,400}await writeMediaTestimonials\(featuredRecords, allRecords\);/,
+    'expected both the pages/home HOME_TESTIMONIALS write and the writeMediaTestimonials() call to be inside the same "if (!blogOnly)" block'
+  );
+  assert.match(
+    source,
+    /const homeRecords = blogOnly \? \[\] :/,
+    'expected homeRecords/featuredRecords/allRecords to resolve to empty arrays in --blog-only mode, never the stale 13-item WXR subset'
+  );
+});
+
+test('batch1-import.mjs never references Gallery fields (no cross-script field overlap with gallery-migration.mjs)', async () => {
+  const fs = await import('node:fs');
+  const source = fs.readFileSync(new URL('../../../scripts/wordpress/import/batch1-import.mjs', import.meta.url), 'utf8');
+  assert.ok(!/GALLERY_ALBUMS|GALLERY_VIDEOS/.test(source), 'batch1-import.mjs must never read or write Gallery fields');
 });

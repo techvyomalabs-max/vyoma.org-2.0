@@ -65,7 +65,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { disconnectDb } from '../../../src/config/db.js';
-import { connectToMigrationDb } from './migrationDb.mjs';
+// Media Migration Stage 7 Priority 1: upgraded from the shared, blocklist-
+// only connectToMigrationDb() to the stricter, exact-allowlist
+// connectToMigrationDbWithExactTarget() -- same reasoning and same guard
+// batch1-import.mjs/gallery-migration.mjs already use (Media Migration
+// Stage 3). This script's own precondition (requires events-migration.mjs's
+// 2 events already committed) makes exact-target enforcement especially
+// important here: it must never silently append to the wrong database.
+import { connectToMigrationDbWithExactTarget } from './migrationDb.mjs';
 import { pathToFileURL } from 'node:url';
 import { ContentModel } from '../../../src/modules/content/content.model.js';
 
@@ -191,7 +198,7 @@ async function main() {
   }
   console.log(`[OK] Manifest self-check passed: ${NEW_EVENTS.length} new events. Category breakdown:`, JSON.stringify(categoryCounts));
 
-  const dbName = await connectToMigrationDb();
+  const dbName = await connectToMigrationDbWithExactTarget({ commit });
   try {
     console.log('[OK] Connected to configured MongoDB (URI value not printed; database name:', dbName || '(unknown)', ').');
     const docs = {};

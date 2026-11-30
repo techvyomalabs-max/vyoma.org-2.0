@@ -63,6 +63,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { disconnectDb } from '../../../src/config/db.js';
@@ -73,7 +74,7 @@ import { env } from '../../../src/config/env.js';
 // every existing import of it from THIS file (tests, batch2-import.mjs)
 // keeps working unchanged. connectToMigrationDb() wraps connectDb() itself,
 // so this file no longer imports connectDb() directly.
-import { connectToMigrationDb, assertSafeDatabaseTarget } from './migrationDb.mjs';
+import { connectToMigrationDbWithExactTarget, assertSafeDatabaseTarget } from './migrationDb.mjs';
 import { ContentModel } from '../../../src/modules/content/content.model.js';
 import { BlogPostModel } from '../../../src/modules/blog/blogPost.model.js';
 import { BlogCategoryModel } from '../../../src/modules/blog/blogCategory.model.js';
@@ -216,6 +217,43 @@ export function assertCommitDevPreviewNotCombined(commit, devImagePreview) {
       '--commit and --dev-image-preview must never be combined. --dev-image-preview exists only for a local/' +
         'staging preview that writes to no database at all; --commit always means "write to whatever database ' +
         'is currently configured". No database connection was made.'
+    );
+  }
+}
+
+// Media Migration Stage 7 Priority 2 — a narrow, exact-confirmation override
+// for a SPECIFIC, already-reviewed set of inline-image-preservation issues
+// (e.g. the 8 Google-Docs-hosted inline images across 5 posts found to have
+// no production-safe host available without S3 — see
+// migration-decision-register.md). This is NOT a general bypass: the
+// operator must supply the SHA256 of the EXACT current issue list (sorted,
+// newline-joined); a different, changed, or new set of issues computes a
+// different signature and is refused exactly as if nothing were set at
+// all. An accepted issue still means that one inline <img> is DROPPED from
+// the post body — never invented, never replaced with a fabricated or
+// localhost URL — identical to sanitizeBlogBody()'s own existing default
+// behavior for any unmapped, non-allowlisted-host image; this override only
+// changes whether --commit is allowed to proceed past that drop, never what
+// happens to the image itself.
+export const ACCEPT_DROPPED_INLINE_IMAGES_ENV_VAR = 'BLOG_ACCEPT_DROPPED_INLINE_IMAGES_SHA256';
+
+export function computeImageIssuesSignature(issues) {
+  const canonical = [...issues].sort().join('\n');
+  return crypto.createHash('sha256').update(canonical).digest('hex');
+}
+
+// Media Migration Stage 3: --fix-media-sync writes ONLY the testimonial
+// fields (data.TESTIMONIALS_FEATURED / data.TESTIMONIALS_ALL); the new
+// --blog-only writes ONLY Blog content and explicitly skips those same
+// fields (see validateParsedContent()/classifyBaselineState()/main() below).
+// Combined, they would mean "touch nothing", which is never the intended
+// use of either flag -- rejected before any database connection is made.
+export function assertNoConflictingModeFlags(fixMediaSyncOnly, blogOnly) {
+  if (fixMediaSyncOnly && blogOnly) {
+    throw new Error(
+      '--fix-media-sync and --blog-only must never be combined. --fix-media-sync writes ONLY the testimonial ' +
+        'fields; --blog-only writes ONLY Blog content and explicitly skips those same fields. Combined, neither ' +
+        "script's scope would be honored. No database connection was made."
     );
   }
 }
@@ -531,13 +569,19 @@ function toMediaAllTestimonialRecord(t) {
 // Validation of parsed WXR content (no DB connection needed for this part)
 // ---------------------------------------------------------------------------
 
-export function validateParsedContent(parsed) {
+// Media Migration Stage 3: `blogOnly` skips every testimonial-related check
+// below -- this script's own testimonial writes are a stale, narrower
+// 13-item subset that must never run as part of a Blog-only migration (the
+// dedicated, 86-item testimonial-final-migration.mjs is now the sole
+// authoritative path). Blog-only validation (post count, slugs) is
+// unaffected and still runs in full.
+export function validateParsedContent(parsed, { blogOnly = false } = {}) {
   const errors = [];
 
   if (parsed.blogPosts.length !== 19) {
     errors.push(`Expected exactly 19 blog_post items in the WXR, found ${parsed.blogPosts.length}.`);
   }
-  if (parsed.testimonials.length !== 13) {
+  if (!blogOnly && parsed.testimonials.length !== 13) {
     errors.push(`Expected exactly 13 dipl-testimonial items in the WXR, found ${parsed.testimonials.length}.`);
   }
 
@@ -548,14 +592,18 @@ export function validateParsedContent(parsed) {
   const dupeSlugs = finalSlugs.filter((s, i) => finalSlugs.indexOf(s) !== i);
   if (dupeSlugs.length) errors.push(`Duplicate final slugs found: ${[...new Set(dupeSlugs)].join(', ')}`);
 
-  const homeSlider = parsed.testimonials.filter((t) => t.category === 'Home-slider');
-  const old = parsed.testimonials.filter((t) => t.category === 'Old');
-  if (homeSlider.length !== 7) errors.push(`Expected 7 Home-slider testimonials, found ${homeSlider.length}.`);
-  if (old.length !== 6) errors.push(`Expected 6 Old testimonials, found ${old.length}.`);
+  let homeSlider = [];
+  let old = [];
+  if (!blogOnly) {
+    homeSlider = parsed.testimonials.filter((t) => t.category === 'Home-slider');
+    old = parsed.testimonials.filter((t) => t.category === 'Old');
+    if (homeSlider.length !== 7) errors.push(`Expected 7 Home-slider testimonials, found ${homeSlider.length}.`);
+    if (old.length !== 6) errors.push(`Expected 6 Old testimonials, found ${old.length}.`);
 
-  const homeSliderNames = new Set(homeSlider.map((t) => t.name));
-  for (const name of HOME_CURATED_NAMES) {
-    if (!homeSliderNames.has(name)) errors.push(`Curated Home name "${name}" not found among the 7 Home-slider testimonials.`);
+    const homeSliderNames = new Set(homeSlider.map((t) => t.name));
+    for (const name of HOME_CURATED_NAMES) {
+      if (!homeSliderNames.has(name)) errors.push(`Curated Home name "${name}" not found among the 7 Home-slider testimonials.`);
+    }
   }
 
   return { errors, homeSlider, old, finalSlugs };
@@ -574,7 +622,7 @@ function setIntersect(a, b) {
   return a.filter((x) => bSet.has(x));
 }
 
-export async function classifyBaselineState(realSlugs, realCategoryNames) {
+export async function classifyBaselineState(realSlugs, realCategoryNames, { blogOnly = false } = {}) {
   const errors = [];
 
   const existingPosts = await BlogPostModel.find({}, { slug: 1 }).lean();
@@ -625,14 +673,20 @@ export async function classifyBaselineState(realSlugs, realCategoryNames) {
     state = 'B (partially migrated)';
   }
 
-  const homeContent = await ContentModel.findOne({ type: 'pages/home' }).lean();
-  if (!homeContent) errors.push('No Content document found for type "pages/home" — baseline not established.');
-  else if (!Array.isArray(homeContent.data?.HOME_TESTIMONIALS)) {
-    errors.push('Content "pages/home" exists but data.HOME_TESTIMONIALS is not an array as expected.');
-  }
+  // Media Migration Stage 3: these two baseline checks only ever gate the
+  // testimonial-field writes (steps 5-7 in main()) -- skipped entirely in
+  // --blog-only mode, which never touches pages/home or the media
+  // Content documents' testimonial fields.
+  if (!blogOnly) {
+    const homeContent = await ContentModel.findOne({ type: 'pages/home' }).lean();
+    if (!homeContent) errors.push('No Content document found for type "pages/home" — baseline not established.');
+    else if (!Array.isArray(homeContent.data?.HOME_TESTIMONIALS)) {
+      errors.push('Content "pages/home" exists but data.HOME_TESTIMONIALS is not an array as expected.');
+    }
 
-  const mediaErrors = await assertMediaBaseline();
-  errors.push(...mediaErrors);
+    const mediaErrors = await assertMediaBaseline();
+    errors.push(...mediaErrors);
+  }
 
   return {
     errors,
@@ -738,7 +792,7 @@ async function runFixMediaSync(wxrPath, commit) {
   const featuredRecords = homeSlider.map(toMediaTestimonialRecord);
   const allRecords = old.map(toMediaAllTestimonialRecord);
 
-  const dbName = await connectToMigrationDb();
+  const dbName = await connectToMigrationDbWithExactTarget({ commit });
   try {
     console.log('[OK] Connected to configured MongoDB (URI value not printed; database name:', dbName || '(unknown)', ').');
 
@@ -780,6 +834,7 @@ async function runFixMediaSync(wxrPath, commit) {
 async function main() {
   const commit = process.argv.includes('--commit');
   const fixMediaSyncOnly = process.argv.includes('--fix-media-sync');
+  const blogOnly = process.argv.includes('--blog-only');
   const devImagePreview = process.argv.includes('--dev-image-preview');
   const wxrArgIdx = process.argv.indexOf('--wxr');
   const wxrPath = wxrArgIdx !== -1 ? process.argv[wxrArgIdx + 1] : DEFAULT_WXR_PATH;
@@ -791,6 +846,7 @@ async function main() {
   // independent of NODE_ENV, the database name, and CLI flag order.
   try {
     assertCommitDevPreviewNotCombined(commit, devImagePreview);
+    assertNoConflictingModeFlags(fixMediaSyncOnly, blogOnly);
   } catch (err) {
     console.error(`\nABORT: ${err.message}`);
     process.exitCode = 1;
@@ -819,6 +875,12 @@ async function main() {
   console.log(`Batch 1 importer — mode: ${commit ? 'COMMIT (will write)' : 'DRY-RUN (no writes)'}`);
   console.log('WXR source:', wxrPath);
   console.log('Image mode:', devImagePreview ? 'DEV-PREVIEW (local-media URLs permitted)' : 'PRODUCTION-SAFE ONLY (no localhost URLs)');
+  console.log(
+    'Scope:',
+    blogOnly
+      ? 'BLOG-ONLY — HOME_TESTIMONIALS / TESTIMONIALS_FEATURED / TESTIMONIALS_ALL will NOT be read, validated, or written.'
+      : 'Full batch (Blog + testimonial fields).'
+  );
   console.log('='.repeat(72));
 
   if (commit) {
@@ -836,7 +898,7 @@ async function main() {
   }
 
   const parsed = parseWxr(wxrPath);
-  const { errors: contentErrors, homeSlider, old, finalSlugs } = validateParsedContent(parsed);
+  const { errors: contentErrors, homeSlider, old, finalSlugs } = validateParsedContent(parsed, { blogOnly });
 
   if (contentErrors.length) {
     console.error('\nVALIDATION FAILED (parsed WXR content):');
@@ -845,7 +907,11 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  console.log('\n[OK] Parsed WXR content passes all structural checks (19 posts, 13 testimonials, slugs unique/valid, 7/6 split, 3 curated names present).');
+  console.log(
+    blogOnly
+      ? '\n[OK] Parsed WXR content passes Blog structural checks (19 posts, slugs unique/valid). Testimonial fields are not validated in --blog-only mode.'
+      : '\n[OK] Parsed WXR content passes all structural checks (19 posts, 13 testimonials, slugs unique/valid, 7/6 split, 3 curated names present).'
+  );
 
   const realCategoryNames = [...new Set(parsed.blogPosts.flatMap((p) => p.categories))].sort();
 
@@ -904,26 +970,45 @@ async function main() {
   if (allImageIssues.length) {
     console.log(`\n--- IMAGE PRESERVATION ISSUES (${allImageIssues.length}) ---`);
     for (const issue of allImageIssues) console.log(' -', issue);
-    if (commit) {
+    const issuesSignature = computeImageIssuesSignature(allImageIssues);
+    const acceptedSignature = process.env[ACCEPT_DROPPED_INLINE_IMAGES_ENV_VAR];
+    const accepted = Boolean(acceptedSignature) && acceptedSignature === issuesSignature;
+    if (commit && !accepted) {
       console.error(
         '\nABORT: image preservation cannot be guaranteed for the above — refusing to commit rather than silently ' +
           'dropping an original image or writing a non-production-safe URL. Re-run with --dev-image-preview for a ' +
           'local/staging-only preview, or resolve these once a verified production image host (S3) is available.'
       );
+      console.error(`Issues signature (sha256): ${issuesSignature}`);
+      console.error(
+        `To explicitly accept DROPPING (never inventing a replacement for) exactly these ${allImageIssues.length} ` +
+          `already-reviewed image(s), set ${ACCEPT_DROPPED_INLINE_IMAGES_ENV_VAR}="${issuesSignature}" and re-run --commit. ` +
+          'A different, changed, or new issue set computes a different signature and is refused.'
+      );
       console.error('No database connection was made.');
       process.exitCode = 1;
       return;
     }
-    console.log('(dry-run: continuing to show the rest of the plan; a --commit run would ABORT here.)');
+    if (commit && accepted) {
+      console.log(
+        `\n[ACCEPTED] Operator explicitly approved dropping exactly these ${allImageIssues.length} reviewed image(s) ` +
+          '(signature matched) -- proceeding without them; no fabricated or localhost replacement is ever substituted.'
+      );
+    } else {
+      console.log(
+        `(dry-run: continuing to show the rest of the plan; a --commit run would ABORT here unless ` +
+          `${ACCEPT_DROPPED_INLINE_IMAGES_ENV_VAR} is explicitly set to "${issuesSignature}".)`
+      );
+    }
   } else {
     console.log('\n[OK] Every required image has a usable mapping for the selected image mode.');
   }
 
-  const dbName = await connectToMigrationDb();
+  const dbName = await connectToMigrationDbWithExactTarget({ commit });
   try {
     console.log('[OK] Connected to configured MongoDB (URI value not printed; database name:', dbName || '(unknown)', ').');
 
-    const baseline = await classifyBaselineState(finalSlugs, realCategoryNames);
+    const baseline = await classifyBaselineState(finalSlugs, realCategoryNames, { blogOnly });
     if (baseline.errors.length) {
       console.error('\nVALIDATION FAILED (database baseline):');
       for (const e of baseline.errors) console.error(' -', e);
@@ -970,9 +1055,9 @@ async function main() {
     // blogRecords was already built above, before connectDb() — reused here
     // as-is; see the image-mapping/validation block preceding the database
     // connection.
-    const homeRecords = homeSlider.filter((t) => HOME_CURATED_NAMES.has(t.name)).map(toHomeTestimonialRecord);
-    const featuredRecords = homeSlider.map(toMediaTestimonialRecord);
-    const allRecords = old.map(toMediaAllTestimonialRecord);
+    const homeRecords = blogOnly ? [] : homeSlider.filter((t) => HOME_CURATED_NAMES.has(t.name)).map(toHomeTestimonialRecord);
+    const featuredRecords = blogOnly ? [] : homeSlider.map(toMediaTestimonialRecord);
+    const allRecords = blogOnly ? [] : old.map(toMediaAllTestimonialRecord);
 
     console.log('\n--- Intended operations ---');
     console.log(`1. Upsert ${realCategoryNames.length} BlogCategory records (idempotent — already-present ones are unchanged):`, realCategoryNames);
@@ -993,18 +1078,22 @@ async function main() {
         `header comment for why this remains safe):`,
       demoCategoriesToDelete.length ? demoCategoriesToDelete : '(none left to delete)'
     );
-    console.log(`5. Update Content{type:'pages/home'}.data.HOME_TESTIMONIALS -> ${homeRecords.length} curated entries:`);
-    for (const r of homeRecords) console.log(`   - ${r.name} (${r.role})`);
-    console.log(
-      `6. Update Content{type in [${MEDIA_CONTENT_TYPES.map((t) => `'${t}'`).join(', ')}]}.data.TESTIMONIALS_FEATURED ` +
-        `-> ${featuredRecords.length} entries (all 7 Home-slider) — both documents kept identical`
-    );
-    console.log(
-      `7. Update Content{type in [${MEDIA_CONTENT_TYPES.map((t) => `'${t}'`).join(', ')}]}.data.TESTIMONIALS_ALL ` +
-        `-> ${allRecords.length} entries (all 6 Old) — both documents kept identical`
-    );
+    if (!blogOnly) {
+      console.log(`5. Update Content{type:'pages/home'}.data.HOME_TESTIMONIALS -> ${homeRecords.length} curated entries:`);
+      for (const r of homeRecords) console.log(`   - ${r.name} (${r.role})`);
+      console.log(
+        `6. Update Content{type in [${MEDIA_CONTENT_TYPES.map((t) => `'${t}'`).join(', ')}]}.data.TESTIMONIALS_FEATURED ` +
+          `-> ${featuredRecords.length} entries (all 7 Home-slider) — both documents kept identical`
+      );
+      console.log(
+        `7. Update Content{type in [${MEDIA_CONTENT_TYPES.map((t) => `'${t}'`).join(', ')}]}.data.TESTIMONIALS_ALL ` +
+          `-> ${allRecords.length} entries (all 6 Old) — both documents kept identical`
+      );
+    } else {
+      console.log('5-7. SKIPPED (--blog-only): HOME_TESTIMONIALS / TESTIMONIALS_FEATURED / TESTIMONIALS_ALL will not be touched.');
+    }
 
-    if (homeRecords.length !== 3) {
+    if (!blogOnly && homeRecords.length !== 3) {
       console.error(`\nABORT: expected exactly 3 curated Home records, resolved ${homeRecords.length}.`);
       process.exitCode = 1;
       return;
@@ -1048,11 +1137,15 @@ async function main() {
       console.log('[skip] No demo BlogCategory records left to delete.');
     }
 
-    await ContentModel.findOneAndUpdate({ type: 'pages/home' }, { $set: { 'data.HOME_TESTIMONIALS': homeRecords } });
-    console.log('[done] Updated pages/home data.HOME_TESTIMONIALS.');
+    if (!blogOnly) {
+      await ContentModel.findOneAndUpdate({ type: 'pages/home' }, { $set: { 'data.HOME_TESTIMONIALS': homeRecords } });
+      console.log('[done] Updated pages/home data.HOME_TESTIMONIALS.');
 
-    await writeMediaTestimonials(featuredRecords, allRecords);
-    console.log(`[done] Updated data.TESTIMONIALS_FEATURED / data.TESTIMONIALS_ALL on both: ${MEDIA_CONTENT_TYPES.join(', ')}.`);
+      await writeMediaTestimonials(featuredRecords, allRecords);
+      console.log(`[done] Updated data.TESTIMONIALS_FEATURED / data.TESTIMONIALS_ALL on both: ${MEDIA_CONTENT_TYPES.join(', ')}.`);
+    } else {
+      console.log('[skip] --blog-only mode: HOME_TESTIMONIALS / TESTIMONIALS_FEATURED / TESTIMONIALS_ALL not touched.');
+    }
 
     const finalPostCount = await BlogPostModel.countDocuments();
     const finalCategoryCount = await BlogCategoryModel.countDocuments();

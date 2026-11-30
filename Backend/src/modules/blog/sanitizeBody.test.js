@@ -24,6 +24,90 @@ test('allows an approved S3-hosted inline image', () => {
   assert.equal(out, `<p>Text</p><img src="${src}" alt="" />`);
 });
 
+test('allows this server\'s own Blog inline image route only when origin AND path shape both match exactly', () => {
+  const ORIGINAL = env.backendPublicUrl;
+  try {
+    env.backendPublicUrl = 'https://vyoma-2-0-backend-test.onrender.com';
+    const src = 'https://vyoma-2-0-backend-test.onrender.com/api/v1/public/blog-inline-images/652f1a9c8b2e4a1234567890';
+    const out = sanitizeBlogBody(`<p>Text</p><img src="${src}" alt="inline">`);
+    assert.equal(out, `<p>Text</p><img src="${src}" alt="inline" />`);
+  } finally {
+    env.backendPublicUrl = ORIGINAL;
+  }
+});
+
+test('strips the Blog inline image route on the right origin but an invalid/malformed id', () => {
+  const ORIGINAL = env.backendPublicUrl;
+  try {
+    env.backendPublicUrl = 'https://vyoma-2-0-backend-test.onrender.com';
+    const cases = [
+      'https://vyoma-2-0-backend-test.onrender.com/api/v1/public/blog-inline-images/not-a-valid-id',
+      'https://vyoma-2-0-backend-test.onrender.com/api/v1/public/blog-inline-images/652f1a9c8b2e4a123456789', // 23 hex chars, one short
+      'https://vyoma-2-0-backend-test.onrender.com/api/v1/public/blog-inline-images/652f1a9c8b2e4a1234567890/extra',
+      'https://vyoma-2-0-backend-test.onrender.com/api/v1/public/blog-inline-images/',
+    ];
+    for (const src of cases) {
+      const out = sanitizeBlogBody(`<p>Text</p><img src="${src}" alt="bad">`);
+      assert.equal(out, '<p>Text</p>', `expected "${src}" to be stripped`);
+    }
+  } finally {
+    env.backendPublicUrl = ORIGINAL;
+  }
+});
+
+test('strips the Blog inline image route on an arbitrary other path on the same trusted origin (scoped to this one route, never the whole backend hostname)', () => {
+  const ORIGINAL = env.backendPublicUrl;
+  try {
+    env.backendPublicUrl = 'https://vyoma-2-0-backend-test.onrender.com';
+    const cases = [
+      'https://vyoma-2-0-backend-test.onrender.com/api/v1/public/processed-images/652f1a9c8b2e4a1234567890',
+      'https://vyoma-2-0-backend-test.onrender.com/api/v1/admin/anything',
+      'https://vyoma-2-0-backend-test.onrender.com/',
+    ];
+    for (const src of cases) {
+      const out = sanitizeBlogBody(`<p>Text</p><img src="${src}" alt="bad">`);
+      assert.equal(out, '<p>Text</p>', `expected "${src}" to be stripped`);
+    }
+  } finally {
+    env.backendPublicUrl = ORIGINAL;
+  }
+});
+
+test('strips the Blog inline image route on an untrusted origin (wrong hostname, wrong port, or http instead of https) even with an otherwise-valid path', () => {
+  const ORIGINAL = env.backendPublicUrl;
+  try {
+    env.backendPublicUrl = 'https://vyoma-2-0-backend-test.onrender.com';
+    const validPath = '/api/v1/public/blog-inline-images/652f1a9c8b2e4a1234567890';
+    const cases = [
+      `https://evil.example.com${validPath}`,
+      `http://vyoma-2-0-backend-test.onrender.com${validPath}`, // right host, wrong protocol
+      `https://vyoma-2-0-backend-test.onrender.com:8443${validPath}`, // right host, unexpected port
+    ];
+    for (const src of cases) {
+      const out = sanitizeBlogBody(`<p>Text</p><img src="${src}" alt="bad">`);
+      assert.equal(out, '<p>Text</p>', `expected "${src}" to be stripped`);
+    }
+  } finally {
+    env.backendPublicUrl = ORIGINAL;
+  }
+});
+
+test('strips the Blog inline image route entirely when BACKEND_PUBLIC_URL is unset or itself misconfigured as http', () => {
+  const ORIGINAL = env.backendPublicUrl;
+  const validPath = '/api/v1/public/blog-inline-images/652f1a9c8b2e4a1234567890';
+  try {
+    env.backendPublicUrl = null;
+    let out = sanitizeBlogBody(`<p>Text</p><img src="https://vyoma-2-0-backend-test.onrender.com${validPath}" alt="bad">`);
+    assert.equal(out, '<p>Text</p>', 'must refuse when BACKEND_PUBLIC_URL is unset -- never silently trust an unconfigured origin');
+
+    env.backendPublicUrl = 'http://vyoma-2-0-backend-test.onrender.com'; // misconfigured: not https
+    out = sanitizeBlogBody(`<p>Text</p><img src="https://vyoma-2-0-backend-test.onrender.com${validPath}" alt="bad">`);
+    assert.equal(out, '<p>Text</p>', 'must refuse when the configured BACKEND_PUBLIC_URL itself is not https');
+  } finally {
+    env.backendPublicUrl = ORIGINAL;
+  }
+});
+
 test('allows a local-development /local-media/ image under this server\'s own port', () => {
   const out = sanitizeBlogBody(`<img src="${LOCAL_IMG}" alt="staged">`);
   assert.equal(out, `<img src="${LOCAL_IMG}" alt="staged" />`);

@@ -2,7 +2,8 @@ import { getPressCoverage } from '@/services/mediaService';
 import { PageHero } from '@/components/sections/PageHero';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
 import { MediaCta } from '@/components/sections/media/MediaCta';
-import { PressCard, RadioCard } from '@/components/sections/media/PressCard';
+import { PressCard } from '@/components/sections/media/PressCard';
+import { RadioAudioSection } from '@/components/sections/media/RadioAudioSection';
 import { pageMetadata } from '@/lib/seo';
 
 // Task 7R.1: deferred to request time so a build-time-unreachable backend
@@ -64,11 +65,7 @@ export default async function PressPage() {
       <section className="bg-white px-8 py-14">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Radio & Audio</h2>
-          <div className="grid gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}>
-            {radio.map((item) => (
-              <RadioCard key={item.title} item={item} />
-            ))}
-          </div>
+          <RadioAudioSection items={radio} />
         </div>
       </section>
 

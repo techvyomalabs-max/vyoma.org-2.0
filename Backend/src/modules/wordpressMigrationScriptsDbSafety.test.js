@@ -46,6 +46,13 @@
 // MIGRATION_SCRIPTS below; dedicated wiring/field-scope coverage lives in
 // Backend/src/modules/content/newsletterPressMigration.safety.test.js.
 //
+// Media QA remediation (What Sanskrit / Where IKS) — what-sanskrit-
+// migration.mjs and where-iks-{a,b,c}-series-migration.mjs moved OFF
+// connectToMigrationDb() for the same reason: all four are now commit-
+// capable against the one approved Atlas TEST database. Removed from
+// MIGRATION_SCRIPTS below; dedicated wiring/field-scope coverage lives in
+// Backend/src/modules/content/whatSanskritWhereIksMigration.safety.test.js.
+//
 // What this file checks, and why it's enough:
 //   - Every script now delegates its database connection to the single,
 //     shared, already-and-separately-tested connectToMigrationDb()
@@ -90,10 +97,6 @@ const MIGRATION_SCRIPTS = [
   'social-impact-fy25-migration.mjs',
   'testimonial-images-migration.mjs',
   'volunteer-images-migration.mjs',
-  'what-sanskrit-migration.mjs',
-  'where-iks-a-series-migration.mjs',
-  'where-iks-b-series-migration.mjs',
-  'where-iks-c-series-migration.mjs',
   'where-sanskrit-migration.mjs',
 ].map((name) => ({ name, url: new URL(name, IMPORT_DIR), kind: 'import' }));
 
@@ -114,7 +117,10 @@ test(`exactly ${MIGRATION_SCRIPTS.length} migration scripts + ${DEPLOY_SCRIPTS.l
   // newsletter-cover-migration.mjs, and press-media-migration.mjs moved to
   // their own dedicated test coverage for the same reason (see header
   // comment).
-  assert.equal(MIGRATION_SCRIPTS.length, 18);
+  // Media QA remediation — 18 -> 14: what-sanskrit-migration.mjs and
+  // where-iks-{a,b,c}-series-migration.mjs moved to their own dedicated
+  // test coverage for the same reason (see header comment).
+  assert.equal(MIGRATION_SCRIPTS.length, 14);
   assert.equal(DEPLOY_SCRIPTS.length, 1);
 });
 

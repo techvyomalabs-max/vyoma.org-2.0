@@ -61,7 +61,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { disconnectDb } from '../../../src/config/db.js';
-import { connectToMigrationDb } from './migrationDb.mjs';
+// Upgraded (same reasoning/precedent as Media Migration Stage 7's
+// Events/Press/Newsletter scripts, and Stage 3's batch1-import.mjs/
+// gallery-migration.mjs) from the shared, blocklist-only
+// connectToMigrationDb() to the stricter, exact-allowlist
+// connectToMigrationDbWithExactTarget() ahead of this script becoming
+// commit-capable against the one approved Atlas TEST database.
+import { connectToMigrationDbWithExactTarget } from './migrationDb.mjs';
 import { pathToFileURL } from 'node:url';
 import { ContentModel } from '../../../src/modules/content/content.model.js';
 
@@ -271,7 +277,7 @@ async function main() {
     console.log(`     - "${cat}": ${expected} rows`);
   }
 
-  const dbName = await connectToMigrationDb();
+  const dbName = await connectToMigrationDbWithExactTarget({ commit });
   try {
     console.log('[OK] Connected to configured MongoDB (URI value not printed; database name:', dbName || '(unknown)', ').');
     const docs = {};

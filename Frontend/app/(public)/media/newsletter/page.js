@@ -1,6 +1,6 @@
 import { getNewsletterIssues } from '@/services/mediaService';
 import { PageHero } from '@/components/sections/PageHero';
-import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
+import { SmartImage } from '@/components/common/SmartImage';
 import { Button } from '@/components/common/Button';
 import { MediaCta } from '@/components/sections/media/MediaCta';
 import { NewsletterArchiveClient } from '@/components/sections/media/NewsletterArchiveClient';
@@ -36,12 +36,19 @@ export default async function NewsletterPage() {
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Latest Issue</h2>
           <div
-            className="grid overflow-hidden rounded-md border border-[var(--border-subtle)]"
-            style={{ gridTemplateColumns: 'minmax(240px,340px) 1fr' }}
+            className={`overflow-hidden rounded-md border border-[var(--border-subtle)] ${latest.cover?.url ? 'grid' : ''}`}
+            style={latest.cover?.url ? { gridTemplateColumns: 'minmax(240px,340px) 1fr' } : undefined}
           >
-            <div className="border-r-[3px] border-r-amber-gold">
-              <ImagePlaceholder shape="rect" caption="Cover" />
-            </div>
+            {latest.cover?.url && (
+              // Matches IssueRow.jsx's own convention for the archive list: a
+              // real verified cover image renders here; when an issue has
+              // none (every issue to date except Vol. 1, Dec 2011), this
+              // whole cell — including the generic placeholder box — is
+              // omitted entirely, never a fabricated cover.
+              <div className="border-r-[3px] border-r-amber-gold">
+                <SmartImage src={latest.cover.url} alt={latest.title} />
+              </div>
+            )}
             <div className="p-8">
               <div className="font-sans text-sm font-bold uppercase text-charcoal">{latest.label}</div>
               <h3 className="mt-2 font-sans text-[30px] font-bold text-vyoma-blue">{latest.title}</h3>

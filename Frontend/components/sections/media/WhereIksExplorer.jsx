@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { PAGE_SIZES, DEFAULT_PAGE_SIZE, filterRows, getPagination } from './resourcesTableLogic.mjs';
 
 // Series selector + category pills + topic-grouped, searchable, paginated
 // resource list for /media/where-iks. Combines ResourcesTable's
@@ -8,6 +9,19 @@ import { useMemo, useState } from 'react';
 // sub-grouping, because Where-IKS is both large (up to 151 rows in one
 // category) AND has a real Topic grouping level within categories —
 // neither existing component covers both needs on its own.
+//
+// QA fix: `filtered.slice(0, perPage)` used to always take only the FIRST
+// `perPage` rows, with no page concept at all — a 52-row category showing
+// "Show 10" only ever showed rows 1-10, with no way to reach the other 42
+// (reported across every Where-IKS category). Reuses the same pagination
+// math (getPagination) and search filtering (filterRows) already proven by
+// ResourcesTable.jsx/resourcesTableLogic.mjs for /media/resources, rather
+// than duplicating that logic — this component only adds its own extra
+// Topic sub-grouping on top of the now-correctly-paginated page slice.
+// Deliberately does NOT adopt ResourcesTable's URL-query-string mirroring
+// (next/navigation router/searchParams) — this component never had that
+// feature and the reported bug doesn't ask for it, so the page/search/
+// size state here stays local component state, same as before this fix.
 //
 // `series` describes the full, static 3-series/29-category taxonomy (may
 // list categories that haven't been migrated yet); `categories` is the
@@ -31,18 +45,23 @@ export function WhereIksExplorer({ series, categories, rows }) {
   const effectiveCategory = availableCategoriesForSeries.includes(category) ? category : availableCategoriesForSeries[0];
 
   const [search, setSearch] = useState('');
-  const [perPage, setPerPage] = useState(10);
+  const [perPage, setPerPage] = useState(DEFAULT_PAGE_SIZE);
+  const [page, setPage] = useState(1);
 
   const all = safeRows[effectiveCategory] || [];
-  const filtered = search
-    ? all.filter(
-        (r) => r.title.toLowerCase().includes(search.toLowerCase()) || (r.desc || '').toLowerCase().includes(search.toLowerCase())
-      )
-    : all;
-  const visible = filtered.slice(0, perPage);
+  const filtered = filterRows(all, search);
+  const { totalPages, currentPage, startIndex } = getPagination(filtered.length, { perPage, page });
+  const visible = filtered.slice(startIndex, startIndex + perPage);
+  const showPagination = totalPages > 1;
+  const rangeStart = filtered.length === 0 ? 0 : startIndex + 1;
+  const rangeEnd = Math.min(startIndex + perPage, filtered.length);
 
-  // Group the visible rows by topic, preserving order, same convention as
-  // WhatSanskritTabs — a blank topic stands alone with no sub-header.
+  // Group the visible (current page's) rows by topic, preserving order,
+  // same convention as WhatSanskritTabs — a blank topic stands alone with
+  // no sub-header. Grouping runs AFTER slicing to the current page, so a
+  // topic that continues from the previous page still gets its own
+  // heading shown again here, rather than a page of orphaned, unlabeled
+  // rows.
   const groups = [];
   for (const r of visible) {
     const last = groups[groups.length - 1];
@@ -67,6 +86,7 @@ export function WhereIksExplorer({ series, categories, rows }) {
             onClick={() => {
               setSeriesKey(s.key);
               setSearch('');
+              setPage(1);
             }}
             className={`rounded-pill px-4 py-1.5 font-sans text-sm font-bold transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] ${
               seriesKey === s.key ? 'bg-vyoma-blue text-white' : 'border border-[var(--border-subtle)] bg-white text-charcoal'
@@ -89,6 +109,7 @@ export function WhereIksExplorer({ series, categories, rows }) {
                 onClick={() => {
                   setCategory(c);
                   setSearch('');
+                  setPage(1);
                 }}
                 className={`rounded-pill px-3.5 py-1 font-sans text-[13px] font-semibold transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] ${
                   effectiveCategory === c ? 'bg-amber-gold text-white' : 'border border-[var(--border-subtle)] bg-white text-charcoal'
@@ -104,12 +125,17 @@ export function WhereIksExplorer({ series, categories, rows }) {
               Show
               <select
                 value={perPage}
-                onChange={(e) => setPerPage(Number(e.target.value))}
+                onChange={(e) => {
+                  setPerPage(Number(e.target.value));
+                  setPage(1);
+                }}
                 className="rounded-md border border-[var(--border-subtle)] bg-white px-2 py-1.5 font-sans text-sm text-charcoal"
               >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
+                {PAGE_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
               </select>
               entries
             </label>
@@ -117,7 +143,10 @@ export function WhereIksExplorer({ series, categories, rows }) {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               placeholder="Search this category…"
               className="w-full max-w-[280px] rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-2 font-sans text-sm text-charcoal"
             />
@@ -150,8 +179,44 @@ export function WhereIksExplorer({ series, categories, rows }) {
           )}
 
           <p className="mt-4 font-sans text-[13px] text-charcoal/70">
-            Showing {visible.length} of {filtered.length} entries.
+            Showing {rangeStart} to {rangeEnd} of {filtered.length} entries.
           </p>
+
+          {showPagination && (
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPage(currentPage - 1)}
+                disabled={currentPage <= 1}
+                className="rounded-md border border-[var(--border-subtle)] bg-white px-3 py-1.5 font-sans text-sm font-semibold text-vyoma-blue disabled:opacity-40"
+              >
+                Previous
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setPage(n)}
+                  aria-current={n === currentPage ? 'page' : undefined}
+                  className={`rounded-md border px-3 py-1.5 font-sans text-sm font-semibold ${
+                    n === currentPage
+                      ? 'border-vyoma-blue bg-vyoma-blue text-white'
+                      : 'border-[var(--border-subtle)] bg-white text-charcoal'
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setPage(currentPage + 1)}
+                disabled={currentPage >= totalPages}
+                className="rounded-md border border-[var(--border-subtle)] bg-white px-3 py-1.5 font-sans text-sm font-semibold text-vyoma-blue disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>

@@ -19,6 +19,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>');
 global.window = dom.window;
@@ -311,4 +316,9 @@ test('subcategory headings remain correct and appear on every page a group spans
   // Gadyakavya row, 0-indexed) -> both headings appear, in order, never orphaned rows.
   await h.click('page-2');
   assert.deepEqual(h.qa('subcategory-heading').map((el) => el.textContent), ['Gadyakavya', 'Padyakavya']);
+});
+
+test('MIG-07: the resource link opens in a new tab with rel="noopener noreferrer" (consistent with ResourcesTable/WhereIksExplorer)', () => {
+  const source = fs.readFileSync(path.join(__dirname, 'WhatSanskritTabs.jsx'), 'utf8');
+  assert.match(source, /<a href=\{r\.link\} target="_blank" rel="noopener noreferrer"/);
 });

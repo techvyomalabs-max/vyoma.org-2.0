@@ -55,7 +55,12 @@ export default async function AboutPage() {
 
       <section className="mx-auto grid max-w-[1000px] gap-12 bg-sky-mist px-8 py-16 sm:grid-cols-2">
         <div className="h-[280px] w-full">
-          <ImagePlaceholder shape="rounded" caption="Drop a real photo of Vyoma's classes or scholars here" />
+          <ImagePlaceholder
+            src="https://vyoma.org/wp-content/uploads/2022/06/Mission-Vision-Goal-latest.png"
+            alt="Vyoma's mission, vision, and goal"
+            shape="rounded"
+            caption="Drop a real photo of Vyoma's classes or scholars here"
+          />
         </div>
         <div>
           <h2 className="mb-4 font-sans text-h2 font-bold text-vyoma-blue">Our mission</h2>
@@ -82,9 +87,8 @@ export default async function AboutPage() {
             { term: 'Saṃskṛtam', text: 'The knowledge tradition — a living language, not a relic, carried forward through rigorous scholarship.' },
             { term: 'Saṃskṛtiḥ', text: "Culture and heritage — India's intellectual and artistic inheritance, made accessible to anyone curious about it." },
             { term: 'Saṃskāraḥ', text: 'Values and virtues — the character-building dimension of traditional learning, relevant far beyond the classroom.' },
-          ].map((p, i) => (
+          ].map((p) => (
             <div key={p.term} className="rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white p-6">
-              <div className="mb-3 font-sans text-[17px] font-bold text-amber-gold">{String(i + 1).padStart(2, '0')}</div>
               <div className="mb-2 font-sans text-h3 font-bold leading-tight text-vyoma-blue">{p.term}</div>
               <div className="font-sans text-base leading-normal text-charcoal">{p.text}</div>
             </div>

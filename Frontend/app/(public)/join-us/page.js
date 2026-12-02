@@ -41,13 +41,12 @@ export default async function JoinUsPage() {
 
       <section className="bg-white px-8 py-16">
         <div className="mx-auto grid max-w-[1100px] gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }}>
-          {TRACKS.map((t, i) => (
+          {TRACKS.map((t) => (
             <Link
               key={t.title}
               href={t.href}
               className="block rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white p-6 text-left"
             >
-              <div className="mb-3 font-sans text-[17px] font-bold text-charcoal">{String(i + 1).padStart(2, '0')}</div>
               <div className="mb-2 font-sans text-h3 font-bold text-vyoma-blue">{t.title}</div>
               <div className="font-sans text-base leading-normal text-charcoal">{t.body}</div>
             </Link>

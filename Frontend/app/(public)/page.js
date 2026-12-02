@@ -79,8 +79,8 @@ export default async function HomePage() {
             Comprehensively answering four questions about Saṃskṛta, Saṃskṛti and Saṃskāra (SSS).
           </p>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {active(HOME_ACTIVITIES).map((a, i) => (
-              <ActivityCard key={a.title} a={a} i={i} />
+            {active(HOME_ACTIVITIES).map((a) => (
+              <ActivityCard key={a.title} a={a} />
             ))}
           </div>
         </div>
@@ -155,7 +155,7 @@ function SponsorLogo({ s }) {
   );
 }
 
-function ActivityCard({ a, i }) {
+function ActivityCard({ a }) {
   const word = a.title.split(' ')[0];
   const inner = (
     <div className="relative isolate flex min-h-[210px] flex-col justify-end gap-4 overflow-hidden rounded-2xl bg-vyoma-blue p-6 shadow-[0_4px_14px_rgba(0,0,0,0.08)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_44px_rgba(23,54,120,0.3)]">
@@ -175,10 +175,6 @@ function ActivityCard({ a, i }) {
           {word[0]}
         </span>
       )}
-      {/* Task 7D.12 (A11Y-01): text-white/55 measured 2.96:1 against the
-          card's solid vyoma-blue background (axe-core, WCAG AA requires
-          4.5:1 even for bold text at this size) -- /90 clears it. */}
-      <span className="font-sans text-[13px] font-bold tracking-[1.5px] text-white/90">{String(i + 1).padStart(2, '0')}</span>
       <h3 className="m-0 font-sans text-2xl font-bold text-white">{a.title}</h3>
       {a.description && <p className="m-0 font-sans text-sm text-white/75">{a.description}</p>}
       <span className="inline-flex items-center gap-2 font-sans text-[15px] font-semibold text-white">

@@ -53,6 +53,29 @@
 // MIGRATION_SCRIPTS below; dedicated wiring/field-scope coverage lives in
 // Backend/src/modules/content/whatSanskritWhereIksMigration.safety.test.js.
 //
+// Donation Scheme Images QA remediation — donation-scheme-images-
+// migration.mjs moved OFF connectToMigrationDb() for the same reason: it
+// is now commit-capable against the one approved Atlas TEST database.
+// Removed from MIGRATION_SCRIPTS below; dedicated wiring/field-scope
+// coverage lives in
+// Backend/src/modules/donations/donationSchemeImagesMigration.safety.test.js.
+//
+// Credibility documents QA remediation (MIG-03/04/05) —
+// credibility-documents-migration.mjs and collaterals-remaining-
+// migration.mjs moved OFF connectToMigrationDb() for the same reason:
+// both are now commit-capable against the one approved Atlas TEST
+// database. Removed from MIGRATION_SCRIPTS below; dedicated wiring/
+// field-scope coverage lives in
+// Backend/src/modules/content/credibilityDocumentsMigration.safety.test.js.
+//
+// Social Impact FY25 QA remediation — social-impact-fy25-migration.mjs
+// moved OFF connectToMigrationDb() for the same reason: it is now
+// commit-capable against the one approved Atlas TEST database. Removed
+// from MIGRATION_SCRIPTS below; dedicated wiring/field-scope coverage
+// lives in Backend/src/modules/content/credibilityDocumentsMigration.safety.test.js
+// (same file as the other Credibility-document migrations, since this
+// script targets the identical Content{type:"pages/credibility"} document).
+//
 // What this file checks, and why it's enough:
 //   - Every script now delegates its database connection to the single,
 //     shared, already-and-separately-tested connectToMigrationDb()
@@ -86,15 +109,11 @@ const DEPLOY_DIR = new URL('../../scripts/deploy/', import.meta.url);
 const MIGRATION_SCRIPTS = [
   'audit-reports-migration.mjs',
   'batch-redirects-remaining.mjs',
-  'collaterals-remaining-migration.mjs',
   'coreteam-dedupe-associates.mjs',
-  'credibility-documents-migration.mjs',
   'donate-subscription-link-migration.mjs',
-  'donation-scheme-images-migration.mjs',
   'fix-legal-body.mjs',
   'leadership-coreteam-bg-removal-apply.mjs',
   'patron-test-category-cleanup.mjs',
-  'social-impact-fy25-migration.mjs',
   'testimonial-images-migration.mjs',
   'volunteer-images-migration.mjs',
   'where-sanskrit-migration.mjs',
@@ -120,7 +139,17 @@ test(`exactly ${MIGRATION_SCRIPTS.length} migration scripts + ${DEPLOY_SCRIPTS.l
   // Media QA remediation — 18 -> 14: what-sanskrit-migration.mjs and
   // where-iks-{a,b,c}-series-migration.mjs moved to their own dedicated
   // test coverage for the same reason (see header comment).
-  assert.equal(MIGRATION_SCRIPTS.length, 14);
+  // Donation Scheme Images QA remediation — 14 -> 13: donation-scheme-
+  // images-migration.mjs moved to its own dedicated test coverage for the
+  // same reason (see header comment).
+  // Credibility documents QA remediation (MIG-03/04/05) — 13 -> 11:
+  // credibility-documents-migration.mjs and collaterals-remaining-
+  // migration.mjs moved to their own dedicated test coverage for the same
+  // reason (see header comment).
+  // Social Impact FY25 QA remediation — 11 -> 10: social-impact-fy25-
+  // migration.mjs moved to its own dedicated test coverage for the same
+  // reason (see header comment).
+  assert.equal(MIGRATION_SCRIPTS.length, 10);
   assert.equal(DEPLOY_SCRIPTS.length, 1);
 });
 

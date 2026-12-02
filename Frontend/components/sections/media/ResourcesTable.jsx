@@ -122,7 +122,7 @@ function ResourcesTableInner({ categories, rows }) {
                 <td className="p-3 font-semibold text-vyoma-blue">{r.title}</td>
                 <td className="p-3 text-charcoal">{r.desc}</td>
                 <td className="p-3">
-                  <a href={r.link} className="font-bold text-vyoma-blue">
+                  <a href={r.link} target="_blank" rel="noopener noreferrer" className="font-bold text-vyoma-blue">
                     Visit →
                   </a>
                 </td>

@@ -39,7 +39,6 @@ export default async function InternshipPage() {
           <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
             {INTERNSHIP_REASONS.map((r, i) => (
               <div key={i} className="flex gap-3.5 rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white px-[22px] py-6">
-                <div className="flex-shrink-0 font-sans text-[17px] font-bold text-vyoma-blue">{String(i + 1).padStart(2, '0')}</div>
                 <p className="m-0 font-sans text-[15px] leading-normal text-charcoal">{r}</p>
               </div>
             ))}

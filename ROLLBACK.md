@@ -173,9 +173,92 @@ At minimum, manually verify (per Task 7O's deployment checklist):
   location; until one exists, record this in whatever the team's existing
   issue tracker or written record is.
 
+## 10. Permanent data-preservation requirements (Mandatory Project Safety Requirement)
+
+These rules are permanent and apply to every future rollback, restore
+drill, or database-targeting operation for the remainder of this
+project's development, QA, and AWS migration — not just the incident that
+first prompted them.
+
+1. **Fresh backup before any restore.** Never restore from, or treat as
+   trustworthy, a backup older than the most recent one available. Before
+   any restore (including into the restricted
+   `vyoma_2_0_test_restore_check` database), take a fresh full backup via
+   `Backend/scripts/backup/backupDatabase.mjs --commit` and confirm it via
+   its own `BACKUP_COMPLETE.json` manifest and structural verification
+   (see `Backend/STAGING.md`'s backup/restore section) before relying on
+   it.
+2. **DB-level integrity baseline after every fresh backup.** Immediately
+   after a fresh full backup, capture a DB-level baseline with
+   `Backend/scripts/verify/dataIntegrityBaselineDbLevel.mjs --from-backup
+   <restorePath>` (derives directly from the backup's own files, no extra
+   live connection) and compare it (`--compare`) against the most recent
+   prior baseline. Any unapproved finding (a missing document, an
+   unexpected content-hash change, an index/options discrepancy) must be
+   reviewed and explicitly accounted for — via an `--approved-changes`
+   allowlist — before that backup is used as a restore/rollback source.
+3. **Preserve the restore-check database before replacing it.** The
+   existing `vyoma_2_0_test_restore_check` database must be preserved
+   (`restoreCheckPreservationBackup.mjs`) before any future authorized
+   restore drill replaces its contents.
+4. **The original live WordPress site remains permanently read-only.**
+   `https://vyoma.org` is never a rollback or migration target of any
+   kind, under any circumstance, for the life of this project.
+5. **Independent backup copy.** A single-location backup (even one under
+   `E:\vyoma-migration-backups\`) is not considered durable on its own.
+   See `Backend/STAGING.md` for the independent secure-copy procedure
+   (copy + full SHA256 verification of the copy against the original).
+
+## 11. Verified restore drill and independent backup evidence (2026-12-02)
+
+The restore procedure described in §5/§6 and the backup/baseline tooling
+in §10 have now been exercised for real, once, against the isolated
+`vyoma_2_0_test_restore_check` database only — never against
+`vyoma_2_0_test` or production:
+
+- Fresh full TEST backup (18 collections, 158 documents) restored
+  cleanly into `vyoma_2_0_test_restore_check` (158 restored, 0
+  failures). Post-restore verification (full BSON-aware document/index/
+  collection-options comparison, per §10 item 2's tooling) matched
+  exactly. Evidence:
+  `E:\vyoma-migration-backups\restore-check-drill-run-2026-12-02T05-03-48-633Z\`.
+- **Distinction that matters**: this drill's pre/post "original TEST
+  database unchanged" check was a **public-API-level** comparison
+  (`dataIntegrityBaseline.mjs`) — zero blocking findings — which confirms
+  the application-facing data `vyoma_2_0_test` serves was undisturbed. It
+  is **not** the same guarantee as a full **DB-level** comparison
+  (`dataIntegrityBaselineDbLevel.mjs`, which also covers collections with
+  no public route at all, e.g. `users`, `formsubmissions`,
+  `auditlogs`) — that deeper check has been exercised separately (§10
+  item 2) but was not re-run as part of this specific drill. Do not
+  conflate the two when reading evidence from this date.
+- Independent encrypted USB copy completed: a 347.06 MB AES-256 +
+  header-encrypted 7-Zip archive (`vyoma-migration-backups-encrypted-
+  2026-12-02T05-20-55-200Z.7z.001` etc.), confirmed on a genuinely
+  separate physical disk, integrity-tested before copy, SHA256-verified
+  after copy. **Known, accepted residual risk**: 7-Zip's CLI has no
+  working way to supply the archive password other than a literal `-p`
+  command-line argument — this was briefly visible to anything inspecting
+  the process list on the local machine during that one archive/test
+  invocation (confirmed via direct testing of two alternatives, both of
+  which failed — see `Backend/.migration-data/secureUsbArchiveCopy.ps1`'s
+  own comments). The archive password itself was never printed to
+  console output or written to any log file, and used once.
+- **Historical unencrypted USB exposure**: before the encrypted-archive
+  workflow existed, raw backup content was never copied to the USB —
+  this was confirmed, not assumed, before the encrypted workflow was
+  built. Nothing to remediate on that point.
+- **Outstanding external-asset-preservation limitations** (unchanged from
+  the prior asset-preservation work): the 2 newsletter "flipbook" viewer
+  pages are preserved only as their shell HTML, not their full per-page
+  images; the 2 Endorsal-hosted testimonial videos remain
+  reference-mapped only (URL + ownership note), not downloaded, pending
+  separate licensing confirmation.
+
 ## Status
 
-This is a planning document only. No deployment, rollback, or database
-restore was executed against any real or staging environment to produce
-it. The backup/restore tooling it references has been tested only against
-disposable databases (Task 7P, Part B).
+This is primarily a planning document. A real restore **drill** (per §11
+above) has now been executed, once, against the isolated
+`vyoma_2_0_test_restore_check` database only. No rollback, restore, or
+deployment has ever been executed against `vyoma_2_0_test`, any staging
+environment, or production.

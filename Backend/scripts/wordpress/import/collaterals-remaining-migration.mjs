@@ -56,7 +56,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { disconnectDb } from '../../../src/config/db.js';
-import { connectToMigrationDb } from './migrationDb.mjs';
+import { connectToMigrationDbWithExactTarget } from './migrationDb.mjs';
 import { pathToFileURL } from 'node:url';
 import { ContentModel } from '../../../src/modules/content/content.model.js';
 
@@ -100,7 +100,7 @@ async function main() {
   console.log(`Scope: ONLY the \`document\` field of 6 named COLLATERALS_ITEMS entries on Content{type:"${CONTENT_TYPE}"}.`);
   console.log('='.repeat(72));
 
-  const dbName = await connectToMigrationDb();
+  const dbName = await connectToMigrationDbWithExactTarget({ commit });
   try {
     console.log('[OK] Connected to configured MongoDB (URI value not printed; database name:', dbName || '(unknown)', ').');
     const doc_ = await ContentModel.findOne({ type: CONTENT_TYPE }).lean();

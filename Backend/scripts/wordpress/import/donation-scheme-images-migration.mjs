@@ -28,7 +28,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { disconnectDb } from '../../../src/config/db.js';
-import { connectToMigrationDb } from './migrationDb.mjs';
+// Upgraded (same reasoning/precedent as Media Migration Stage 7's
+// Events/Press/Newsletter scripts, and the What Sanskrit/Where IKS QA
+// remediation) from the shared, blocklist-only connectToMigrationDb() to
+// the stricter, exact-allowlist connectToMigrationDbWithExactTarget()
+// ahead of this script becoming commit-capable against the one approved
+// Atlas TEST database (vyoma-test-cluster.ctnt2ww.mongodb.net /
+// vyoma_2_0_test).
+import { connectToMigrationDbWithExactTarget } from './migrationDb.mjs';
 import { pathToFileURL } from 'node:url';
 import { DonationSchemeModel } from '../../../src/modules/donations/donationScheme.model.js';
 
@@ -65,7 +72,7 @@ async function main() {
     return;
   }
 
-  const dbName = await connectToMigrationDb();
+  const dbName = await connectToMigrationDbWithExactTarget({ commit });
   try {
     console.log('[OK] Connected to configured MongoDB (URI value not printed; database name:', dbName || '(unknown)', ').');
     const current = await DonationSchemeModel.find({}).lean();

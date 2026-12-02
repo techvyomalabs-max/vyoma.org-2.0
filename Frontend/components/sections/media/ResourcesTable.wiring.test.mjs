@@ -64,3 +64,11 @@ test('initial category/search/page-size/page state is read from the URL via the 
   assert.match(source, /parsePageSize\(searchParams\.get\('size'\)\)/);
   assert.match(source, /parsePage\(searchParams\.get\('page'\)\)/);
 });
+
+// MIG-07 — external resource links (r.link) must open in a new tab with
+// rel="noopener noreferrer", consistent across Where Sanskrit, What
+// Sanskrit, and Where IKS (WhatSanskritTabs.jsx, WhereIksExplorer.jsx)
+// for the exact same field.
+test('the resource link opens in a new tab with rel="noopener noreferrer" (consistent with WhatSanskritTabs/WhereIksExplorer)', () => {
+  assert.match(source, /<a href=\{r\.link\} target="_blank" rel="noopener noreferrer"/);
+});

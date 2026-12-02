@@ -398,3 +398,8 @@ test('no category-name string literal is hardcoded into any conditional in the r
   assert.doesNotMatch(source, /category === ['"]/, 'must never branch on a specific category name');
   assert.doesNotMatch(source, /categories\.includes\(['"][A-Z]/, 'must never special-case a specific category name');
 });
+
+test('MIG-07: the resource link opens in a new tab with rel="noopener noreferrer" (consistent with ResourcesTable/WhatSanskritTabs)', () => {
+  const source = fs.readFileSync(path.join(__dirname, 'WhereIksExplorer.jsx'), 'utf8');
+  assert.match(source, /<a href=\{r\.link\} target="_blank" rel="noopener noreferrer"/);
+});

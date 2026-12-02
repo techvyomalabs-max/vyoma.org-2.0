@@ -104,7 +104,7 @@ export function WhatSanskritTabs({ categories, rows }) {
                     key={`${r.link}-${gi}-${i}`}
                     className="rounded-md border border-[var(--border-subtle)] bg-white p-3.5 font-sans text-[15px]"
                   >
-                    <a href={r.link} target="_blank" rel="noreferrer" className="font-semibold text-vyoma-blue">
+                    <a href={r.link} target="_blank" rel="noopener noreferrer" className="font-semibold text-vyoma-blue">
                       {r.title}
                     </a>
                   </li>

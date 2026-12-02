@@ -276,3 +276,76 @@ These scripts have been tested only against disposable
 `vyoma_migration_dryrun` or any other real/persistent database. Before any
 real staging/production use, confirm the target `MONGODB_URI` as carefully
 as before any destructive migration run (see above).
+
+## Permanent data-preservation and credential-handling rules (Mandatory Project Safety Requirement)
+
+These rules are permanent for the remainder of this project's
+development, QA, and AWS migration — not specific to any one incident.
+
+- **Never type a real database password in plaintext into a terminal
+  command, script argument, or committed file.** Every operator-facing
+  wrapper that needs a real credential reads it via `Read-Host
+  -AsSecureString`, converts it only in-memory for the single connection
+  string it builds, URL-encodes it (`[uri]::EscapeDataString(...)`), and
+  clears the plaintext variable immediately after use (see
+  `Backend/.migration-data/freshBackupAndDbLevelBaselineCommit.ps1` and
+  `Backend/.migration-data/donationSchemeImagesCommit.ps1` for the
+  established pattern). No script ever logs a connection string — only the
+  resolved database name and cluster host.
+- **Exact-target enforcement, not substring/allowlist-adjacent matching.**
+  Every tool that connects to or backs up a real database must confirm
+  both the exact cluster host (`vyoma-test-cluster.ctnt2ww.mongodb.net`)
+  and the exact database name (`vyoma_2_0_test`) before doing anything
+  else, and must refuse outright (before any connection) if either does
+  not match exactly. `vyoma_migration_dryrun` remains permanently
+  protected and is never a valid target for anything.
+- **A fresh full backup + a DB-level integrity baseline, together, before
+  trusting a backup.** `Backend/scripts/backup/backupDatabase.mjs
+  --commit` and `Backend/scripts/verify/dataIntegrityBaselineDbLevel.mjs
+  --from-backup <restorePath>` are meant to be run together (see
+  `Backend/.migration-data/freshBackupAndDbLevelBaselineCommit.ps1` for
+  the combined operator workflow) — the baseline step derives everything
+  it can directly from the backup's own `.bson`/`.metadata.json` files, so
+  it never needs a second live database connection. See `ROLLBACK.md` §10
+  for when this is required.
+- **Evidence directories are unique, timestamped, and never overwritten.**
+  All backup/baseline/migration evidence lives under
+  `E:\vyoma-migration-backups\` in its own fresh, timestamped
+  subdirectory per run. No tool in this project ever overwrites an
+  existing backup or evidence file.
+- **Independent backup copy, with full verification.** Periodically (and
+  always before any action that could put the primary evidence location
+  at risk), copy the full `E:\vyoma-migration-backups\` directory to a
+  second, independent secure location, then verify the copy by
+  recomputing the SHA256 of every file (backups already record expected
+  hashes in their own `BACKUP_COMPLETE.json`/baseline manifests) and
+  confirming an exact match against the original before treating the copy
+  as trustworthy. A single-location backup is not considered durable.
+- **`https://vyoma.org`, the original live WordPress site, remains
+  permanently read-only.** No tool, script, or manual action in this
+  project ever writes to it, under any circumstance.
+- **Keep Vyoma.org 2.0 and DSG 2.0 completely separate.** No tool, script,
+  credential, or data in this repository is ever shared with, or applied
+  to, DSG 2.0.
+
+### Verified restore drill and independent copy (2026-12-02)
+
+The full workflow above has been exercised for real, once, into
+`vyoma_2_0_test_restore_check` only (never `vyoma_2_0_test`): fresh full
+backup → DB-level baseline → preservation backup → pre-restore live
+comparison → restore (158/158 documents, 0 failures) → post-restore
+verification (exact match) → independent encrypted USB copy. See
+`ROLLBACK.md` §11 for the full evidence summary, including:
+
+- **Public-API verification is not the same thing as DB-level
+  verification.** This drill's "original database unchanged" check used
+  the public-API baseline tool (`dataIntegrityBaseline.mjs`), which only
+  sees what the public API itself serves. It cannot see collections with
+  no public route (`users`, `formsubmissions`, `auditlogs`, etc.) — for
+  that, use `dataIntegrityBaselineDbLevel.mjs` (§ above). Both exist for a
+  reason; neither substitutes for the other.
+- `secureUsbArchiveCopy.ps1`'s one disclosed limitation: the archive
+  password is passed as a literal 7-Zip CLI argument (briefly visible to
+  a local process-list inspection) because 7-Zip's CLI has no working
+  alternative — two were tried and failed (see that script's own
+  comments). Use a long, one-time password for this purpose only.

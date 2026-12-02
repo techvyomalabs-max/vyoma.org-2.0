@@ -2,7 +2,7 @@ import { FormSubmissionModel } from './formSubmission.model.js';
 import { SiteSettingsModel } from '../settings/setting.model.js';
 import { sendMail } from '../../services/mailer.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
-import { escapeHtml } from '../../utils/htmlEscape.js';
+import { buildFormNotificationEmail } from '../../services/emailTemplates/formNotification.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Mirrors the frontend's NAME_RE (ContactForm.jsx, ContactPageForm.jsx,
@@ -81,16 +81,6 @@ async function resolveNotificationRecipient() {
   return settings?.contactInboxEmail?.trim() || FALLBACK_CONTACT_INBOX;
 }
 
-// `values` is entirely user-submitted (any field, any content) and was only
-// ever validated for length/shape, never for HTML-safety -- the serialized
-// JSON text must be escaped before it becomes part of this HTML email body,
-// or a submitter could inject markup into whatever mail client opens it.
-// Exported (and the exact function submitFormHandler calls) so tests can
-// exercise this real code path directly, not a reimplementation of it.
-export function buildNotificationEmailHtml(values) {
-  return `<pre>${escapeHtml(JSON.stringify(values, null, 2))}</pre>`;
-}
-
 // LLD Section 8.1/14: required fields, email format, length limits, basic
 // sanitization. Not tied to one exact per-formKey shape — both the site-wide
 // Contact page form and the modal Contact form send slightly different
@@ -165,12 +155,15 @@ export async function submitFormHandler(req, res, next) {
     // Best-effort notification: a mail failure must not fail the submission
     // itself (LLD 8.1 step 7: "Return accessible success/error response").
     try {
-      // Only the email's HTML is built from an escaped copy here -- the
-      // `values` object already stored on `submission` above is untouched.
+      // MAIL-01/02/03: a professional, form-specific template, built from
+      // an escaped copy of the submitted values -- the `values` object
+      // already stored on `submission` above is untouched either way.
+      const { subject, html, text } = buildFormNotificationEmail(formKey, values, submission.createdAt);
       const result = await sendMail({
         to: await resolveNotificationRecipient(),
-        subject: `New ${formKey} submission`,
-        html: buildNotificationEmailHtml(values),
+        subject,
+        html,
+        text,
       });
       submission.notificationSent = !!result.sent;
       await submission.save();

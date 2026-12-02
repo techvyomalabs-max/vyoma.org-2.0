@@ -350,42 +350,49 @@ verification (exact match) → independent encrypted USB copy. See
   alternative — two were tried and failed (see that script's own
   comments). Use a long, one-time password for this purpose only.
 
-## Known CI blocker: `npm ci` fails before any test runs (2026-12-02)
+## CI installation blocker — RESOLVED on this branch (2026-12-02)
 
-Both the "Backend tests" and "Frontend tests" GitHub Actions jobs are
-currently failing at the **`npm ci` dependency-install step**, before any
-test file is ever executed. **GitHub CI has not successfully run either
-test suite since at least the 2026-12-01 commit on this branch** — its
-red/green status reflects this installation failure, not a test result,
-and must not be read as one.
+**Update:** the `npm ci` installation failure described below is now
+**fixed on `bug-fixing`** via `Backend/.npmrc` (`onnxruntime-node-install-
+cuda=skip`), cherry-picked from the verified fix already merged to `main`
+(commit `02e533335d8909a086ae8b2f70aa12f08d91945b`, PR #4, merged at
+`f4d8d18a1562bc054f8c5921523d7680df8ea668`) — only that single-file,
+single-line change was brought over, not the rest of `main`. **This
+resolves the install step only.** It does NOT, by itself, mean CI is
+green — see "remaining, separate issue" below: `npm ci` succeeding just
+means the real test suite now runs at all in CI, which is what surfaces
+the pre-existing test failures that were previously hidden behind the
+install failure.
 
 **Root cause (confirmed from the job's own failure log):** a transitive
 dependency, `onnxruntime-node`, has a `postinstall` script that tries to
 download a prebuilt binary from
 `https://github.com/microsoft/onnxruntime/releases/download/v1.17.3/onnxruntime-linux-x64-gpu-1.17.3.tgz`
 and gets `404 Not Found` — that specific GitHub release asset is gone
-upstream. This reproduces identically on the immediately preceding commit
-(2026-12-01, unrelated to any work in this branch's later commits),
-confirming it is a pre-existing, environmental/upstream issue, not caused
-by any commit made during this engagement.
+upstream. This reproduced identically on commits going back to at least
+2026-12-01 on this branch, confirming it was a pre-existing, environmental/
+upstream issue, never caused by any commit made during this engagement.
+The CPU runtime actually used for background removal is already bundled in
+the package — skipping the CUDA-specific download changes nothing at
+runtime.
 
-**Not addressed in this session, by design** — resolving it (e.g. pinning
-a different `onnxruntime-node` version, replacing the package that pulls
-it in, or vendoring the binary) is out of scope here and has not been
-attempted.
-
-**Local backend test results stand in for CI in the meantime.** Most
-recent full local run (`node --test` against `src/**/*.test.js`, in-memory
-MongoDB, no live services contacted): **1793 total, 1786 passed, 6 failed
-(pre-existing, unrelated to mail/Gmail work — confirmed by re-running with
-the Gmail changes stashed out and seeing the identical 6 failures), 1
-skipped** (a single intentional guard in
-`blogImageManifest.integrity.test.js` that skips when a real production
-image-URL-map file already exists locally — not a gap).
+**Remaining, separate issue: pre-existing test failures (not an install
+problem).** Local backend test results from before this fix stand as the
+baseline: most recent full local run (`node --test` against
+`src/**/*.test.js`, in-memory MongoDB, no live services contacted):
+**1793 total, 1786 passed, 6 failed, 1 skipped**. These 6 failures are
+**unrelated to mail/Gmail/CI work** (confirmed by re-running with the
+Gmail changes stashed out and seeing the identical 6 failures) and are
+**separate from, and not fixed by,** the `.npmrc` change above — expect
+CI to now run the full suite and surface these same (or a very similar)
+set of failures as real `not ok` test results, not an install error. The 1
+skip is a single intentional guard in `blogImageManifest.integrity.test.js`
+that skips when a real production image-URL-map file already exists
+locally — not a gap.
 
 The subsequent targeted Gmail API correction (STEP 7, same day) added one
 test, bringing the **Gmail-specific suite
 (`src/services/gmailApiMailer.test.js`)** alone to **19/19 passed** — this
 is a targeted-file count, not a new full-suite run; the 1793/1786/6/1
-full-suite figures above are unchanged and were not re-verified by
-re-running the entire suite in that correction.
+full-suite figures above predate it and were not re-verified by re-running
+the entire suite in that correction.

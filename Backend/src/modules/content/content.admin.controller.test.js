@@ -945,10 +945,23 @@ test('POST /admin/content/publish for pages/media validates nextData against the
 test('POST /admin/content/revisions/restore for pages/media restores a historical revision containing a legacy video testimonial with no url, when that EXACT entry is still part of the currently published data', async () => {
   const token = await adminToken('testimonials-restore-legacy-still-live');
   const legacyVideo = { type: 'video', name: 'Historical Person', role: 'Nowhere' };
-  // The currently-published data (doc.data, restore's own baseline) already
-  // contains this exact legacy entry -- same baseline rule Publish uses.
-  await saveDraft(token, MEDIA_TYPE, mediaTestimonialsData({ all: [legacyVideo] }));
-  await publish(token, MEDIA_TYPE);
+  // Seeds the "currently published" baseline directly, bypassing
+  // saveDraft's own validation -- same established pattern as the other
+  // legacy-compatibility tests above (e.g. "an UNCHANGED legacy video
+  // testimonial... can still be saved again"), and necessarily so: this
+  // entry has never existed before in this test, so a real saveDraft() HTTP
+  // call would correctly 422 it as a brand-new, incomplete video entry
+  // (confirmed directly from this test's own prior failure log -- not
+  // assumed), the exact same fail-closed rule every sibling test in this
+  // file already exercises. Only a direct write can simulate "this is
+  // already the live, published baseline," which is this test's actual
+  // precondition, without that unrelated validation rule getting in the
+  // way of it.
+  await ContentModel.findOneAndUpdate(
+    { type: MEDIA_TYPE },
+    { $set: { data: mediaTestimonialsData({ all: [legacyVideo] }), draftData: null, status: 'published' } },
+    { upsert: true }
+  );
 
   const legacyRevision = await ContentRevisionModel.create({
     contentType: MEDIA_TYPE,

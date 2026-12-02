@@ -39,6 +39,20 @@ import { isS3Configured } from '../../../src/config/env.js';
 
 const manifestExists = fs.existsSync(MANIFEST_PATH);
 const MANIFEST_SKIP = 'Backend/.local-media/blog-image-manifest.json is absent (gitignored) -- skipping; not a confirmation image mapping works.';
+// Captured at module load, before any test runs, so the final sanity check
+// below can verify "this test run didn't create, delete, or modify a single
+// byte of the file" rather than "the file doesn't exist" -- a real prior
+// migration run may have legitimately already written this exact path
+// (it's real, gitignored migration output, never a test fixture, and must
+// never be deleted/moved/modified to make this assertion pass); this
+// test's actual job is confirming this SUITE's own mocked-S3 runs never
+// touch it either way. SHA256 (not just existence) is captured so a test
+// that somehow rewrote the file with byte-identical-looking-but-wrong
+// content, or truncated/appended to it, would still be caught.
+const productionUrlMapExistedBeforeThisRun = fs.existsSync(PRODUCTION_URL_MAP_OUTPUT_PATH);
+const productionUrlMapSha256BeforeThisRun = productionUrlMapExistedBeforeThisRun
+  ? crypto.createHash('sha256').update(fs.readFileSync(PRODUCTION_URL_MAP_OUTPUT_PATH)).digest('hex')
+  : null;
 
 function noopSleep() {
   return Promise.resolve();
@@ -799,7 +813,14 @@ test('createRealS3Ops reflects isS3Configured() and never attempts a network cal
   assert.equal(getResult, null, 'getObject() must return null (not throw, not call AWS) when unconfigured');
 });
 
-// Final sanity: this task must never leave a production-data file behind.
-test('this test run never produced a real blog-image-production-urls.json', () => {
-  assert.equal(fs.existsSync(PRODUCTION_URL_MAP_OUTPUT_PATH), false);
+// Final sanity: this test run (entirely mocked S3 -- see this file's own
+// header comment) must never create OR delete the real production-data
+// file -- whatever its state was before this suite ran (absent, or a real
+// prior migration run's genuine output) must be exactly its state after.
+test('this test run neither creates, deletes, nor modifies a single byte of the real blog-image-production-urls.json', () => {
+  assert.equal(fs.existsSync(PRODUCTION_URL_MAP_OUTPUT_PATH), productionUrlMapExistedBeforeThisRun);
+  if (productionUrlMapExistedBeforeThisRun) {
+    const afterSha256 = crypto.createHash('sha256').update(fs.readFileSync(PRODUCTION_URL_MAP_OUTPUT_PATH)).digest('hex');
+    assert.equal(afterSha256, productionUrlMapSha256BeforeThisRun, 'the real file\'s content must be byte-for-byte unchanged by this test run');
+  }
 });

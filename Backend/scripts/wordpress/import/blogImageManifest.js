@@ -155,13 +155,19 @@ export function isSafeProductionImageUrl(url) {
 }
 
 // Same null-if-absent / throw-if-malformed contract as
-// loadBlogImageManifest() above.
-export function loadProductionImageUrlMap() {
-  if (!fs.existsSync(PRODUCTION_IMAGE_URL_MAP_PATH)) return null;
-  const raw = fs.readFileSync(PRODUCTION_IMAGE_URL_MAP_PATH, 'utf8');
+// loadBlogImageManifest() above. `mapPath` defaults to the real, shared,
+// gitignored location every real caller relies on (never pass anything
+// here in application code) -- it exists as a parameter only so tests can
+// point this at an isolated, disposable path instead of asserting against
+// the real file, which may legitimately already contain genuine migration
+// output from a real prior run and must never be treated as test
+// contamination.
+export function loadProductionImageUrlMap(mapPath = PRODUCTION_IMAGE_URL_MAP_PATH) {
+  if (!fs.existsSync(mapPath)) return null;
+  const raw = fs.readFileSync(mapPath, 'utf8');
   const manifest = JSON.parse(raw);
   if (!manifest || !Array.isArray(manifest.rows)) {
-    throw new Error(`Production image URL map at ${PRODUCTION_IMAGE_URL_MAP_PATH} is malformed: expected an object with a "rows" array.`);
+    throw new Error(`Production image URL map at ${mapPath} is malformed: expected an object with a "rows" array.`);
   }
   return manifest;
 }

@@ -15,19 +15,46 @@ function Field({ label, value }) {
   );
 }
 
-// Read-only detail view — no mutation control anywhere on this page.
+function channelText(ch) {
+  if (!ch?.status) return null;
+  const when = ch.sentAt ? ` · ${new Date(ch.sentAt).toLocaleString()}` : '';
+  const why = ch.failureReason ? ` · ${ch.failureReason}` : '';
+  return `${ch.status}${when}${why}`;
+}
+
+// Detail view. The only action is "Resend receipt", shown only when a
+// verified donation's receipt failed; it re-sends just the channels that
+// failed and never touches the payment itself.
 function DonationDetailContent() {
   const { id } = useParams();
   const router = useRouter();
   const { apiFetch } = useAdminAuth();
   const [donation, setDonation] = useState(null);
   const [error, setError] = useState(null);
+  const [resending, setResending] = useState(false);
+  const [resendMsg, setResendMsg] = useState(null);
 
   useEffect(() => {
     apiFetch(`/admin/donations/${id}`)
       .then(setDonation)
       .catch((err) => setError(err.message));
   }, [apiFetch, id]);
+
+  const canResend = donation?.status === 'paid_verified' && donation?.receipt?.status === 'failed';
+
+  const resend = async () => {
+    setResending(true);
+    setResendMsg(null);
+    try {
+      const out = await apiFetch(`/admin/donations/${id}/resend-receipt`, { method: 'POST', body: {} });
+      setDonation((d) => ({ ...d, receipt: out.receipt }));
+      setResendMsg(out.receipt?.status === 'sent' ? 'Receipt delivered.' : 'Some channels still failed — see below.');
+    } catch (err) {
+      setResendMsg(err.message);
+    } finally {
+      setResending(false);
+    }
+  };
 
   return (
     <div className="mx-auto mt-8 max-w-[700px] px-4 pb-16">
@@ -42,6 +69,12 @@ function DonationDetailContent() {
             <div className="grid grid-cols-2 gap-4 rounded-md border border-[var(--border-subtle)] p-4">
               <Field label="Donor name" value={donation.donor?.name} />
               <Field label="Donor email" value={donation.donor?.email} />
+              <Field label="Donor phone" value={donation.donor?.phone ? `+${donation.donor.phone}` : null} />
+              <Field label="Donor PAN" value={donation.donor?.pan} />
+              <Field
+                label="Source"
+                value={donation.source === 'payment_page' ? `Razorpay Payment Page (${donation.razorpayPaymentPageId})` : 'Website checkout'}
+              />
               <Field label="Scheme" value={donation.schemeSlug} />
               <Field label="Amount" value={`${donation.currency} ${donation.amount}`} />
               <Field label="Status" value={donation.status} />
@@ -57,6 +90,21 @@ function DonationDetailContent() {
               <Field label="Sent at" value={donation.receipt?.sentAt ? new Date(donation.receipt.sentAt).toLocaleString() : null} />
               <Field label="Last attempt" value={donation.receipt?.lastAttemptAt ? new Date(donation.receipt.lastAttemptAt).toLocaleString() : null} />
               <Field label="Failure reason" value={donation.receipt?.failureReason} />
+              <Field label="Email" value={channelText(donation.receipt?.email)} />
+              <Field label="WhatsApp" value={channelText(donation.receipt?.whatsapp)} />
+              {canResend && (
+                <div className="col-span-2 flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={resending}
+                    onClick={resend}
+                    className="rounded-md bg-vyoma-blue px-4 py-2 font-sans text-sm font-bold text-white disabled:opacity-60"
+                  >
+                    {resending ? 'Resending…' : 'Resend receipt'}
+                  </button>
+                  {resendMsg && <span className="font-sans text-sm text-charcoal">{resendMsg}</span>}
+                </div>
+              )}
             </div>
           </div>
         )}

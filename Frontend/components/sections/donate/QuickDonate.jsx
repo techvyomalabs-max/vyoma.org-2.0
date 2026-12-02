@@ -27,6 +27,21 @@ function validateDonor({ name, email }) {
   return errors;
 }
 
+// WhatsApp number (required here -- the receipt is sent to it) and PAN
+// (optional, printed on the 80G receipt). Kept separate from validateDonor
+// so the name/email rules above stay byte-identical to the sibling forms.
+const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+
+function validateContact({ phone, pan }) {
+  const errors = {};
+  const digits = phone.replace(/\D/g, '');
+  if (!phone.trim()) errors.phone = 'WhatsApp number is required.';
+  else if (digits.length < 10 || digits.length > 15) errors.phone = 'Enter a valid WhatsApp number (with country code if outside India).';
+  const cleanPan = pan.toUpperCase().replace(/\s/g, '');
+  if (cleanPan && !PAN_RE.test(cleanPan)) errors.pan = 'PAN should look like ABCDE1234F (or leave it blank).';
+  return errors;
+}
+
 // Week 4 Decision W4-3: this component only ever attempts a real checkout
 // when it's given a real `schemeSlug` (i.e. rendered on
 // /donate/[schemeSlug], which always has one — see that page). Rendered on
@@ -38,6 +53,8 @@ export function QuickDonate({ schemeSlug = null }) {
   const [amount, setAmount] = useState(2500);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [pan, setPan] = useState('');
   const [stage, setStage] = useState('idle'); // idle | creating_order | awaiting_checkout | verifying | verified | error | cancelled
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -66,7 +83,7 @@ export function QuickDonate({ schemeSlug = null }) {
       router.push('/donate#bank-transfer');
       return;
     }
-    const donorErrors = validateDonor({ name, email });
+    const donorErrors = { ...validateDonor({ name, email }), ...validateContact({ phone, pan }) };
     if (Object.keys(donorErrors).length > 0) {
       setFieldErrors(donorErrors);
       return;
@@ -79,7 +96,12 @@ export function QuickDonate({ schemeSlug = null }) {
     setStage('creating_order');
     let order;
     try {
-      order = await createDonationOrder({ schemeSlug, amount, currency: 'INR', donor: { name: name.trim(), email: email.trim() } });
+      order = await createDonationOrder({
+        schemeSlug,
+        amount,
+        currency: 'INR',
+        donor: { name: name.trim(), email: email.trim(), phone: phone.trim(), pan: pan.toUpperCase().replace(/\s/g, '') || undefined },
+      });
     } catch (err) {
       setStage('error');
       setError(
@@ -113,7 +135,7 @@ export function QuickDonate({ schemeSlug = null }) {
       currency: order.currency,
       name: 'Vyoma Linguistic Labs Foundation',
       description: schemeSlug,
-      prefill: { name: name.trim(), email: email.trim() },
+      prefill: { name: name.trim(), email: email.trim(), contact: phone.trim() },
       handler: async (response) => {
         setStage('verifying');
         try {
@@ -150,7 +172,7 @@ export function QuickDonate({ schemeSlug = null }) {
           <div className="mb-2 font-sans text-lg font-bold text-green-700">Namaste — thank you.</div>
           <p className="font-sans text-sm text-charcoal">
             Your {sym}
-            {amount.toLocaleString('en-IN')} donation has been verified. A receipt will be emailed to {email}.
+            {amount.toLocaleString('en-IN')} donation has been verified. Your receipt is on its way to {email} and to your WhatsApp.
           </p>
         </div>
       </section>
@@ -232,6 +254,33 @@ export function QuickDonate({ schemeSlug = null }) {
                   className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 font-sans text-sm text-charcoal"
                 />
                 {fieldErrors.email && <p className="mt-1 font-sans text-[13px] text-red-600">{fieldErrors.email}</p>}
+              </div>
+              <div>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  aria-label="WhatsApp number"
+                  placeholder="WhatsApp number (receipt is sent here)"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  aria-invalid={!!fieldErrors.phone}
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 font-sans text-sm text-charcoal"
+                />
+                {fieldErrors.phone && <p className="mt-1 font-sans text-[13px] text-red-600">{fieldErrors.phone}</p>}
+              </div>
+              <div>
+                <input
+                  type="text"
+                  aria-label="PAN (optional)"
+                  placeholder="PAN (optional, for 80G)"
+                  maxLength={10}
+                  value={pan}
+                  onChange={(e) => setPan(e.target.value.toUpperCase())}
+                  aria-invalid={!!fieldErrors.pan}
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 font-sans text-sm uppercase text-charcoal"
+                />
+                {fieldErrors.pan && <p className="mt-1 font-sans text-[13px] text-red-600">{fieldErrors.pan}</p>}
               </div>
             </div>
           )}

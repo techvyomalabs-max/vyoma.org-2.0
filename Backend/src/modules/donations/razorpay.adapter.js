@@ -19,6 +19,13 @@ export async function createOrder({ amount, currency, receipt }) {
   return rp.orders.create({ amount: Math.round(amount * 100), currency, receipt });
 }
 
+// Used to tie a hosted Payment Page payment back to its page (paymentPage.js).
+export async function fetchOrder(orderId) {
+  const rp = getClient();
+  if (!rp) throw new Error('Razorpay is not configured');
+  return rp.orders.fetch(orderId);
+}
+
 // LLD 9.3: "Never trust payment success from the browser alone. Verify
 // Razorpay signature server-side." Per Razorpay's documented checkout
 // verification scheme: HMAC-SHA256 of "order_id|payment_id" using the key

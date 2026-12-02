@@ -21,14 +21,15 @@ function getTransporter() {
   return transporter;
 }
 
-export async function sendMail({ to, subject, html }) {
+// `attachments` is passed straight to nodemailer ({ filename, content, contentType }).
+export async function sendMail({ to, subject, html, attachments }) {
   if (!isSmtpConfigured()) {
     console.log(`[mailer] SMTP not configured — logging instead of sending. to=${to} subject="${subject}"`);
     return { sent: false, reason: 'smtp_not_configured' };
   }
 
   try {
-    const info = await getTransporter().sendMail({ from: env.smtp.from, to, subject, html });
+    const info = await getTransporter().sendMail({ from: env.smtp.from, to, subject, html, attachments });
     return { sent: true, messageId: info.messageId };
   } catch (err) {
     // Log only the error message, never the transporter config — the

@@ -4,6 +4,7 @@ import { DonationSchemeModel } from './donationScheme.model.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { expectScalarQueryParam } from '../../utils/queryValidation.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { sendDonationReceiptIfNeeded } from './receipt.service.js';
 
 const VALID_STATUSES = ['initiated', 'order_created', 'paid_verified', 'receipt_sent', 'failed', 'cancelled', 'verification_failed'];
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -88,6 +89,36 @@ export async function getDonationAdmin(req, res, next) {
 
 // GET /api/v1/admin/donations/schemes — every scheme, including inactive
 // ones (the public list at GET /public/donation-schemes excludes those).
+// POST /api/v1/admin/donations/:id/resend-receipt -- retries a receipt whose
+// last attempt failed (e.g. before the WhatsApp template was approved, or
+// while SMTP was down). Only the channels that failed are re-sent: a channel
+// already delivered is never sent twice, and a fully-sent receipt is refused.
+export async function resendReceiptAdmin(req, res, next) {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      throw new ApiError(422, 'VALIDATION_ERROR', 'Invalid donation id format.');
+    }
+    const doc = await DonationModel.findById(req.params.id).select('status receipt').lean();
+    if (!doc) throw new ApiError(404, 'DONATION_NOT_FOUND', 'Donation not found.');
+    if (doc.status !== 'paid_verified') {
+      throw new ApiError(409, 'NOT_PAID', 'Receipts are only sent for verified payments.');
+    }
+    if (doc.receipt?.status === 'sent') {
+      throw new ApiError(409, 'ALREADY_SENT', 'The receipt has already been delivered.');
+    }
+    if (doc.receipt?.status === 'processing') {
+      throw new ApiError(409, 'IN_PROGRESS', 'A receipt send is already in progress.');
+    }
+
+    const result = await sendDonationReceiptIfNeeded(doc._id);
+    await recordAudit({ actor: actorOf(req), action: 'donations.receipt_resend', targetType: 'Donation', targetId: doc._id, details: result, req });
+    const updated = await DonationModel.findById(doc._id).select('receipt').lean();
+    return sendSuccess(res, { result, receipt: updated.receipt });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function listSchemesAdmin(req, res, next) {
   try {
     const schemes = await DonationSchemeModel.find().sort({ displayOrder: 1 }).lean();

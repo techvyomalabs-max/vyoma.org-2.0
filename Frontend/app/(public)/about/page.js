@@ -6,11 +6,24 @@ import { DonateCta, ContactCta } from '@/components/sections/CtaButtons';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
 import { pageMetadata } from '@/lib/seo';
 
-export const metadata = pageMetadata({
-  path: '/about',
-  title: 'About',
-  description: "Founded in Bengaluru, Vyoma Linguistic Labs Foundation has grown into the organisation behind India's largest free Sanskrit e-learning ecosystem, serving over a lakh learners worldwide.",
-});
+// Task 7R.1: deferred to request time so a build-time-unreachable backend
+// (DNS failure, transient outage) cannot fail `next build` — see
+// Frontend/lib/apiConfig.js and services/apiClient.js's networkError
+// handling for the request-time behavior this preserves.
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata() {
+  const { SEO } = await getAboutContent();
+  const meta = pageMetadata({
+    path: '/about',
+    title: SEO?.title || 'About',
+    description:
+      SEO?.description ||
+      "Founded in Bengaluru, Vyoma Linguistic Labs Foundation has grown into the organisation behind India's largest free Sanskrit e-learning ecosystem, serving over a lakh learners worldwide.",
+  });
+  if (SEO?.ogImage?.url) meta.openGraph = { images: [{ url: SEO.ogImage.url }] };
+  return meta;
+}
 
 export default async function AboutPage() {
   const { EXPLORE_MORE_LINKS: LINKS_ALL } = await getAboutContent();
@@ -20,6 +33,7 @@ export default async function AboutPage() {
     <div className="font-sans">
       <PageHero
         eyebrow="About Vyoma"
+        eyebrowSize="text-[16px]"
         title="A nonprofit dedicated to keeping Saṃskṛtam a living, learnable language."
       />
 
@@ -41,7 +55,12 @@ export default async function AboutPage() {
 
       <section className="mx-auto grid max-w-[1000px] gap-12 bg-sky-mist px-8 py-16 sm:grid-cols-2">
         <div className="h-[280px] w-full">
-          <ImagePlaceholder shape="rounded" caption="Drop a real photo of Vyoma's classes or scholars here" />
+          <ImagePlaceholder
+            src="https://vyoma.org/wp-content/uploads/2022/06/Mission-Vision-Goal-latest.png"
+            alt="Vyoma's mission, vision, and goal"
+            shape="rounded"
+            caption="Drop a real photo of Vyoma's classes or scholars here"
+          />
         </div>
         <div>
           <h2 className="mb-4 font-sans text-h2 font-bold text-vyoma-blue">Our mission</h2>
@@ -68,16 +87,15 @@ export default async function AboutPage() {
             { term: 'Saṃskṛtam', text: 'The knowledge tradition — a living language, not a relic, carried forward through rigorous scholarship.' },
             { term: 'Saṃskṛtiḥ', text: "Culture and heritage — India's intellectual and artistic inheritance, made accessible to anyone curious about it." },
             { term: 'Saṃskāraḥ', text: 'Values and virtues — the character-building dimension of traditional learning, relevant far beyond the classroom.' },
-          ].map((p, i) => (
+          ].map((p) => (
             <div key={p.term} className="rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white p-6">
-              <div className="mb-3 font-sans text-[17px] font-bold text-amber-gold">{String(i + 1).padStart(2, '0')}</div>
               <div className="mb-2 font-sans text-h3 font-bold leading-tight text-vyoma-blue">{p.term}</div>
               <div className="font-sans text-base leading-normal text-charcoal">{p.text}</div>
             </div>
           ))}
         </div>
         <div className="text-center">
-          <div className="mb-2 font-sans text-eyebrow font-bold uppercase tracking-eyebrow text-charcoal">Our goal</div>
+          <div className="mb-2 font-sans text-[13px] font-bold uppercase tracking-eyebrow text-charcoal">Our goal</div>
           <div className="font-sans text-[56px] font-extrabold leading-none text-vyoma-blue">1 Million</div>
           <div className="mt-2 font-sans text-lg text-charcoal">people reached by 2032</div>
         </div>

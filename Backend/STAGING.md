@@ -349,3 +349,43 @@ verification (exact match) → independent encrypted USB copy. See
   a local process-list inspection) because 7-Zip's CLI has no working
   alternative — two were tried and failed (see that script's own
   comments). Use a long, one-time password for this purpose only.
+
+## Known CI blocker: `npm ci` fails before any test runs (2026-12-02)
+
+Both the "Backend tests" and "Frontend tests" GitHub Actions jobs are
+currently failing at the **`npm ci` dependency-install step**, before any
+test file is ever executed. **GitHub CI has not successfully run either
+test suite since at least the 2026-12-01 commit on this branch** — its
+red/green status reflects this installation failure, not a test result,
+and must not be read as one.
+
+**Root cause (confirmed from the job's own failure log):** a transitive
+dependency, `onnxruntime-node`, has a `postinstall` script that tries to
+download a prebuilt binary from
+`https://github.com/microsoft/onnxruntime/releases/download/v1.17.3/onnxruntime-linux-x64-gpu-1.17.3.tgz`
+and gets `404 Not Found` — that specific GitHub release asset is gone
+upstream. This reproduces identically on the immediately preceding commit
+(2026-12-01, unrelated to any work in this branch's later commits),
+confirming it is a pre-existing, environmental/upstream issue, not caused
+by any commit made during this engagement.
+
+**Not addressed in this session, by design** — resolving it (e.g. pinning
+a different `onnxruntime-node` version, replacing the package that pulls
+it in, or vendoring the binary) is out of scope here and has not been
+attempted.
+
+**Local backend test results stand in for CI in the meantime.** Most
+recent full local run (`node --test` against `src/**/*.test.js`, in-memory
+MongoDB, no live services contacted): **1793 total, 1786 passed, 6 failed
+(pre-existing, unrelated to mail/Gmail work — confirmed by re-running with
+the Gmail changes stashed out and seeing the identical 6 failures), 1
+skipped** (a single intentional guard in
+`blogImageManifest.integrity.test.js` that skips when a real production
+image-URL-map file already exists locally — not a gap).
+
+The subsequent targeted Gmail API correction (STEP 7, same day) added one
+test, bringing the **Gmail-specific suite
+(`src/services/gmailApiMailer.test.js`)** alone to **19/19 passed** — this
+is a targeted-file count, not a new full-suite run; the 1793/1786/6/1
+full-suite figures above are unchanged and were not re-verified by
+re-running the entire suite in that correction.

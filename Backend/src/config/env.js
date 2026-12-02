@@ -122,6 +122,19 @@ export const env = {
     pass: process.env.SMTP_PASS || null,
     from: process.env.SMTP_FROM || null,
   },
+  // STEP 6 — Gmail API alternative mail transport (HTTPS/443, works on
+  // Render Free where outbound SMTP ports are commonly blocked). Absent/
+  // unset MAIL_PROVIDER preserves existing SMTP-only behavior exactly —
+  // see mailer.js's resolveMailProvider(). Variable names match what
+  // gmailOAuthRenderTransfer.ps1 copies into Render's environment settings.
+  mailProvider: process.env.MAIL_PROVIDER || null,
+  gmailOAuth: {
+    clientId: process.env.GMAIL_OAUTH_CLIENT_ID || null,
+    clientSecret: process.env.GMAIL_OAUTH_CLIENT_SECRET || null,
+    refreshToken: process.env.GMAIL_OAUTH_REFRESH_TOKEN || null,
+    tokenUri: process.env.GMAIL_OAUTH_TOKEN_URI || null,
+    user: process.env.GMAIL_OAUTH_USER || null,
+  },
   auth: {
     // Dev-only fallback secrets so the app still boots without an .env file;
     // never used to sign anything if NODE_ENV=production (see isAuthSecretConfigured).

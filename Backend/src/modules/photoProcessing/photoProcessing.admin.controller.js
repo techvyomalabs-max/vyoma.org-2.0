@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { enqueueJob, getJob, isMongoProcessedImageStorageReady } from './backgroundRemoval.service.js';
 import { isLocalDevStorageAllowed } from './localDev.storageAdapter.js';
-import { isS3Configured } from '../../config/env.js';
+import { isS3Configured, isBackgroundRemovalEnabled } from '../../config/env.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { recordAudit } from '../audit/audit.service.js';
 
@@ -32,6 +32,16 @@ function jobView(job) {
 // neither storage path is available.
 export async function enqueuePhotoProcessing(req, res, next) {
   try {
+    // Incident response: Render confirmed an out-of-memory restart during a
+    // real background-removal run on the TEST tier. Server-enforced kill
+    // switch, default OFF (see isBackgroundRemovalEnabled()'s own comment in
+    // env.js) -- checked first and fails the exact same way an unconfigured
+    // storage backend already did, so the admin UI's existing
+    // BACKGROUND_REMOVAL_NOT_CONFIGURED handling (ImageField.jsx) needs no
+    // change at all. This is the single entry point both the manual
+    // "Remove Background" button and the automatic post-upload trigger
+    // call, so disabling it here disables both at once.
+    //
     // QA Bug 7 Stage C: the Mongo-backed option is always available once
     // connected -- no AWS configuration required -- so this upfront gate
     // (fail fast, before a job is even created) must recognize it as a
@@ -40,7 +50,7 @@ export async function enqueuePhotoProcessing(req, res, next) {
     // which also requires BACKEND_PUBLIC_URL -- a job that is already known
     // to be unable to ever succeed must be rejected here, not accepted and
     // left to fail asynchronously once the worker runs.
-    if (!isLocalDevStorageAllowed() && !isS3Configured() && !isMongoProcessedImageStorageReady()) {
+    if (!isBackgroundRemovalEnabled() || (!isLocalDevStorageAllowed() && !isS3Configured() && !isMongoProcessedImageStorageReady())) {
       throw new ApiError(503, 'BACKGROUND_REMOVAL_NOT_CONFIGURED', 'Background removal storage is not configured on this server yet.');
     }
     const sourceUrl = (req.body?.sourceUrl || '').trim();

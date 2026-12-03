@@ -74,6 +74,18 @@ let env_;
 let adminRole; // seeded 'admin' role already has media:write
 let noMediaPermsRole;
 
+// Incident response: BACKGROUND_REMOVAL_ENABLED now defaults OFF (see
+// env.js's own comment) after Render confirmed an out-of-memory restart
+// during a real run. Every pre-existing test in this file predates that
+// flag and is about proving OTHER gate/validation/success behavior (auth,
+// sourceUrl validation, storage-availability, the full enqueue lifecycle)
+// -- so the suite's own baseline enables it here, exactly like
+// setupTestEnv() already provides a real connected MongoDB. The one test
+// that actually exercises the kill switch itself explicitly sets it back
+// to false and restores it afterward (same withS3Config/withNodeEnv
+// save-and-restore convention already used throughout this file).
+let backgroundRemovalEnabledBackup;
+
 before(async () => {
   env_ = await setupTestEnv();
   adminRole = await RoleModel.findOne({ key: 'admin' });
@@ -83,9 +95,12 @@ before(async () => {
     permissions: ['content:read', 'content:write'],
     mfaRequired: false,
   });
+  backgroundRemovalEnabledBackup = env.backgroundRemovalEnabled;
+  env.backgroundRemovalEnabled = true;
 });
 
 after(async () => {
+  env.backgroundRemovalEnabled = backgroundRemovalEnabledBackup;
   await teardownTestEnv(env_);
 });
 
@@ -154,6 +169,36 @@ function withBackendPublicUrl(value, fn) {
     env.backendPublicUrl = backup;
   });
 }
+
+function withBackgroundRemovalEnabled(value, fn) {
+  const backup = env.backgroundRemovalEnabled;
+  env.backgroundRemovalEnabled = value;
+  return fn().finally(() => {
+    env.backgroundRemovalEnabled = backup;
+  });
+}
+
+// Incident response regression: the kill switch must reject the request
+// with the exact same 503 BACKGROUND_REMOVAL_NOT_CONFIGURED outcome the
+// admin UI already handles gracefully (ImageField.jsx) -- even when every
+// other storage path (S3 here) is otherwise fully configured, and even
+// though this exact S3 config is proven to pass the gate when the flag is
+// back on (see "is allowed past the gate in production once S3 looks
+// configured" above). No job row may ever be created while disabled.
+test('POST /admin/photo-processing returns 503 BACKGROUND_REMOVAL_NOT_CONFIGURED when BACKGROUND_REMOVAL_ENABLED is off, even though S3 is otherwise fully configured', async () => {
+  const user = await createTestUser({ email: 'photoproc-post-killswitch@example.test', roleKey: 'admin' });
+  const token = signAccessToken(user, adminRole);
+
+  await withBackgroundRemovalEnabled(false, async () => {
+    await withS3Config({ region: 'ap-south-1', bucket: 'fake-test-bucket', accessKeyId: 'fake', secretAccessKey: 'fake' }, async () => {
+      const before = await PhotoProcessingJobModel.countDocuments({});
+      const { res, body } = await enqueue(token, { sourceUrl: 'https://vyoma.org/x.png' });
+      assert.equal(res.status, 503);
+      assert.equal(body.code, 'BACKGROUND_REMOVAL_NOT_CONFIGURED');
+      assert.equal(await PhotoProcessingJobModel.countDocuments({}), before, 'no job may be created while the kill switch is off');
+    });
+  });
+});
 
 // QA Bug 7 Stage C: this test used to expect 503 here, because at the time
 // dev OR S3-configured were the only two recognized storage paths. Since

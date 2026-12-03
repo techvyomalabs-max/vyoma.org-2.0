@@ -16,13 +16,40 @@ function readTime(html) {
   return `${Math.max(1, Math.ceil(words / 200))} min read`;
 }
 
+// BUG-03A: several migrated posts have no featuredImage but do have real
+// inline article photos in their (already sanitized) body -- confirmed
+// against the still-live original WordPress post for one of these exact
+// articles (International Yoga Day): its own <meta property="og:image">
+// resolves to this same first inline image, since WordPress itself never
+// had a featured image set for it either. Using the first inline image as
+// a listing-thumbnail fallback therefore matches the original site's own
+// observed behavior, not an invented convention. Pure and JSX-free (same
+// convention as search/page.js's parseQuery, etc.) so it can be tested by
+// executing the real function directly. Attribute order inside the tag is
+// never assumed (src and alt are matched independently).
+export function firstInlineImage(bodyHtml) {
+  if (typeof bodyHtml !== 'string') return null;
+  const tagMatch = bodyHtml.match(/<img\s[^>]*>/i);
+  if (!tagMatch) return null;
+  const srcMatch = tagMatch[0].match(/\bsrc="([^"]+)"/i);
+  if (!srcMatch) return null;
+  const altMatch = tagMatch[0].match(/\balt="([^"]*)"/i);
+  return { url: srcMatch[1], alt: altMatch ? altMatch[1] : '' };
+}
+
 // Used both large (featured post) and small (feed grid) on /media/blog.
 export function BlogCard({ post, large = false }) {
+  // Only ever consulted when there's no real featuredImage -- a post that
+  // has one keeps its exact previous behavior, untouched.
+  const fallbackImage = !post.featuredImage?.url ? firstInlineImage(post.body) : null;
+  const imageUrl = post.featuredImage?.url || fallbackImage?.url;
+  const imageAlt = post.featuredImage?.alt || fallbackImage?.alt || post.title;
+
   return (
     <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white">
       <div className={`border-b-[3px] border-b-amber-gold ${large ? 'h-[360px]' : 'h-[200px]'}`}>
-        {post.featuredImage?.url ? (
-          <SmartImage src={post.featuredImage.url} alt={post.featuredImage.alt || post.title} />
+        {imageUrl ? (
+          <SmartImage src={imageUrl} alt={imageAlt} />
         ) : (
           <ImagePlaceholder shape="rect" caption="Photo" />
         )}

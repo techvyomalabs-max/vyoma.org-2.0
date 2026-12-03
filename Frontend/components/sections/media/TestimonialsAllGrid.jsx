@@ -22,7 +22,17 @@ export function TestimonialsAllGrid({ items }) {
 
   return (
     <>
-      <div className="grid gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
+      {/* BUG-04: CSS Grid's own default (align-items: stretch) was
+          stretching every card to match the tallest one in its row --
+          harmless for a text/video card (its own content already fills
+          that height), but for an image-only card with no name/role/quote
+          (TestimonialCard.jsx's `hasInfo` gate already correctly omits the
+          text container itself) this left a large blank white area below
+          the image, inside the stretched card's own border. items-start
+          makes each card size to its own natural content height instead,
+          same as every other "this row's siblings vary in height" card
+          grid pattern elsewhere in the codebase. */}
+      <div className="grid items-start gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
         {visible.map((item) => (
           // QA Bug 19 Stage 5C: prefers the Stage 5B stable `id` when
           // present -- genuine real-world data can have two different

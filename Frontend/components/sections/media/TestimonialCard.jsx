@@ -21,13 +21,14 @@ import { isUsableImageUrl } from '@/lib/testimonialImage';
 // extractYouTubeId() helper -- rather than inventing a new, inconsistent
 // video UX for this one section.
 //
-// When item.url is missing (true today for the only two seeded video
-// testimonials, Ravi Menon and Lakshmi Narayanan -- confirmed directly in
-// Backend/scripts/seedData/media.js: TESTIMONIALS_ALL's video entries carry
-// only {type, name, role}, no url field at all), this intentionally renders
-// the exact same static, non-clickable placeholder as before -- never a
-// functional-looking play button with nothing behind it, and never an
-// invented URL.
+// When item.url is missing, this intentionally renders the exact same
+// static, non-clickable placeholder as before -- never a functional-
+// looking play button with nothing behind it, and never an invented URL.
+// (BUG-04 reconciliation, 2026-12: the content has since been updated --
+// both of today's two real video entries, "Dr Jaya Tyagi" and "Mrs.
+// Meenakshi", now have a real url and videoThumbnail. This is a live path,
+// not a dormant one; the no-url case above is still reachable by any
+// future video entry the CMS doesn't yet have a link for.)
 //
 // QA Bug 19 follow-up: the play-icon overlay previously rendered
 // unconditionally, so a testimonial with no video URL still showed a

@@ -5,6 +5,7 @@ import { DonateCta, ContactCta } from '@/components/sections/CtaButtons';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
 import { pageMetadata } from '@/lib/seo';
 import { toActiveContentArray } from '@/lib/contentArrays';
+import { isProcessedPhoto } from '@/lib/processedPhoto';
 
 export const metadata = pageMetadata({
   path: '/about/core-team',
@@ -17,13 +18,6 @@ export const metadata = pageMetadata({
 // Frontend/lib/apiConfig.js and services/apiClient.js's networkError
 // handling for the request-time behavior this preserves.
 export const dynamic = 'force-dynamic';
-
-// Detects a background-removed photo purely from its URL (local-dev
-// processed-photo storage), never by name — so this automatically covers
-// every processed photo, present or future, and automatically excludes
-// anyone still on their original source URL (Sri Ranga, both logos)
-// without needing a maintained exclusion list.
-const isProcessedPhoto = (url) => typeof url === 'string' && url.includes('/local-media/processed/');
 
 export default async function CoreTeamPage() {
   const { CORE_TEAMS: CORE_TEAMS_ALL } = await getAboutContent();

@@ -4,6 +4,7 @@ import { CtaStrip } from '@/components/sections/CtaStrip';
 import { DonateCta, ContactCta } from '@/components/sections/CtaButtons';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
 import { pageMetadata } from '@/lib/seo';
+import { isProcessedPhoto } from '@/lib/processedPhoto';
 
 // Task 7R.1: deferred to request time so a build-time-unreachable backend
 // (DNS failure, transient outage) cannot fail `next build` — see
@@ -16,13 +17,6 @@ export const metadata = pageMetadata({
   title: 'Leadership',
   description: 'Vyoma is led by a team of scholars, technologists, and institution-builders, guided by an experienced advisory board.',
 });
-
-// Detects a background-removed photo purely from its URL (local-dev
-// processed-photo storage), never by name — so this automatically covers
-// every processed photo, present or future, and automatically excludes
-// anyone still on their original source URL (Sri Ranga, both logos)
-// without needing a maintained exclusion list.
-const isProcessedPhoto = (url) => typeof url === 'string' && url.includes('/local-media/processed/');
 
 function PeopleGroup({ heading, people, bg }) {
   return (

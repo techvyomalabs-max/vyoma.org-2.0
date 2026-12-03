@@ -99,7 +99,7 @@ export function CurrentWorkStage({ platforms: allPlatforms, programmes: allProgr
         .cw-fallback{display:none}
         @media(max-width:640px){.cw-stage{display:none}.cw-fallback{display:block}}
       `}</style>
-      <section className="bg-gradient-to-b from-[#f4f8fc] to-sky-mist px-8 pb-10 pt-14">
+      <section className="bg-sky-mist px-8 pb-10 pt-14">
         <div className="mx-auto max-w-[900px] text-center">
           <div className="mb-3 font-sans text-[16px] font-bold uppercase tracking-eyebrow text-teal">Our Work</div>
           <Heading className="mx-auto max-w-[760px] font-sans text-h1 font-bold leading-tight text-vyoma-blue">Current Work</Heading>

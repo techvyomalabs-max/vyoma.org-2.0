@@ -91,11 +91,11 @@ test('the Header and Footer shared layout components use only the approved token
   assert.match(footerSrc, /text-sm text-charcoal">/);
 });
 
-test('the shared PageHero band (reused across ~25 public routes) and the homepage Hero/Stats sections (UI-04/UI-05) remain on the approved Vyoma Blue / Sky Mist pairing -- unchanged by this colour-audit pass', () => {
+test('the shared PageHero band (reused across ~25 public routes) is on the approved Sky Mist background (UI-07A correction), and the homepage Hero/Stats sections (UI-04/UI-05) remain unchanged by this colour-audit pass', () => {
   const pageHeroSrc = fs.readFileSync(path.join(frontendRoot, 'components', 'sections', 'PageHero.jsx'), 'utf8');
   const heroCarouselSrc = fs.readFileSync(path.join(frontendRoot, 'components', 'sections', 'home', 'HeroCarousel.jsx'), 'utf8');
   const homeSrc = fs.readFileSync(path.join(frontendRoot, 'app', '(public)', 'page.js'), 'utf8');
-  assert.match(pageHeroSrc, /bg-vyoma-blue px-8 py-12 text-center/);
+  assert.match(pageHeroSrc, /bg-sky-mist px-8 py-12 text-center/);
   assert.match(heroCarouselSrc, /bg-sky-mist px-8 py-12/);
   assert.match(homeSrc, /bg-sky-mist px-8 pb-12 pt-10/);
 });

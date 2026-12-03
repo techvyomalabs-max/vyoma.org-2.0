@@ -26,7 +26,7 @@ const modalProviderSource = fs.readFileSync(
 test('the hero CTA is a real anchor targeting #schemes, not the site-wide DonateCta/openDonate handler', () => {
   assert.match(
     pageSource,
-    /<Button variant="outline-inverse" size="lg" href="#schemes">\s*\{HERO\.ctaLabel\}\s*<\/Button>/,
+    /<Button variant="outline" size="lg" href="#schemes">\s*\{HERO\.ctaLabel\}\s*<\/Button>/,
     'expected the hero CTA to be a Button with href="#schemes", rendering HERO.ctaLabel unchanged'
   );
   assert.ok(!pageSource.includes('<DonateCta'), 'the hero CTA must no longer render the shared DonateCta component, which only router.push(\'/donate\')s');

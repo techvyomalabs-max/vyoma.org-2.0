@@ -48,7 +48,7 @@ test('no public page or section component still uses the old oversized section p
 
 test('the shared PageHero band (reused across ~25 public routes) uses the new standard py-12', () => {
   const source = fs.readFileSync(path.join(frontendRoot, 'components', 'sections', 'PageHero.jsx'), 'utf8');
-  assert.match(source, /bg-vyoma-blue px-8 py-12 text-center/);
+  assert.match(source, /bg-sky-mist px-8 py-12 text-center/);
 });
 
 test('this spacing scan is actually scoped to the public site -- app/admin is a disjoint directory and was never a candidate file for it', () => {

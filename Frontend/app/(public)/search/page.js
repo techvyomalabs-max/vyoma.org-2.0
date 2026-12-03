@@ -119,10 +119,12 @@ export default async function SearchPage({ searchParams }) {
 
   return (
     <div className="font-sans">
-      <section className="bg-vyoma-blue px-8 py-12 text-center">
-        <h1 className="mx-auto mb-2 font-sans text-h1 font-bold text-white">Search</h1>
+      {/* UI-07A: brought in line with the approved Sky Mist/Vyoma
+          Blue/Charcoal combination (was solid Vyoma Blue with white text). */}
+      <section className="bg-sky-mist px-8 py-12 text-center">
+        <h1 className="mx-auto mb-2 font-sans text-h1 font-bold text-vyoma-blue">Search</h1>
         {!isEmptyQuery && (
-          <p className="mx-auto max-w-[620px] font-sans text-lg text-[var(--text-inverse-muted)]">
+          <p className="mx-auto max-w-[620px] font-sans text-lg text-charcoal">
             {result.total > 0 ? `${result.total} result${result.total === 1 ? '' : 's'} for ` : 'No results for '}
             &ldquo;{result.query}&rdquo;
           </p>

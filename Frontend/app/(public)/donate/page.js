@@ -71,11 +71,15 @@ export default async function DonatePage() {
 
   return (
     <div className="font-sans">
-      <section className="bg-vyoma-blue px-8 py-12 text-center">
-        <div className="mb-1.5 font-sans text-xl text-white">{HERO.verse}</div>
-        <h1 className="mx-auto max-w-[760px] font-sans text-h1 font-bold leading-tight text-white">{HERO.title}</h1>
-        <div className="mt-2.5 font-sans text-sm italic text-[var(--text-inverse-muted)]">{HERO.citation}</div>
-        <p className="mx-auto mt-[18px] max-w-[620px] font-sans text-lg leading-normal text-[var(--text-inverse-muted)]">
+      {/* UI-07A: brought in line with the approved Sky Mist/Vyoma
+          Blue/Charcoal combination (was solid Vyoma Blue with white text).
+          The CTA button's variant is switched from outline-inverse
+          (white-on-dark) to outline (Vyoma Blue-on-light) to match. */}
+      <section className="bg-sky-mist px-8 py-12 text-center">
+        <div className="mb-1.5 font-sans text-xl text-charcoal">{HERO.verse}</div>
+        <h1 className="mx-auto max-w-[760px] font-sans text-h1 font-bold leading-tight text-vyoma-blue">{HERO.title}</h1>
+        <div className="mt-2.5 font-sans text-sm italic text-charcoal">{HERO.citation}</div>
+        <p className="mx-auto mt-[18px] max-w-[620px] font-sans text-lg leading-normal text-charcoal">
           {HERO.body}
         </p>
         <div className="mt-[26px]">
@@ -87,7 +91,7 @@ export default async function DonatePage() {
               Button's href prop) gives a native, keyboard-accessible anchor
               jump with no JS dependency, unlike QuickDonate.jsx's
               scrollIntoView() equivalent used elsewhere on this page. */}
-          <Button variant="outline-inverse" size="lg" href="#schemes">
+          <Button variant="outline" size="lg" href="#schemes">
             {HERO.ctaLabel}
           </Button>
         </div>

@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+# Deploy one git commit of vyoma.org 2.0 to this Lightsail instance.
+# See deploy/lightsail/README.md and ROLLBACK.md.
+#
+# Usage:
+#   bash ~/vyoma/repo/deploy/lightsail/deploy.sh <git-ref>     e.g. origin/main, a SHA, a tag
+#
+# What it does, in order (the live site keeps serving until step 6):
+#   1. ROLLBACK.md §1/§2 gate: asks for the database backup taken for this
+#      release and whether it contains a data migration; refuses without a
+#      backup reference.
+#   2. Fetches and resolves <git-ref> to an exact commit SHA.
+#   3. Extracts that commit into ~/vyoma/releases/<UTC-time>-<sha>/
+#   4. Links ~/vyoma/shared/{backend,frontend}.env into the release.
+#   5. npm ci (Backend + Frontend) and `next build` -- in the new folder only.
+#   6. Points ~/vyoma/current at the new release and restarts both apps.
+#   7. Health checks: backend /api/v1/health + /api/v1/ready, frontend /.
+#      On failure it switches `current` back to the previous release
+#      automatically and restarts it.
+#   8. Appends a line to ~/vyoma/deploys.log and keeps the newest 3 releases.
+#
+# Non-interactive use: BACKUP_REF="..." MIGRATION=no bash deploy.sh <ref>
+set -euo pipefail
+
+REF="${1:-}"
+VYOMA_HOME="${VYOMA_HOME:-$HOME/vyoma}"
+REPO="$VYOMA_HOME/repo"
+RELEASES="$VYOMA_HOME/releases"
+SHARED="$VYOMA_HOME/shared"
+CURRENT="$VYOMA_HOME/current"
+LOG_FILE="$VYOMA_HOME/deploys.log"
+KEEP_RELEASES="${KEEP_RELEASES:-3}"
+ECOSYSTEM_REL="deploy/lightsail/ecosystem.config.cjs"
+BACKEND_URL="${BACKEND_URL:-http://127.0.0.1:4000}"
+FRONTEND_URL="${FRONTEND_URL:-http://127.0.0.1:3000}"
+
+log() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+warn() { printf '\033[1;33m%s\033[0m\n' "$*"; }
+die() { printf '\n\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
+
+[[ -n "$REF" ]] || die "Usage: bash deploy.sh <git-ref>   (e.g. origin/main)"
+[[ -d "$REPO/.git" ]] || die "$REPO not found -- run setup-server.sh first."
+for f in backend.env frontend.env; do
+  [[ -s "$SHARED/$f" ]] || die "$SHARED/$f is missing or empty -- fill it in first (README step 6)."
+done
+grep -Eq '^NODE_ENV=(staging|production)$' "$SHARED/backend.env" || \
+  die "backend.env must set NODE_ENV=staging or NODE_ENV=production explicitly (Backend/STAGING.md)."
+if grep -Eq '^ALLOW_LOCAL_DEV_DEFAULTS=.+' "$SHARED/backend.env"; then
+  die "backend.env sets ALLOW_LOCAL_DEV_DEFAULTS -- that is local-development only and must be empty on a server."
+fi
+
+# --- 1. Backup / release gate (ROLLBACK.md §1, §2) -------------------------
+log "Pre-deployment backup check (ROLLBACK.md §1)"
+if [[ -z "${BACKUP_REF:-}" ]]; then
+  echo "A fresh database backup must be taken immediately before deploying"
+  echo "(Backend/scripts/backup/backupDatabase.mjs, per Backend/STAGING.md)."
+  read -r -p "Backup path / timestamp for this release: " BACKUP_REF
+fi
+[[ -n "${BACKUP_REF// }" ]] || die "No backup reference given -- deployment refused (ROLLBACK.md §1)."
+if [[ -z "${MIGRATION:-}" ]]; then
+  read -r -p "Does this release include a data migration script? [y/N]: " MIGRATION
+fi
+case "${MIGRATION,,}" in y|yes) MIGRATION=yes ;; *) MIGRATION=no ;; esac
+[[ "$MIGRATION" == no ]] || warn "Migration release: run the migration separately per Backend/STAGING.md; this script never runs migrations."
+
+# --- 2. Resolve the commit -------------------------------------------------
+log "Fetching $REF"
+git -C "$REPO" fetch --prune --tags origin
+SHA="$(git -C "$REPO" rev-parse --verify "${REF}^{commit}")" || die "Unknown git ref: $REF"
+SHORT="${SHA:0:7}"
+PREV_RELEASE=""
+PREV_SHA="none"
+if [[ -L "$CURRENT" ]]; then
+  PREV_RELEASE="$(readlink -f "$CURRENT")"
+  PREV_SHA="$(cat "$PREV_RELEASE/.release-sha" 2>/dev/null || echo unknown)"
+fi
+echo "Deploying $SHA  (currently live: $PREV_SHA)"
+[[ "$SHA" != "$PREV_SHA" ]] || warn "This commit is already live -- rebuilding it anyway."
+
+# --- 3./4. Extract release and link env files ------------------------------
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+NEW_RELEASE="$RELEASES/${STAMP}-${SHORT}"
+log "Extracting into $NEW_RELEASE"
+mkdir -p "$NEW_RELEASE"
+git -C "$REPO" archive "$SHA" | tar -x -C "$NEW_RELEASE"
+echo "$SHA" > "$NEW_RELEASE/.release-sha"
+ln -sfn "$SHARED/backend.env" "$NEW_RELEASE/Backend/.env"
+ln -sfn "$SHARED/frontend.env" "$NEW_RELEASE/Frontend/.env.production"
+
+cleanup_failed_build() {
+  warn "Build failed -- the live site was NOT changed. Removing $NEW_RELEASE"
+  rm -rf "$NEW_RELEASE"
+}
+trap cleanup_failed_build ERR
+
+# --- 5. Install and build (live site still on the old release) -------------
+log "Backend: npm ci --omit=dev"
+(cd "$NEW_RELEASE/Backend" && npm ci --omit=dev --no-audit --no-fund)
+log "Frontend: npm ci"
+(cd "$NEW_RELEASE/Frontend" && npm ci --no-audit --no-fund)
+log "Frontend: next build"
+(cd "$NEW_RELEASE/Frontend" && NODE_OPTIONS="--max-old-space-size=1536" npm run build)
+trap - ERR
+
+# --- 6. Switch -------------------------------------------------------------
+start_apps() {
+  # delete + start (not reload) so PM2 re-reads ecosystem.config.cjs and picks
+  # up the new release's real paths. A few seconds of downtime per deploy.
+  pm2 delete vyoma-backend vyoma-frontend >/dev/null 2>&1 || true
+  VYOMA_HOME="$VYOMA_HOME" pm2 start "$CURRENT/$ECOSYSTEM_REL" >/dev/null
+  pm2 save >/dev/null
+}
+
+wait_for() { # url, label
+  local url="$1" label="$2"
+  for _ in $(seq 1 45); do
+    if curl -fsS -o /dev/null --max-time 5 "$url"; then echo "   ok: $label"; return 0; fi
+    sleep 2
+  done
+  echo "   FAILED: $label ($url)"; return 1
+}
+
+health_ok() {
+  wait_for "$BACKEND_URL/api/v1/health" "backend liveness" &&
+    wait_for "$BACKEND_URL/api/v1/ready" "backend readiness (database)" &&
+    wait_for "$FRONTEND_URL/" "frontend home page"
+}
+
+log "Switching live release -> $(basename "$NEW_RELEASE")"
+ln -sfn "$NEW_RELEASE" "$CURRENT.tmp" && mv -Tf "$CURRENT.tmp" "$CURRENT"
+start_apps
+
+# --- 7. Health checks, automatic rollback ----------------------------------
+log "Health checks (ROLLBACK.md §7)"
+if health_ok; then
+  RESULT=success
+else
+  RESULT=failed
+  pm2 logs --nostream --lines 40 vyoma-backend vyoma-frontend || true
+  if [[ -n "$PREV_RELEASE" && -d "$PREV_RELEASE" ]]; then
+    warn "New release is unhealthy -- switching back to $(basename "$PREV_RELEASE")"
+    ln -sfn "$PREV_RELEASE" "$CURRENT.tmp" && mv -Tf "$CURRENT.tmp" "$CURRENT"
+    start_apps
+    if health_ok; then RESULT=rolled-back; else RESULT=rolled-back-UNHEALTHY; fi
+  fi
+fi
+
+# --- 8. Record and prune -----------------------------------------------------
+printf '%s\tresult=%s\tsha=%s\tprevious=%s\tbackup=%s\tmigration=%s\trelease=%s\n' \
+  "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$RESULT" "$SHA" "$PREV_SHA" "$BACKUP_REF" "$MIGRATION" "$(basename "$NEW_RELEASE")" >> "$LOG_FILE"
+
+LIVE="$(readlink -f "$CURRENT")"
+# Release folder names start with a UTC timestamp, so name order = age order.
+mapfile -t OLD < <(find "$RELEASES" -mindepth 1 -maxdepth 1 -type d | sort -r | tail -n +"$((KEEP_RELEASES + 1))")
+for dir in "${OLD[@]}"; do
+  [[ "$dir" == "$LIVE" || "$dir" == "$PREV_RELEASE" ]] && continue
+  rm -rf "$dir"
+done
+
+case "$RESULT" in
+  success)
+    log "Deployed $SHA"
+    echo "Previous release kept for instant rollback: bash $REPO/deploy/lightsail/rollback.sh"
+    echo "Suggested tag (ROLLBACK.md §2): git tag deploy-$(date -u +%Y-%m-%d)-$SHORT $SHA && git push origin --tags"
+    ;;
+  rolled-back) die "Deploy of $SHA failed health checks; the previous release ($PREV_SHA) is live again." ;;
+  *) die "Deploy of $SHA failed and the site is NOT healthy -- check 'pm2 logs' now (ROLLBACK.md §9)." ;;
+esac

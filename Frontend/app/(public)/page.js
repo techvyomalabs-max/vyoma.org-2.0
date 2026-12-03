@@ -34,15 +34,15 @@ export default async function HomePage() {
     <div className="font-sans">
       <HeroCarousel slides={active(HERO_SLIDES)} />
 
-      <section className="bg-vyoma-blue px-8 pb-14 pt-10">
+      <section className="bg-sky-mist px-8 pb-14 pt-10">
         <div className="mx-auto grid max-w-[1100px] grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {active(STATS).map((s) => (
             <StatCard key={s.label} value={s.value} label={s.label} />
           ))}
         </div>
-        <div className="mt-5 text-center font-sans text-base text-white">
+        <div className="mt-5 text-center font-sans text-base text-charcoal">
           For more metrics, please visit our{' '}
-          <Link href="/impact" className="text-white underline">
+          <Link href="/impact" className="text-vyoma-blue underline">
             Impact page
           </Link>
           .

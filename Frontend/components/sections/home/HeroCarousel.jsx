@@ -26,14 +26,14 @@ export function HeroCarousel({ slides }) {
   const slide = slides[idx % n];
 
   return (
-    <section className="bg-vyoma-blue px-8 py-16">
+    <section className="bg-sky-mist px-8 py-16">
       <div className="mx-auto flex max-w-[1100px] flex-wrap items-center gap-12">
         <div className="flex h-[480px] min-w-[280px] flex-1 basis-[320px] flex-col">
           <div className="flex flex-1 flex-col justify-center">
-            <h1 key={idx} className="mb-2.5 break-words font-sans text-h1 font-semibold leading-tight text-white">
+            <h1 key={idx} className="mb-2.5 break-words font-sans text-h1 font-semibold leading-tight text-vyoma-blue">
               {slide.heading}
             </h1>
-            <p className="max-w-[480px] break-words font-sans text-xl text-[var(--text-inverse-muted)]">
+            <p className="max-w-[480px] break-words font-sans text-xl text-charcoal">
               {slide.body}
             </p>
           </div>
@@ -43,21 +43,21 @@ export function HeroCarousel({ slides }) {
                 href={slide.cta.href}
                 target={slide.cta.external ? '_blank' : undefined}
                 rel={slide.cta.external ? 'noopener noreferrer' : undefined}
-                variant="outline-inverse"
+                variant="solid"
                 size="lg"
                 className="whitespace-nowrap px-3.5"
               >
                 {slide.cta.label}
               </Button>
             )}
-            <Button variant="outline-inverse" size="lg" className="whitespace-nowrap px-3.5" onClick={openDonate}>
+            <Button variant="outline" size="lg" className="whitespace-nowrap px-3.5" onClick={openDonate}>
               Support Vyoma
             </Button>
           </div>
         </div>
         <div className="min-w-[280px] flex-[2_1_480px]">
           <div onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
-            <div className="relative aspect-[2/1] w-full overflow-hidden rounded-2xl border border-white/30">
+            <div className="relative aspect-[2/1] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
               {slides.map((s, i) => (
                 <div
                   key={i}
@@ -97,7 +97,7 @@ export function HeroCarousel({ slides }) {
               <button
                 onClick={() => setPaused((p) => !p)}
                 aria-label={paused ? 'Play slideshow' : 'Pause slideshow'}
-                className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-white/25 p-0 text-[10px] text-white"
+                className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-vyoma-blue/15 p-0 text-[10px] text-vyoma-blue"
               >
                 {paused ? '▶' : '❙❙'}
               </button>
@@ -107,7 +107,7 @@ export function HeroCarousel({ slides }) {
                   onClick={() => setIdx(i)}
                   aria-label={`Show photo ${i + 1}`}
                   className={`h-2.5 w-2.5 rounded-full p-0 transition-colors duration-300 ${
-                    i === idx ? 'bg-white' : 'bg-white/40'
+                    i === idx ? 'bg-vyoma-blue' : 'bg-vyoma-blue/30'
                   }`}
                 />
               ))}

@@ -76,6 +76,21 @@
 // (same file as the other Credibility-document migrations, since this
 // script targets the identical Content{type:"pages/credibility"} document).
 //
+// QA Bug 11 / Stage 3 (pre-existing, found during CI-blocker investigation,
+// 2026-12-02) — where-sanskrit-migration.mjs was ALREADY moved OFF
+// connectToMigrationDb() before this file's two generic tests below were
+// ever written against it, onto migrationTargetGuard.mjs's stricter
+// connectToExplicitMigrationTarget() (confirmed directly by reading the
+// script: it imports and calls that guard, not connectToMigrationDb(), and
+// was never on this generic list's companion scripts' later removal passes
+// above -- an oversight, not a deliberate choice). This is the SAME
+// per-script stricter-guard pattern as patrons-migration.mjs and friends
+// (see this file's own header comment above), just never reflected here.
+// Removed from MIGRATION_SCRIPTS below; its exact-target wiring already has
+// its own dedicated, and more rigorous, LIVE behavioral coverage (actual
+// fail-closed connection attempts, not just source-text pattern matching)
+// in Backend/src/modules/content/whereSanskritMigration.test.js.
+//
 // What this file checks, and why it's enough:
 //   - Every script now delegates its database connection to the single,
 //     shared, already-and-separately-tested connectToMigrationDb()
@@ -116,7 +131,6 @@ const MIGRATION_SCRIPTS = [
   'patron-test-category-cleanup.mjs',
   'testimonial-images-migration.mjs',
   'volunteer-images-migration.mjs',
-  'where-sanskrit-migration.mjs',
 ].map((name) => ({ name, url: new URL(name, IMPORT_DIR), kind: 'import' }));
 
 const DEPLOY_SCRIPTS = [{ name: 'generate-redirect-manifest.mjs', url: new URL('generate-redirect-manifest.mjs', DEPLOY_DIR), kind: 'deploy' }];
@@ -149,7 +163,10 @@ test(`exactly ${MIGRATION_SCRIPTS.length} migration scripts + ${DEPLOY_SCRIPTS.l
   // Social Impact FY25 QA remediation — 11 -> 10: social-impact-fy25-
   // migration.mjs moved to its own dedicated test coverage for the same
   // reason (see header comment).
-  assert.equal(MIGRATION_SCRIPTS.length, 10);
+  // QA Bug 11 / Stage 3 oversight fix — 10 -> 9: where-sanskrit-migration.mjs
+  // was already on the stricter per-script guard and never actually
+  // belonged on this list; removed (see header comment).
+  assert.equal(MIGRATION_SCRIPTS.length, 9);
   assert.equal(DEPLOY_SCRIPTS.length, 1);
 });
 

@@ -183,3 +183,99 @@ test('changePassword surfaces a network failure as a clear, consistent error, ne
     return true;
   });
 });
+
+// --- FP-01: forgotPassword / resetPassword ---
+
+test('forgotPassword sends the exact Backend contract: POST /auth/password/forgot, {email} body', async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' });
+  const { forgotPassword } = await freshImport();
+  let capturedUrl;
+  let capturedOptions;
+  global.fetch = async (url, options) => {
+    capturedUrl = url;
+    capturedOptions = options;
+    return { ok: true, status: 200, json: async () => ({ success: true, data: { message: 'If that email exists, a reset link has been sent.' } }) };
+  };
+  const result = await forgotPassword('admin@vyoma.org');
+  assert.equal(capturedUrl, 'https://api.vyoma.org/api/v1/auth/password/forgot');
+  assert.equal(capturedOptions.method, 'POST');
+  assert.deepEqual(JSON.parse(capturedOptions.body), { email: 'admin@vyoma.org' });
+  assert.match(result.message, /If that email exists/);
+});
+
+test('forgotPassword resolves with the same generic success response for an unknown email (no account enumeration observable from the client)', async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' });
+  const { forgotPassword } = await freshImport();
+  global.fetch = async () => ({ ok: true, status: 200, json: async () => ({ success: true, data: { message: 'If that email exists, a reset link has been sent.' } }) });
+  const real = await forgotPassword('real-admin@vyoma.org');
+  const fake = await forgotPassword('no-such-account@vyoma.org');
+  assert.deepEqual(real, fake);
+});
+
+test('forgotPassword surfaces a network failure as a clear, consistent error', async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' });
+  const { forgotPassword } = await freshImport();
+  global.fetch = async () => {
+    throw new Error('connection refused');
+  };
+  await assert.rejects(() => forgotPassword('admin@vyoma.org'), (err) => {
+    assert.equal(err.networkError, true);
+    return true;
+  });
+});
+
+test('resetPassword sends the exact Backend contract: POST /auth/password/reset, {token, newPassword} body', async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' });
+  const { resetPassword } = await freshImport();
+  let capturedUrl;
+  let capturedOptions;
+  global.fetch = async (url, options) => {
+    capturedUrl = url;
+    capturedOptions = options;
+    return { ok: true, status: 200, json: async () => ({ success: true, data: { message: 'Password has been reset. Please log in again.' } }) };
+  };
+  await resetPassword('the-reset-token', 'BrandNewPassw0rd!');
+  assert.equal(capturedUrl, 'https://api.vyoma.org/api/v1/auth/password/reset');
+  assert.deepEqual(JSON.parse(capturedOptions.body), { token: 'the-reset-token', newPassword: 'BrandNewPassw0rd!' });
+});
+
+test('resetPassword rejects with the real RESET_TOKEN_INVALID code for an invalid/expired/already-used token', async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' });
+  const { resetPassword } = await freshImport();
+  global.fetch = async () => ({
+    ok: false,
+    status: 400,
+    json: async () => ({ success: false, code: 'RESET_TOKEN_INVALID', message: 'This reset link is invalid or has expired.' }),
+  });
+  await assert.rejects(() => resetPassword('stale-token', 'BrandNewPassw0rd!'), (err) => {
+    assert.equal(err.status, 400);
+    assert.equal(err.code, 'RESET_TOKEN_INVALID');
+    return true;
+  });
+});
+
+test('resetPassword rejects with the real VALIDATION_ERROR code for a too-short password', async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' });
+  const { resetPassword } = await freshImport();
+  global.fetch = async () => ({
+    ok: false,
+    status: 422,
+    json: async () => ({ success: false, code: 'VALIDATION_ERROR', message: 'Password must be at least 10 characters.' }),
+  });
+  await assert.rejects(() => resetPassword('token', 'short'), (err) => {
+    assert.equal(err.code, 'VALIDATION_ERROR');
+    return true;
+  });
+});
+
+test('resetPassword surfaces a network failure as a clear, consistent error', async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' });
+  const { resetPassword } = await freshImport();
+  global.fetch = async () => {
+    throw new Error('connection refused');
+  };
+  await assert.rejects(() => resetPassword('token', 'BrandNewPassw0rd!'), (err) => {
+    assert.equal(err.networkError, true);
+    return true;
+  });
+});

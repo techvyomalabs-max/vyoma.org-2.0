@@ -87,6 +87,48 @@ test('two separate limiter instances keep independent quotas (one exhausted does
   }
 });
 
+// FP-01 pre-commit security check — unlike refresh/logout above (which
+// deliberately get their OWN limiter instances), the real production
+// wiring gives /password/forgot and /password/reset the SAME single
+// forgotLimiter instance (see auth.routes.js: both routes list the
+// identical `forgotLimiter` variable). This is the opposite case from the
+// "independent quotas" test above, and needs its own dedicated proof: one
+// shared instance across two different routes must share ONE quota, not
+// two. Same isolated, no-DB, no-email, small-window harness as every other
+// test in this file -- never the real 5-per-hour production values, never
+// a real network/email send.
+async function startSharedLimiterTestApp() {
+  const app = express();
+  const sharedLimiter = makeRateLimiter({ windowMs: 60_000, max: 3 });
+  app.post('/test-forgot', sharedLimiter, (req, res) => res.status(200).json({ success: true }));
+  app.post('/test-reset', sharedLimiter, (req, res) => res.status(200).json({ success: true }));
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, () => resolve(s));
+  });
+  const { port } = server.address();
+  return { server, baseUrl: `http://127.0.0.1:${port}` };
+}
+
+test('a single shared limiter instance (forgotLimiter\'s real wiring) enforces ONE combined quota across both routes, not two independent ones', async () => {
+  const { server, baseUrl } = await startSharedLimiterTestApp();
+  try {
+    // 2 requests to /test-forgot + 1 to /test-reset = 3, exactly at the
+    // shared limit -- all must still succeed.
+    assert.equal((await fetch(`${baseUrl}/test-forgot`, { method: 'POST' })).status, 200);
+    assert.equal((await fetch(`${baseUrl}/test-forgot`, { method: 'POST' })).status, 200);
+    assert.equal((await fetch(`${baseUrl}/test-reset`, { method: 'POST' })).status, 200);
+
+    // The 4th request, on the OTHER route, must still be rejected -- proof
+    // the quota is genuinely shared, not per-route.
+    const res = await fetch(`${baseUrl}/test-reset`, { method: 'POST' });
+    assert.equal(res.status, 429, 'the shared quota must already be exhausted by the earlier /test-forgot requests');
+    const body = await res.json();
+    assert.equal(body.code, 'RATE_LIMITED');
+  } finally {
+    server.close();
+  }
+});
+
 const routesSource = fs.readFileSync(path.join(__dirname, 'auth.routes.js'), 'utf8');
 
 test('refresh and logout each have their own dedicated rate limiter, not a shared or reused instance', () => {

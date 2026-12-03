@@ -77,6 +77,47 @@ export function resolveTrustProxy(source = process.env) {
   return Number.isInteger(parsed) && parsed >= 0 ? parsed : false;
 }
 
+// FP-01 pre-commit security check — FRONTEND_PUBLIC_URL is used to build a
+// real, clickable link in the forgot-password email (auth.controller.js's
+// buildPasswordResetEmailHtml()); an attacker-controlled or accidentally-
+// insecure value here would put a real reset token on an http:// URL,
+// sendable in plaintext over the network. Two distinct failure modes, by
+// design:
+//  - UNSET: a supported, "softer" state (the feature is simply off, the
+//    email falls back to showing the raw token) -- never a thrown error,
+//    only a loud boot-time console.warn outside development (see below),
+//    so a real deployment's operator sees it immediately without the app
+//    refusing to start over an optional feature.
+//  - SET but invalid (malformed, or not HTTPS outside local dev) -- a hard,
+//    fail-fast configuration error (the same "throw at boot, never guess"
+//    rule resolveNodeEnv() above already establishes for this file): this
+//    represents an active misconfiguration, not an unconfigured feature,
+//    and must never silently produce an insecure reset link.
+// Exposed standalone (same pattern as resolveNodeEnv/resolveTrustProxy
+// above) so it's directly unit-testable with controlled inputs.
+export function resolveFrontendPublicUrl(source = process.env, nodeEnv = resolveNodeEnv(source)) {
+  const raw = source.FRONTEND_PUBLIC_URL;
+  if (raw === undefined || raw === '') return null;
+
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error(`FRONTEND_PUBLIC_URL="${raw}" is not a valid absolute URL.`);
+  }
+  const isLocalhost = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+  const isHttps = url.protocol === 'https:';
+  const isLocalDevHttp = url.protocol === 'http:' && isLocalhost && nodeEnv === 'development';
+  if (!isHttps && !isLocalDevHttp) {
+    throw new Error(
+      `FRONTEND_PUBLIC_URL="${raw}" must use HTTPS. Plain HTTP is only permitted for localhost in local development (NODE_ENV=development).`
+    );
+  }
+  // Never built from a request header (Origin/Host/X-Forwarded-*) -- always
+  // this one explicit, operator-configured, validated env var.
+  return raw.replace(/\/+$/, '');
+}
+
 export const env = {
   port: Number(process.env.PORT) || 4000,
   nodeEnv: resolveNodeEnv(),
@@ -97,6 +138,11 @@ export const env = {
   // deployment -- the Mongo storage branch below throws a clear
   // NOT_CONFIGURED-style error until then, never a localhost URL.
   backendPublicUrl: process.env.BACKEND_PUBLIC_URL || null,
+  // FP-01 — the admin Frontend's own public base URL, used to build a
+  // real, clickable password-reset link (auth.controller.js's
+  // buildPasswordResetEmailHtml()). Validated by resolveFrontendPublicUrl()
+  // above -- see its own comment for the unset-vs-invalid distinction.
+  frontendPublicUrl: resolveFrontendPublicUrl(),
   mongodbUri: process.env.MONGODB_URI || null,
   // 'true' | 'false' | null (unset) -- see isMockContentSeedAllowed() below.
   allowMockContentSeed: process.env.ALLOW_MOCK_CONTENT_SEED ?? null,
@@ -159,6 +205,19 @@ export const env = {
     pass: process.env.SMTP_PASS || null,
     from: process.env.SMTP_FROM || null,
   },
+  // STEP 6 — Gmail API alternative mail transport (HTTPS/443, works on
+  // Render Free where outbound SMTP ports are commonly blocked). Absent/
+  // unset MAIL_PROVIDER preserves existing SMTP-only behavior exactly —
+  // see mailer.js's resolveMailProvider(). Variable names match what
+  // gmailOAuthRenderTransfer.ps1 copies into Render's environment settings.
+  mailProvider: process.env.MAIL_PROVIDER || null,
+  gmailOAuth: {
+    clientId: process.env.GMAIL_OAUTH_CLIENT_ID || null,
+    clientSecret: process.env.GMAIL_OAUTH_CLIENT_SECRET || null,
+    refreshToken: process.env.GMAIL_OAUTH_REFRESH_TOKEN || null,
+    tokenUri: process.env.GMAIL_OAUTH_TOKEN_URI || null,
+    user: process.env.GMAIL_OAUTH_USER || null,
+  },
   auth: {
     // Dev-only fallback secrets so the app still boots without an .env file;
     // never used to sign anything if NODE_ENV=production (see isAuthSecretConfigured).
@@ -170,6 +229,21 @@ export const env = {
     mfaIssuer: process.env.MFA_ISSUER || 'Vyoma.org Admin',
   },
 };
+
+// FP-01 pre-commit security check — "production must not silently send an
+// unusable reset email when FRONTEND_PUBLIC_URL is missing." Unset is a
+// supported, non-fatal state (see resolveFrontendPublicUrl() above), but it
+// must never be a SILENT one outside local development: this fires once,
+// loudly, at boot, so an operator deploying to TEST/staging/production sees
+// it immediately in the deployment's own logs, rather than only discovering
+// it the first time a real user requests a password reset. Never fires
+// during a normal local dev boot or the test suite (both resolve
+// env.nodeEnv to 'development').
+if (!env.frontendPublicUrl && env.nodeEnv !== 'development') {
+  console.warn(
+    '[env] FRONTEND_PUBLIC_URL is not set. Forgot-password emails will show a raw reset token instead of a clickable link until this is configured.'
+  );
+}
 
 export const isRazorpayConfigured = () => !!(env.razorpay.keyId && env.razorpay.keySecret);
 export const isS3Configured = () => !!(env.s3.region && env.s3.bucket && env.s3.accessKeyId && env.s3.secretAccessKey);

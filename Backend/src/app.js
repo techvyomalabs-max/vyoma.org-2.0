@@ -48,8 +48,52 @@ export function createApp() {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  // Vercel preview deployments get a brand-new hostname on every single
+  // build, so they can never be fully enumerated in a static CORS_ORIGIN
+  // list. This is NOT "allow all origins" and NOT "allow all *.vercel.app"
+  // (a free public hosting domain any other Vercel customer's project also
+  // lives under -- trusting all of it with credentials:true would let an
+  // unrelated site send credentialed requests here). Both exact hostname
+  // forms below were verified directly, not assumed -- re-confirm via
+  // GitHub's Deployments API (`gh api repos/.../deployments` ->
+  // `/deployments/{id}/statuses`) if this project is ever moved to a
+  // different Vercel team or renamed:
+  //   - Production: exactly "vyoma-org-2-0.vercel.app"
+  //   - Preview:    exactly "vyoma-org-2-0-<hash>-techvyomalabs-8263s-projects.vercel.app"
+  //     (checked against 8 real deployments spanning this engagement -- the
+  //     <hash> segment is always lowercase alphanumeric; its length is not
+  //     hardcoded in case Vercel changes it, but the exact project prefix
+  //     AND exact team suffix are both required -- a hostname merely
+  //     starting with "vyoma-org-2-0-" is NOT enough on its own, since that
+  //     alone could also match an unrelated project/team that happens to
+  //     share this prefix).
+  const VERCEL_PRODUCTION_HOSTNAME = 'vyoma-org-2-0.vercel.app';
+  const VERCEL_PREVIEW_HOSTNAME_RE = /^vyoma-org-2-0-[a-z0-9]+-techvyomalabs-8263s-projects\.vercel\.app$/;
+  function isAllowedVercelOrigin(origin) {
+    let url;
+    try {
+      url = new URL(origin);
+    } catch {
+      return false;
+    }
+    // Strict match: HTTPS only, no explicit/unexpected port (Vercel always
+    // serves on the default HTTPS port), and the hostname must be exactly
+    // one of the two verified forms above -- never a substring/suffix/
+    // prefix-only check.
+    if (url.protocol !== 'https:') return false;
+    if (url.port !== '') return false;
+    return url.hostname === VERCEL_PRODUCTION_HOSTNAME || VERCEL_PREVIEW_HOSTNAME_RE.test(url.hostname);
+  }
+
   app.use(cors({
-    origin: allowedCorsOrigins,
+    origin(origin, callback) {
+      // No Origin header at all (same-origin, curl, server-to-server) --
+      // identical to the prior array-based config's behavior, unchanged.
+      if (!origin || allowedCorsOrigins.includes(origin) || isAllowedVercelOrigin(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
   }));
   app.use(morgan(env.nodeEnv === 'development' ? 'dev' : 'combined'));

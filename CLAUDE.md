@@ -34,3 +34,15 @@ content here.
 
 See `Frontend/CLAUDE.md` (and `Frontend/AGENTS.md`) for Frontend-specific
 conventions.
+
+## No AI attribution in commits or pull requests
+
+Never add a "Co-Authored-By: Claude ..." trailer to a commit message, and
+never add a "Generated with Claude Code" (or similar) line to a pull
+request description, in this repository. This is enforced at the
+settings level via `.claude/settings.json`'s `attribution.commit` and
+`attribution.pr` keys (both set to an empty string) — this CLAUDE.md note
+exists only as a secondary, human-readable record of that decision, not
+as the primary enforcement mechanism. Git author/committer identity is
+never affected either way; this only concerns text appended to commit
+messages and PR descriptions.

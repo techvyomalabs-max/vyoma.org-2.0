@@ -155,6 +155,37 @@ export async function changePassword(accessToken, currentPassword, newPassword) 
   return parseResponse(res);
 }
 
+// FP-01 — POST /api/v1/auth/password/forgot. Always resolves with the same
+// generic { message } shape whether or not the email matches a real
+// account (the Backend's own anti-enumeration design, see
+// auth.controller.js) -- the caller must never try to infer account
+// existence from this call's outcome.
+export async function forgotPassword(email) {
+  const API_BASE = getApiBase();
+  const res = await safeFetch(`${API_BASE}/auth/password/forgot`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  return parseResponse(res);
+}
+
+// FP-01 — POST /api/v1/auth/password/reset. A rejected call's `.code` is
+// 'RESET_TOKEN_INVALID' for an invalid/expired/already-used token, or
+// 'VALIDATION_ERROR' for a too-short password -- the reset page branches on
+// this to show the right message.
+export async function resetPassword(token, newPassword) {
+  const API_BASE = getApiBase();
+  const res = await safeFetch(`${API_BASE}/auth/password/reset`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, newPassword }),
+  });
+  return parseResponse(res);
+}
+
 export async function logoutSession() {
   try {
     const API_BASE = getApiBase();

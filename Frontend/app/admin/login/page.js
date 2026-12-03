@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useAdminAuth } from '@/lib/AdminAuthContext';
+import { PasswordInput } from '@/components/admin/PasswordInput';
 
 const inputClass =
   'w-full box-border rounded-md border border-[var(--border-subtle)] px-3.5 py-2.5 font-sans text-base text-charcoal';
@@ -210,8 +212,7 @@ export default function AdminLoginPage() {
           className={inputClass}
           required
         />
-        <input
-          type="password"
+        <PasswordInput
           autoComplete="current-password"
           placeholder="Password"
           value={password}
@@ -227,6 +228,9 @@ export default function AdminLoginPage() {
         >
           {pending ? 'Signing in…' : 'Sign in'}
         </button>
+        <Link href="/admin/forgot-password" className="text-center font-sans text-sm font-semibold text-vyoma-blue">
+          Forgot password?
+        </Link>
       </form>
     </div>
   );

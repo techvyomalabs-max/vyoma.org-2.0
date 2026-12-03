@@ -8,6 +8,7 @@ import { Table } from '@/components/admin/ui/Table';
 import { StateBlock } from '@/components/admin/ui/StateBlock';
 import { Pagination } from '@/components/admin/ui/Pagination';
 import { ConfirmDialog } from '@/components/admin/ui/ConfirmDialog';
+import { PasswordInput } from '@/components/admin/PasswordInput';
 
 const inputClass = 'w-full rounded-md border border-[var(--border-subtle)] px-2.5 py-1.5 font-sans text-sm text-charcoal';
 const LIMIT = 20;
@@ -180,8 +181,8 @@ function UsersContent() {
             required
             className={inputClass}
           />
-          <input
-            type="password"
+          <PasswordInput
+            autoComplete="new-password"
             value={newUser.password}
             onChange={(e) => setNewUser((s) => ({ ...s, password: e.target.value }))}
             placeholder="Password (min 10 characters)"

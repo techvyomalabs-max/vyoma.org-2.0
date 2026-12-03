@@ -27,6 +27,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
+import { env } from '../../config/env.js';
 
 let mem;
 let UserModel;
@@ -39,6 +40,7 @@ let forgotPassword;
 let resetPassword;
 let changePassword;
 let logout;
+let buildPasswordResetEmailHtml;
 
 before(async () => {
   mem = await MongoMemoryServer.create();
@@ -46,7 +48,7 @@ before(async () => {
   ({ UserModel } = await import('./user.model.js'));
   ({ AuditLogModel } = await import('../audit/auditLog.model.js'));
   ({ hashPassword, verifyPassword, generateResetToken, hashResetToken } = await import('./auth.service.js'));
-  ({ forgotPassword, resetPassword, changePassword, logout } = await import('./auth.controller.js'));
+  ({ forgotPassword, resetPassword, changePassword, logout, buildPasswordResetEmailHtml } = await import('./auth.controller.js'));
 });
 
 after(async () => {
@@ -199,6 +201,60 @@ test('resetPassword rejects reusing the same token a second time (single-use)', 
 test('hashResetToken is deterministic for the same raw token (required for the lookup-by-hash to ever match)', () => {
   const { token } = generateResetToken();
   assert.equal(hashResetToken(token), hashResetToken(token));
+});
+
+// --- FP-01: buildPasswordResetEmailHtml ---
+
+test('FP-01: with FRONTEND_PUBLIC_URL configured, the email contains a real clickable reset link with the token in the query string', () => {
+  const backup = env.frontendPublicUrl;
+  try {
+    env.frontendPublicUrl = 'https://vyoma-org-2-0.vercel.app';
+    const html = buildPasswordResetEmailHtml('abc123def456');
+    assert.match(html, /<a href="https:\/\/vyoma-org-2-0\.vercel\.app\/admin\/reset-password\?token=abc123def456">/);
+    assert.match(html, /valid for 1 hour/);
+  } finally {
+    env.frontendPublicUrl = backup;
+  }
+});
+
+// Trailing-slash stripping itself is resolveFrontendPublicUrl()'s own
+// responsibility now (env.test.js covers that directly) -- this confirms
+// buildPasswordResetEmailHtml() correctly assumes an already-normalized
+// value (as env.frontendPublicUrl always is in real usage) and never
+// re-derives or re-strips it, i.e. no double slash if it's ever given one.
+test('FP-01: never produces a double slash, trusting env.frontendPublicUrl as already-normalized', () => {
+  const backup = env.frontendPublicUrl;
+  try {
+    env.frontendPublicUrl = 'https://vyoma-org-2-0.vercel.app';
+    const html = buildPasswordResetEmailHtml('tok');
+    assert.match(html, /https:\/\/vyoma-org-2-0\.vercel\.app\/admin\/reset-password\?token=tok/);
+    assert.doesNotMatch(html, /vercel\.app\/\/admin/);
+  } finally {
+    env.frontendPublicUrl = backup;
+  }
+});
+
+test('FP-01: the token is URL-encoded in the link', () => {
+  const backup = env.frontendPublicUrl;
+  try {
+    env.frontendPublicUrl = 'https://vyoma-org-2-0.vercel.app';
+    const html = buildPasswordResetEmailHtml('a+b/c');
+    assert.match(html, /token=a%2Bb%2Fc/);
+  } finally {
+    env.frontendPublicUrl = backup;
+  }
+});
+
+test('FP-01: with FRONTEND_PUBLIC_URL unset, falls back to the original raw-token display (no broken link)', () => {
+  const backup = env.frontendPublicUrl;
+  try {
+    env.frontendPublicUrl = null;
+    const html = buildPasswordResetEmailHtml('rawtoken789');
+    assert.doesNotMatch(html, /<a href=/);
+    assert.match(html, /<code>rawtoken789<\/code>/);
+  } finally {
+    env.frontendPublicUrl = backup;
+  }
 });
 
 // --- changePassword ---

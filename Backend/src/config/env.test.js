@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { env, isSmtpConfigured, isMockContentSeedAllowed, resolveNodeEnv, isAuthSecretConfigured, resolveTrustProxy } from './env.js';
+import { env, isSmtpConfigured, isMockContentSeedAllowed, resolveNodeEnv, isAuthSecretConfigured, resolveTrustProxy, resolveFrontendPublicUrl } from './env.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -221,6 +221,52 @@ test('resolveTrustProxy accepts an explicit non-negative hop count', () => {
   assert.equal(resolveTrustProxy({ TRUST_PROXY: '0' }), 0);
   assert.equal(resolveTrustProxy({ TRUST_PROXY: '1' }), 1);
   assert.equal(resolveTrustProxy({ TRUST_PROXY: '2' }), 2);
+});
+
+// --- resolveFrontendPublicUrl() (FP-01 pre-commit security check) ---
+
+test('resolveFrontendPublicUrl returns null when unset -- a supported, non-fatal state', () => {
+  assert.equal(resolveFrontendPublicUrl({}, 'production'), null);
+  assert.equal(resolveFrontendPublicUrl({ FRONTEND_PUBLIC_URL: '' }, 'production'), null);
+});
+
+test('resolveFrontendPublicUrl accepts a real HTTPS URL in production/staging, stripping a trailing slash', () => {
+  assert.equal(
+    resolveFrontendPublicUrl({ FRONTEND_PUBLIC_URL: 'https://vyoma-org-2-0.vercel.app/' }, 'production'),
+    'https://vyoma-org-2-0.vercel.app'
+  );
+  assert.equal(
+    resolveFrontendPublicUrl({ FRONTEND_PUBLIC_URL: 'https://vyoma-org-2-0.vercel.app' }, 'staging'),
+    'https://vyoma-org-2-0.vercel.app'
+  );
+});
+
+test('resolveFrontendPublicUrl rejects plain HTTP outside local development, even for a real-looking domain', () => {
+  assert.throws(
+    () => resolveFrontendPublicUrl({ FRONTEND_PUBLIC_URL: 'http://vyoma-org-2-0.vercel.app' }, 'production'),
+    /must use HTTPS/
+  );
+  assert.throws(
+    () => resolveFrontendPublicUrl({ FRONTEND_PUBLIC_URL: 'http://vyoma-org-2-0.vercel.app' }, 'staging'),
+    /must use HTTPS/
+  );
+});
+
+test('resolveFrontendPublicUrl allows plain HTTP ONLY for localhost/127.0.0.1 AND only when nodeEnv is development', () => {
+  assert.equal(resolveFrontendPublicUrl({ FRONTEND_PUBLIC_URL: 'http://localhost:3000' }, 'development'), 'http://localhost:3000');
+  assert.equal(resolveFrontendPublicUrl({ FRONTEND_PUBLIC_URL: 'http://127.0.0.1:3000' }, 'development'), 'http://127.0.0.1:3000');
+});
+
+test('resolveFrontendPublicUrl rejects plain HTTP for localhost when nodeEnv is NOT development (a dev value accidentally left set in a real deployment)', () => {
+  assert.throws(() => resolveFrontendPublicUrl({ FRONTEND_PUBLIC_URL: 'http://localhost:3000' }, 'production'), /must use HTTPS/);
+});
+
+test('resolveFrontendPublicUrl rejects a malformed/non-absolute value with a clear error, never a silent fallback', () => {
+  assert.throws(() => resolveFrontendPublicUrl({ FRONTEND_PUBLIC_URL: 'not a url' }, 'production'), /not a valid absolute URL/);
+});
+
+test('resolveFrontendPublicUrl accepts HTTPS for localhost too (not specifically rejected, just not required to be the HTTP exception)', () => {
+  assert.equal(resolveFrontendPublicUrl({ FRONTEND_PUBLIC_URL: 'https://localhost:3000' }, 'development'), 'https://localhost:3000');
 });
 
 test('server.js refuses to boot outside development without JWT secrets configured (Task 7T.3 Fix 1: staging is no longer exempt), and validates configuration before connecting to the database or listening', () => {

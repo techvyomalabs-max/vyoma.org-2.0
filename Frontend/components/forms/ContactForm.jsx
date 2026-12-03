@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { submitForm } from '@/services/formService';
+import { resolveContactSuccessContent } from './contactSuccessContent.mjs';
 
 const field =
   'w-full font-sans text-base px-3.5 py-2.5 rounded-sm border border-[var(--border-subtle)] text-charcoal box-border';
@@ -14,18 +15,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // digits and other punctuation.
 const NAME_RE = /^\p{L}[\p{L}\s'’-]*$/u;
 const MESSAGE_MAX_LENGTH = 2000;
-
-// QA Bug 19 follow-up: the exact subject the Testimonials page's "Submit
-// your testimonial" CTA passes in (ContactCta subject="Testimonial
-// submission" — see app/(public)/media/testimonials/page.js), matched
-// literally against this component's own `subject` prop, never derived by
-// parsing it -- every other subject (Careers, Internships, CSR, Press,
-// Volunteering, Corpus Fund, General Inquiry, …) is unaffected and keeps the
-// original generic success message below.
-const TESTIMONIAL_SUBMISSION_SUBJECT = 'Testimonial submission';
-const GENERIC_SUCCESS_MESSAGE = 'Thanks for reaching out — our team will follow up by email.';
-const TESTIMONIAL_SUCCESS_MESSAGE =
-  'Thank you for sharing your testimonial with Vyoma. We appreciate your feedback and your support.';
 
 // `showRoleBanner`/`roleLabel`: optional, default-off context for a
 // specific CMS-driven role (e.g. an Internship vacancy) -- passed
@@ -92,9 +81,16 @@ export function ContactForm({ subject = 'General inquiry', showRoleBanner = fals
   };
 
   if (submitted) {
+    const { heading, description } = resolveContactSuccessContent(subject);
     return (
-      <div className="font-sans text-base text-charcoal text-center py-5">
-        {subject === TESTIMONIAL_SUBMISSION_SUBJECT ? TESTIMONIAL_SUCCESS_MESSAGE : GENERIC_SUCCESS_MESSAGE}
+      <div className="px-3 py-5 text-center">
+        <div className="mx-auto mb-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-vyoma-blue/10">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--color-vyoma-blue)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 6L9 17l-5-5" />
+          </svg>
+        </div>
+        <div className="mb-1.5 font-sans text-[19px] font-bold text-vyoma-blue">{heading}</div>
+        <p className="font-sans text-[15px] text-charcoal">{description}</p>
       </div>
     );
   }

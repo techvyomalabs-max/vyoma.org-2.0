@@ -29,6 +29,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { parseWxr, DEFAULT_WXR_PATH, SLUG_OVERRIDES } from '../../../scripts/wordpress/import/batch1-import.mjs';
 import {
   BLOG_MEDIA_DIR,
@@ -104,12 +105,18 @@ test('isSafeProductionImageUrl accepts only absolute https URLs', () => {
 });
 
 test('loadProductionImageUrlMap returns null when the file is absent (expected until a real upload is recorded)', () => {
-  // This file is gitignored and deliberately never written by this
-  // codebase with real or placeholder data (see Task 7F.7) -- it is
-  // expected to be absent in this checkout/CI, exactly like the blog image
-  // manifest itself when unpopulated.
-  assert.equal(fs.existsSync(PRODUCTION_IMAGE_URL_MAP_PATH), false, 'this task must never introduce this file into the repo');
-  assert.equal(loadProductionImageUrlMap(), null);
+  // Deliberately checks an isolated, disposable path (os.tmpdir(), never
+  // created by this test) rather than the real, shared
+  // PRODUCTION_IMAGE_URL_MAP_PATH -- that real path is gitignored migration
+  // OUTPUT, not a test fixture, and a real prior --commit run may have
+  // already and legitimately populated it (confirmed during CI-blocker
+  // investigation: this exact assertion fails today for exactly that
+  // reason on a machine with real migration history). This test's actual
+  // job -- "absent file -> null, not a throw" -- needs isolation from that
+  // real state, not a claim that the real file must never exist.
+  const isolatedPath = path.join(os.tmpdir(), `vyoma-test-production-url-map-absent-${process.pid}-${Date.now()}.json`);
+  assert.equal(fs.existsSync(isolatedPath), false);
+  assert.equal(loadProductionImageUrlMap(isolatedPath), null);
 });
 
 test('buildProductionImageUrlMap returns empty structures for a null/absent manifest', () => {

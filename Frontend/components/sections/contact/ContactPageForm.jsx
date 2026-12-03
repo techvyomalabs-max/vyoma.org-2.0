@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { submitForm } from '@/services/formService';
+import { resolveContactSuccessContent } from '@/components/forms/contactSuccessContent.mjs';
 
 const field =
   'w-full box-border font-sans text-[15px] text-charcoal border border-[var(--border-subtle)] rounded-md px-3.5 py-[11px] bg-white';
@@ -17,6 +18,7 @@ const MESSAGE_MAX_LENGTH = 2000;
 
 export function ContactPageForm({ reasons }) {
   const [sent, setSent] = useState(false);
+  const [sentReason, setSentReason] = useState('');
   const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   // Bug 1 fix (Task 7P-SEC16 follow-up): submitForm() previously had no
@@ -65,6 +67,7 @@ export function ContactPageForm({ reasons }) {
     setPending(true);
     try {
       await submitForm('contact', { values, sourceUrl: '/contact' });
+      setSentReason(values.reason);
       setSent(true);
     } catch {
       setSubmitError('Something went wrong. Please try again.');
@@ -74,6 +77,7 @@ export function ContactPageForm({ reasons }) {
   };
 
   if (sent) {
+    const { heading, description } = resolveContactSuccessContent(sentReason);
     return (
       <div className="px-3 py-10 text-center">
         <div className="mx-auto mb-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-vyoma-blue/10">
@@ -81,10 +85,8 @@ export function ContactPageForm({ reasons }) {
             <path d="M20 6L9 17l-5-5" />
           </svg>
         </div>
-        <div className="mb-1.5 font-sans text-[19px] font-bold text-vyoma-blue">
-          Thank you — your message is on its way.
-        </div>
-        <p className="font-sans text-[15px] text-charcoal">We typically respond within 2 business days.</p>
+        <div className="mb-1.5 font-sans text-[19px] font-bold text-vyoma-blue">{heading}</div>
+        <p className="font-sans text-[15px] text-charcoal">{description}</p>
       </div>
     );
   }

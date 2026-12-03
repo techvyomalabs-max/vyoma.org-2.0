@@ -257,8 +257,17 @@ export function CSRProjectsBoard({ projects: projectsInput }) {
         <div className="mx-auto max-w-[640px]">
           <h3 className="mb-6 text-center font-sans text-[26px] font-bold text-vyoma-blue">Partner Enquiry</h3>
           {status === 'sent' ? (
-            <div className="rounded-md bg-white px-6 py-7 text-center font-sans text-[15px] text-charcoal">
-              Thank you — we&apos;ve received your enquiry and will be in touch.
+            <div className="rounded-md bg-white px-6 py-7 text-center">
+              <div className="mx-auto mb-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-vyoma-blue/10">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--color-vyoma-blue)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 6L9 17l-5-5" />
+                </svg>
+              </div>
+              <div className="mb-1.5 font-sans text-[19px] font-bold text-vyoma-blue">Thank you for your CSR enquiry!</div>
+              <p className="font-sans text-[15px] text-charcoal">
+                Your enquiry has been received successfully. Our team will connect with you to discuss potential CSR
+                collaboration opportunities.
+              </p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 rounded-md bg-white px-6 py-7">

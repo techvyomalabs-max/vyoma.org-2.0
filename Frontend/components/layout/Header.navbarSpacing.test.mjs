@@ -24,12 +24,12 @@ test('the logo\'s real intrinsic width/height props (208x101) are unchanged -- o
 });
 
 test('the nav row\'s own vertical padding was tightened (py-3, not the previous py-4) to reduce excess navbar height', () => {
-  assert.match(source, /<nav className="relative flex flex-col justify-center gap-2\.5 bg-vyoma-blue px-8 py-3 border-b border-white\/25">/);
+  assert.match(source, /<nav className="relative flex items-center gap-3 bg-vyoma-blue px-8 py-3 border-b border-white\/25">/);
 });
 
-test('the logo stays vertically centered in its row (items-center), and nav-link spacing (gap-7), the search box, Contact Us link and Donate button are unchanged', () => {
-  assert.match(source, /flex flex-wrap items-center justify-between gap-3/);
-  assert.match(source, /hidden md:flex relative z-10 items-center justify-end gap-7 flex-wrap/);
+test('nav-link spacing (gap-7), the search box, Contact Us link and Donate button are unchanged (UI-06 moved their wrapping rows into a column beside the logo, but did not change this row\'s own classes)', () => {
+  assert.match(source, /flex flex-wrap items-center justify-end gap-3/);
+  assert.match(source, /hidden md:flex items-center justify-end gap-7 flex-wrap/);
   assert.match(source, /<SearchBox \/>/);
   assert.match(source, /<NavLink href=\{CONTACT_LINK\.href\}/);
   assert.match(source, /onClick=\{openDonate\}/);

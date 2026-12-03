@@ -5,6 +5,7 @@ import {
   listSchemesAdmin,
   createSchemeAdmin,
   updateSchemeAdmin,
+  resendReceiptAdmin,
 } from './donations.admin.controller.js';
 import { requirePermission } from '../../middleware/requireRole.js';
 
@@ -19,3 +20,4 @@ donationsAdminRouter.patch('/schemes/:slug', requirePermission('donations:write'
 
 donationsAdminRouter.get('/', requirePermission('donations:read'), listDonationsAdmin);
 donationsAdminRouter.get('/:id', requirePermission('donations:read'), getDonationAdmin);
+donationsAdminRouter.post('/:id/resend-receipt', requirePermission('donations:write'), resendReceiptAdmin);

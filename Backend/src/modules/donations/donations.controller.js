@@ -3,7 +3,9 @@ import { DonationModel } from './donation.model.js';
 import { PaymentEventModel } from './paymentEvent.model.js';
 import { createOrder, verifyCheckoutSignature, verifyWebhookSignature } from './razorpay.adapter.js';
 import { sendDonationReceiptIfNeeded } from './receipt.service.js';
-import { isRazorpayConfigured } from '../../config/env.js';
+import { env, isRazorpayConfigured } from '../../config/env.js';
+import { matchDonationPage, donorFromPayment } from './paymentPage.js';
+import { normalizeWhatsAppNumber } from '../../services/whatsapp.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { shapePublicScheme } from './publicSchemeShape.js';
 
@@ -26,6 +28,7 @@ const PAID_STATUSES = ['paid_verified', 'receipt_sent'];
 // reached DonationModel.create() unchanged.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NAME_RE = /^\p{L}[\p{L}\s'’-]*$/u;
+const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
 function validateDonor(donor) {
   const fieldErrors = {};
@@ -38,6 +41,19 @@ function validateDonor(donor) {
   const email = typeof donor?.email === 'string' ? donor.email.trim() : '';
   if (!email || !EMAIL_RE.test(email)) {
     fieldErrors.email = 'A valid email is required.';
+  }
+  // WhatsApp number and PAN are optional at the API level (the donate form
+  // asks for the number; older clients that send only name/email still
+  // work and simply get the email receipt). When supplied they must be valid.
+  if (donor?.phone !== undefined && donor?.phone !== null && donor?.phone !== '') {
+    if (typeof donor.phone !== 'string' || !normalizeWhatsAppNumber(donor.phone)) {
+      fieldErrors.phone = 'Please enter a valid WhatsApp number with country code.';
+    }
+  }
+  if (donor?.pan !== undefined && donor?.pan !== null && donor?.pan !== '') {
+    if (typeof donor.pan !== 'string' || !PAN_RE.test(donor.pan.toUpperCase().replace(/\s/g, ''))) {
+      fieldErrors.pan = 'PAN should look like ABCDE1234F.';
+    }
   }
   return Object.keys(fieldErrors).length ? fieldErrors : null;
 }
@@ -97,6 +113,8 @@ export async function createDonationOrder(req, res, next) {
       throw new ApiError(422, 'VALIDATION_ERROR', 'Please check the highlighted fields.', donorFieldErrors);
     }
     const trimmedDonor = { name: donor.name.trim(), email: donor.email.trim() };
+    if (donor.phone) trimmedDonor.phone = normalizeWhatsAppNumber(donor.phone);
+    if (donor.pan) trimmedDonor.pan = donor.pan.toUpperCase().replace(/\s/g, '');
 
     const scheme = await DonationSchemeModel.findOne({ slug: schemeSlug, status: 'active' });
     if (!scheme) {
@@ -172,7 +190,7 @@ export async function verifyDonation(req, res, next) {
     try {
       updated = await DonationModel.findOneAndUpdate(
         { _id: donationId },
-        { $set: { razorpayPaymentId, status: 'paid_verified' } },
+        { $set: { razorpayPaymentId, status: 'paid_verified', paidAt: new Date() } },
         { new: true }
       );
     } catch (err) {
@@ -225,7 +243,9 @@ export async function razorpayWebhook(req, res, next) {
       throw dupErr;
     }
 
-    const orderId = event.payload?.payment?.entity?.order_id;
+    const payment = event.payload?.payment?.entity;
+    const orderId = payment?.order_id;
+    let handled = false;
     if (orderId) {
       if (event.event === 'payment.captured') {
         // Always allowed to confirm, regardless of current status -- a
@@ -238,6 +258,7 @@ export async function razorpayWebhook(req, res, next) {
           { new: true }
         );
         if (donation) {
+          handled = true;
           try {
             await sendDonationReceiptIfNeeded(donation._id);
           } catch (receiptErr) {
@@ -258,8 +279,56 @@ export async function razorpayWebhook(req, res, next) {
       }
     }
 
+    // Hosted Razorpay Payment Pages: this server never created the order, so
+    // no donation matched above. Record one from the payment itself -- but
+    // only for pages listed in RAZORPAY_DONATION_PAGE_IDS, so other products
+    // sold on the same Razorpay account never get a donation receipt.
+    if (!handled && event.event === 'payment.captured' && payment?.status === 'captured') {
+      const pageId = await matchDonationPage(event);
+      if (pageId) {
+        const donation = await recordPaymentPageDonation({ payment, orderId, pageId });
+        if (donation) {
+          try {
+            await sendDonationReceiptIfNeeded(donation._id);
+          } catch (receiptErr) {
+            console.error('[donations] receipt attempt threw unexpectedly:', receiptErr.message);
+          }
+        }
+      }
+    }
+
     return sendSuccess(res, { received: true });
   } catch (err) {
     next(err);
+  }
+}
+
+// Upsert keyed on the payment id (unique index), so a redelivered webhook or
+// a second event for the same payment always lands on one donation record.
+async function recordPaymentPageDonation({ payment, orderId, pageId }) {
+  const doc = {
+    donor: donorFromPayment(payment),
+    source: 'payment_page',
+    razorpayPaymentPageId: pageId,
+    fcra: env.razorpay.fcraPageIds.includes(pageId),
+    paymentNotes: payment.notes && !Array.isArray(payment.notes) ? payment.notes : null,
+    schemeSlug: `payment-page-${pageId}`,
+    amount: payment.amount / 100,
+    currency: payment.currency || 'INR',
+    razorpayPaymentId: payment.id,
+    status: 'paid_verified',
+    paidAt: new Date((payment.created_at || Date.now() / 1000) * 1000),
+  };
+  if (orderId) doc.razorpayOrderId = orderId;
+  if (doc.donor.phone) doc.donor.phone = normalizeWhatsAppNumber(doc.donor.phone) || undefined;
+  try {
+    return await DonationModel.findOneAndUpdate(
+      { razorpayPaymentId: payment.id },
+      { $setOnInsert: doc },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+  } catch (err) {
+    if (err.code === 11000) return DonationModel.findOne({ razorpayPaymentId: payment.id });
+    throw err;
   }
 }

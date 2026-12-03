@@ -96,7 +96,7 @@ export function Header() {
   }, [openItem]);
 
   return (
-    <nav className="relative flex flex-col justify-center gap-2.5 bg-vyoma-blue px-8 py-4 border-b border-white/25">
+    <nav className="relative flex items-center gap-3 bg-vyoma-blue px-8 py-3 border-b border-white/25">
       {/* Decorative cloud watermark — three layered puffs, matching the exact
           position/size/opacity of the approved design reference (see
           vyoma-org-design-system Vercel preview). The clipping wrapper is
@@ -116,57 +116,71 @@ export function Header() {
         <Image src="/images/cloud-2.png" alt="" width={726} height={166} className="absolute" style={{ top: '72px', left: '-147px', opacity: 0.32 }} />
         <Image src="/images/cloud-3.png" alt="" width={654} height={167} className="absolute" style={{ top: '0px', left: '66px', opacity: 0.28 }} />
       </div>
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
-        <Link href="/">
-          <Image src="/images/logo-white.png" alt="Vyoma" width={208} height={101} className="h-[104px] w-auto" />
-        </Link>
-        {/* Desktop-only: unchanged from before Task 7K — same markup, same
-            classes, now just explicitly hidden below the md breakpoint
-            (matching the breakpoint components/admin/AdminShell.jsx already
-            uses for its own desktop-sidebar/mobile-drawer split) instead of
-            always rendering alongside the new mobile toggle below. */}
-        <div className="hidden md:flex flex-wrap items-center justify-end gap-5">
-          <SearchBox />
-          <NavLink href={CONTACT_LINK.href} active={isActive(CONTACT_LINK.href)}>
-            {CONTACT_LINK.label}
-          </NavLink>
+      {/* UI-06: the logo is now a direct flex child of `nav` itself (a flex
+          row via `items-center`), not nested inside the top stacked row --
+          `nav`'s own cross-axis height is set by its tallest child (the
+          two-row column beside it), so plain flexbox centering (no
+          margins/absolute positioning/transforms) centers the logo across
+          the COMPLETE navbar height, including the second nav-links row,
+          instead of only within the first row's own shorter height (the
+          actual cause of the "logo stuck near the top" bug: `nav` used to
+          be `flex-col justify-center`, which centers the two stacked rows
+          as a block, leaving the logo -- only ever present in row one --
+          sitting above center). `shrink-0` keeps its width fixed regardless
+          of how much the sibling column below needs to shrink. */}
+      <Link href="/" className="relative z-10 shrink-0">
+        <Image src="/images/logo-white.png" alt="Vyoma" width={208} height={101} className="h-16 w-auto" />
+      </Link>
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center gap-2.5">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {/* Desktop-only: unchanged from before Task 7K — same markup, same
+              classes, now just explicitly hidden below the md breakpoint
+              (matching the breakpoint components/admin/AdminShell.jsx already
+              uses for its own desktop-sidebar/mobile-drawer split) instead of
+              always rendering alongside the new mobile toggle below. */}
+          <div className="hidden md:flex flex-wrap items-center justify-end gap-5">
+            <SearchBox />
+            <NavLink href={CONTACT_LINK.href} active={isActive(CONTACT_LINK.href)}>
+              {CONTACT_LINK.label}
+            </NavLink>
+            <button
+              onClick={openDonate}
+              className="font-sans font-semibold text-base px-5 py-2 rounded-md border-[1.5px] border-white bg-transparent text-white cursor-pointer
+                transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)]
+                hover:bg-white hover:text-vyoma-blue"
+            >
+              Donate
+            </button>
+          </div>
+          {/* Task 7K: mobile/tablet menu toggle — the only new element in the
+              top row. Hidden at md and up, where the full desktop cluster
+              above and the nav row below take over. */}
           <button
-            onClick={openDonate}
-            className="font-sans font-semibold text-base px-5 py-2 rounded-md border-[1.5px] border-white bg-transparent text-white cursor-pointer
-              transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)]
-              hover:bg-white hover:text-vyoma-blue"
+            ref={mobileToggleRef}
+            type="button"
+            onClick={toggleMobileMenu}
+            aria-expanded={mobileOpen}
+            aria-controls={MOBILE_NAV_PANEL_ID}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="flex items-center justify-center rounded-md p-2.5 text-white hover:bg-white/10 md:hidden"
           >
-            Donate
+            {mobileOpen ? <CloseIcon className="h-6 w-6" /> : <MenuIcon className="h-6 w-6" />}
           </button>
         </div>
-        {/* Task 7K: mobile/tablet menu toggle — the only new element in the
-            top row. Hidden at md and up, where the full desktop cluster
-            above and the nav row below take over. */}
-        <button
-          ref={mobileToggleRef}
-          type="button"
-          onClick={toggleMobileMenu}
-          aria-expanded={mobileOpen}
-          aria-controls={MOBILE_NAV_PANEL_ID}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className="flex items-center justify-center rounded-md p-2.5 text-white hover:bg-white/10 md:hidden"
-        >
-          {mobileOpen ? <CloseIcon className="h-6 w-6" /> : <MenuIcon className="h-6 w-6" />}
-        </button>
-      </div>
-      {/* Desktop-only nav row — unchanged except for the added `hidden
-          md:flex` (it was unconditional `flex` before). */}
-      <div ref={navRowRef} className="hidden md:flex relative z-10 items-center justify-end gap-7 flex-wrap">
-        {NAV.map((item) => (
-          <NavItem
-            key={item.label}
-            item={item}
-            isActive={isActive}
-            activeSubmenuHref={activeSubmenuHref}
-            openItem={openItem}
-            setOpenItem={setOpenItem}
-          />
-        ))}
+        {/* Desktop-only nav row — unchanged except for the added `hidden
+            md:flex` (it was unconditional `flex` before). */}
+        <div ref={navRowRef} className="hidden md:flex items-center justify-end gap-7 flex-wrap">
+          {NAV.map((item) => (
+            <NavItem
+              key={item.label}
+              item={item}
+              isActive={isActive}
+              activeSubmenuHref={activeSubmenuHref}
+              openItem={openItem}
+              setOpenItem={setOpenItem}
+            />
+          ))}
+        </div>
       </div>
 
       {mobileOpen && (

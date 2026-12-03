@@ -6,7 +6,7 @@ import { Badge } from '@/components/common/Badge';
 // and the ad-hoc CTA blocks inside Roadmap/CoreTeam/OurPatrons/CurrentWork).
 export function CtaStrip({ badge, heading, subtext, children }) {
   return (
-    <section className="grid grid-cols-1 items-center gap-6 bg-vyoma-blue px-8 py-12 sm:grid-cols-[1fr_auto]">
+    <section className="grid grid-cols-1 items-center gap-6 bg-vyoma-blue px-8 py-9 sm:grid-cols-[1fr_auto]">
       <div>
         {badge && <Badge tone="inverse">{badge}</Badge>}
         <h3 className={`font-sans text-[26px] font-bold text-white ${badge ? 'mt-3.5' : ''}`}>{heading}</h3>

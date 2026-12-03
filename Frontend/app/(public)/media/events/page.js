@@ -34,7 +34,7 @@ export default async function EventsPage() {
         body="Where Vyoma's work meets people, talks, workshops, visits, and gatherings through the year."
       />
 
-      <section className="bg-white px-8 py-14">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Upcoming</h2>
           {upcoming.length === 0 ? (
@@ -55,7 +55,7 @@ export default async function EventsPage() {
         </div>
       </section>
 
-      <section className="bg-sky-mist px-8 py-14">
+      <section className="bg-sky-mist px-8 py-12">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Past Events</h2>
           <EventsPastClient events={past} categories={EVENT_CATEGORIES} />

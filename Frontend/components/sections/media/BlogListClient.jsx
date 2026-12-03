@@ -24,7 +24,7 @@ export function BlogListClient({ posts, meta, categories, activeCategory, active
 
   return (
     <>
-      <section className="bg-white px-8 py-14">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[1100px]">
           {featured ? (
             <BlogCard post={featured} large />
@@ -34,7 +34,7 @@ export function BlogListClient({ posts, meta, categories, activeCategory, active
         </div>
       </section>
 
-      <section className="bg-sky-mist px-8 py-14">
+      <section className="bg-sky-mist px-8 py-12">
         <div className="mx-auto grid max-w-[1100px] grid-cols-1 gap-8 lg:grid-cols-[1fr_300px]">
           <div>
             {activeTag && (

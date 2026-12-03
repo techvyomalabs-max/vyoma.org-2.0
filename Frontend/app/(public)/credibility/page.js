@@ -38,7 +38,7 @@ export default async function CredibilityPage() {
         body="Vyoma opens its record to the people who fund and partner with it, our reports, registrations, and recognition, all in one place. Look as closely as you like; that's the point."
       />
 
-      <section className="bg-white px-8 py-16">
+      <section className="bg-white px-8 py-12">
         <div
           className="mx-auto grid max-w-[1100px] gap-6"
           style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }}

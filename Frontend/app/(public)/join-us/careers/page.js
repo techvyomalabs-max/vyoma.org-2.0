@@ -35,7 +35,7 @@ export default async function CareersPage() {
 
       <CareersBoard roles={CAREER_ROLES} />
 
-      <section className="bg-sky-mist px-8 py-14">
+      <section className="bg-sky-mist px-8 py-12">
         <div className="mx-auto max-w-[1000px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">How we hire</h2>
           <div className="mb-5 grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }}>

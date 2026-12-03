@@ -22,13 +22,17 @@ export default async function CsrProjectsPage() {
 
   return (
     <div className="font-sans">
-      {/* Custom hero: badge appears below the body, which PageHero doesn't support. */}
-      <section className="bg-vyoma-blue px-8 py-14 text-center">
-        <h1 className="mx-auto mb-3.5 font-sans text-h1 font-bold leading-tight text-white">CSR Projects</h1>
-        <p className="mx-auto mb-4 max-w-[700px] font-sans text-lg leading-normal text-[var(--text-inverse-muted)]">
+      {/* Custom hero: badge appears below the body, which PageHero doesn't
+          support. UI-07A: brought in line with the approved Sky Mist/Vyoma
+          Blue/Charcoal combination. Badge's "inverse" tone (white-on-
+          transparent) was designed for a dark background -- "teal" is the
+          existing tone Badge.jsx already offers for a light background. */}
+      <section className="bg-sky-mist px-8 py-12 text-center">
+        <h1 className="mx-auto mb-3.5 font-sans text-h1 font-bold leading-tight text-vyoma-blue">CSR Projects</h1>
+        <p className="mx-auto mb-4 max-w-[700px] font-sans text-lg leading-normal text-charcoal">
           Partner with Vyoma on measurable CSR impact in Sanskrit education and India&apos;s knowledge systems.
         </p>
-        <Badge tone="inverse">CSR-registered with MCA · Registration No. CSR00025464</Badge>
+        <Badge tone="teal">CSR-registered with MCA · Registration No. CSR00025464</Badge>
       </section>
 
       <section className="bg-white px-8 py-12 text-center">

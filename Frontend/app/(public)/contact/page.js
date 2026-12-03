@@ -50,7 +50,7 @@ export default async function ContactPage() {
     <div className="font-sans">
       <PageHero eyebrow="Get in touch" eyebrowSize="text-[16px]" title={HERO.title} body={HERO.body} maxWidth="max-w-[760px]" />
 
-      <section className="bg-sky-mist px-8 py-14">
+      <section className="bg-sky-mist px-8 py-12">
         <div className="mx-auto grid max-w-[1040px] items-start gap-8" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
           <div className="flex flex-col gap-8">
             <div className="rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white px-[26px] py-7">

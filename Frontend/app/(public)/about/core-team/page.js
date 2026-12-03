@@ -48,14 +48,25 @@ export default async function CoreTeamPage() {
         // can (and currently does) contain more than one group sharing a
         // heading. Pairing it with its index keeps a stable, content-based
         // key while guaranteeing uniqueness regardless of upstream data.
-        <section key={`${t.heading}-${gi}`} className={`px-8 py-14 ${gi % 2 === 0 ? 'bg-white' : 'bg-sky-mist'}`}>
+        <section key={`${t.heading}-${gi}`} className={`px-8 py-12 ${gi % 2 === 0 ? 'bg-white' : 'bg-sky-mist'}`}>
           <h2 className="mb-8 text-center font-sans text-h2 font-bold text-vyoma-blue">{t.heading}</h2>
-          <div
-            className="mx-auto grid max-w-[1100px] gap-5"
-            style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))' }}
-          >
+          {/* BUG-05: was CSS Grid `auto-fit, minmax(200px,1fr)`, which let 5
+              cards pack into one row on a wide desktop (1100px / 200px ≈
+              5.5 columns) -- cramped, and CSS Grid left-aligns a trailing
+              partial row rather than centering it. Flexbox (the same
+              flex-wrap + justify-center pattern already used for the
+              homepage Co-Sponsors section) fixes both at once: a fixed
+              260px card width means at most 4 cards fit in the standard
+              1100px content width (4*260 + 3*20px gaps = 1100px exactly),
+              so a 5th member always wraps to a new row, a 9th always
+              wraps to a third row, and so on, for any member count --
+              never hardcoded. justify-center centers every row, including
+              a trailing incomplete one, and every card is always exactly
+              the same width. max-w-full lets a card shrink on a narrow
+              mobile viewport instead of overflowing. */}
+          <div className="mx-auto flex max-w-[1100px] flex-wrap justify-center gap-5">
             {toActiveContentArray(t.people).map((p, i) => (
-              <div key={p.name} className="text-center">
+              <div key={p.name} className="w-[260px] max-w-full text-center">
                 <div className="mx-auto mb-2.5 h-[170px] w-[170px]">
                   <ImagePlaceholder
                     src={p.image?.url}

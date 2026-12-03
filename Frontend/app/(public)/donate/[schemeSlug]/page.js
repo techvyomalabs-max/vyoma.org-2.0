@@ -84,7 +84,7 @@ export default async function DonationSchemePage({ params }) {
     <div className="font-sans">
       <PageHero eyebrow="Donate" eyebrowSize="text-[16px]" title={publicScheme.name} body={publicScheme.body} />
 
-      <section className="bg-white px-8 py-14">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[900px]">
           <div className="aspect-[2/1] w-full">
             {publicScheme.image?.url ? (
@@ -105,7 +105,7 @@ export default async function DonationSchemePage({ params }) {
         // checkout action for a scheme that can't actually accept a
         // donation right now (createDonationOrder already rejects
         // inactive schemes server-side; this is the honest UI to match).
-        <section className="bg-white px-8 py-14 text-center">
+        <section className="bg-white px-8 py-12 text-center">
           <div className="mx-auto max-w-[520px] rounded-md border border-[var(--border-subtle)] bg-sky-mist px-6 py-8">
             <p className="font-sans text-base text-charcoal">This donation scheme is currently not accepting donations.</p>
           </div>

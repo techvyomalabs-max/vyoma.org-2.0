@@ -8,7 +8,7 @@ import { toActiveContentArray } from '@/lib/contentArrays';
 export function DocBlocks({ items }) {
   const active = toActiveContentArray(items);
   return (
-    <section className="bg-white px-8 py-16">
+    <section className="bg-white px-8 py-12">
       <div className="mx-auto flex max-w-[800px] flex-col gap-4">
         {active.map((item) => (
           <div

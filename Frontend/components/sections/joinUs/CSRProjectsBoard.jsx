@@ -245,7 +245,7 @@ export function CSRProjectsBoard({ projects: projectsInput }) {
         </div>
       </section>
 
-      <section className="bg-white px-8 py-14">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto grid max-w-[1100px] gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
           {projects.map((p) => (
             <CSRProjectCard key={p.name} p={p} onPick={pick} />
@@ -253,7 +253,7 @@ export function CSRProjectsBoard({ projects: projectsInput }) {
         </div>
       </section>
 
-      <section id="csr-enquiry-form" className="bg-sky-mist px-8 py-14">
+      <section id="csr-enquiry-form" className="bg-sky-mist px-8 py-12">
         <div className="mx-auto max-w-[640px]">
           <h3 className="mb-6 text-center font-sans text-[26px] font-bold text-vyoma-blue">Partner Enquiry</h3>
           {status === 'sent' ? (

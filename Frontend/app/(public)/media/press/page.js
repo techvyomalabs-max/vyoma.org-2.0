@@ -30,7 +30,7 @@ export default async function PressPage() {
         body="Vyoma's work in the words of others, across newspapers, radio, and magazines."
       />
 
-      <section className="bg-sky-mist px-8 py-14">
+      <section className="bg-sky-mist px-8 py-12">
         <div className="mx-auto max-w-[1100px]">
           <div className="mb-8 text-center font-sans text-eyebrow font-bold uppercase tracking-eyebrow text-charcoal">
             As featured in
@@ -46,7 +46,7 @@ export default async function PressPage() {
       </section>
 
       {clippingSections.map((section, i) => (
-        <section key={section.heading} className={i % 2 === 0 ? 'bg-white px-8 py-14' : 'bg-sky-mist px-8 py-14'}>
+        <section key={section.heading} className={i % 2 === 0 ? 'bg-white px-8 py-12' : 'bg-sky-mist px-8 py-12'}>
           <div className="mx-auto max-w-[1100px]">
             <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">{section.heading}</h2>
             <div className="grid gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}>
@@ -62,7 +62,7 @@ export default async function PressPage() {
         </section>
       ))}
 
-      <section className="bg-white px-8 py-14">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Radio & Audio</h2>
           <RadioAudioSection items={radio} />

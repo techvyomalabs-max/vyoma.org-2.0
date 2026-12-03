@@ -27,7 +27,7 @@ export default async function PrivacyPage() {
     <div className="font-sans">
       <PageHero eyebrow="Legal" eyebrowSize="text-[16px]" title={TITLE} />
 
-      <section className="bg-white px-8 py-16">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[820px]">
           {EFFECTIVE_DATE && (
             <p className="mb-6 font-sans text-sm text-charcoal/60">Effective date: {EFFECTIVE_DATE}</p>

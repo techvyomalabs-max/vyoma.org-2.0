@@ -33,7 +33,7 @@ export default async function InternshipPage() {
         maxWidth="max-w-[720px]"
       />
 
-      <section className="bg-white px-8 py-14">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Why intern at Vyoma?</h2>
           <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
@@ -46,7 +46,7 @@ export default async function InternshipPage() {
         </div>
       </section>
 
-      <section className="bg-sky-mist px-8 py-14">
+      <section className="bg-sky-mist px-8 py-12">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Current Internship Opportunities</h2>
           {INTERNSHIP_OPENINGS.length === 0 ? (

@@ -20,7 +20,7 @@ test('preserves the logo\'s real aspect ratio (208x101, the exact dimensions alr
   assert.match(source, /height=\{101\}/);
 });
 
-test('only uses existing Vyoma brand color tokens (vyoma-blue/sky-mist/charcoal/border-subtle/shadow-card) -- no hardcoded hex colors, no Claude/Anthropic-style palette', () => {
+test('only uses existing Vyoma brand color tokens (vyoma-blue/sky-mist/charcoal/border-subtle/shadow-card) -- no hardcoded hex colors', () => {
   assert.match(source, /bg-vyoma-blue/);
   assert.match(source, /bg-sky-mist/);
   assert.match(source, /shadow-card/);
@@ -30,8 +30,17 @@ test('only uses existing Vyoma brand color tokens (vyoma-blue/sky-mist/charcoal/
   assert.doesNotMatch(source, /#[0-9a-fA-F]{3,8}/);
 });
 
-test('never references an orange/terracotta/peach/brown-style palette, or any Claude/Anthropic branding term', () => {
-  assert.doesNotMatch(source, /orange|terracotta|peach|amber-gold|brown|claude|anthropic/i);
+test('text/background color utilities are drawn only from the approved Vyoma palette (vyoma-blue, sky-mist, charcoal, white) plus existing neutral tokens -- every bg-*/text-* color class present belongs to this allowed set', () => {
+  const approvedColorWords = ['white', 'vyoma-blue', 'vyoma-blue-deep', 'sky-mist', 'charcoal', 'transparent'];
+  const colorUtilities = source.match(/\b(?:bg|text)-(?!\[|h[123]\b|sm\b|base\b|lg\b|xl\b)[a-z][a-z0-9-]*/g) || [];
+  for (const utility of colorUtilities) {
+    const word = utility.replace(/^(?:bg|text)-/, '');
+    assert.ok(
+      approvedColorWords.includes(word),
+      `"${utility}" is not one of the approved Vyoma color tokens (${approvedColorWords.join(', ')})`
+    );
+  }
+  assert.ok(colorUtilities.length > 0, 'expected at least one color utility to actually be checked');
 });
 
 test('the card uses the same elevated-card convention already established by Modal.jsx (rounded-lg, border, shadow) -- not an invented new style', () => {

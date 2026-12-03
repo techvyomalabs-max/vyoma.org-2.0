@@ -71,7 +71,7 @@ export default async function DonatePage() {
 
   return (
     <div className="font-sans">
-      <section className="bg-vyoma-blue px-8 py-16 text-center">
+      <section className="bg-vyoma-blue px-8 py-12 text-center">
         <div className="mb-1.5 font-sans text-xl text-white">{HERO.verse}</div>
         <h1 className="mx-auto max-w-[760px] font-sans text-h1 font-bold leading-tight text-white">{HERO.title}</h1>
         <div className="mt-2.5 font-sans text-sm italic text-[var(--text-inverse-muted)]">{HERO.citation}</div>
@@ -96,7 +96,7 @@ export default async function DonatePage() {
       <QuickDonate />
       <SchemesGrid schemes={schemes} />
 
-      <section className="bg-white px-8 py-14">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Other ways to give</h2>
           <div className="mb-8 grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>

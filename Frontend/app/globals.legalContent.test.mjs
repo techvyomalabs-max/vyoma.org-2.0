@@ -77,10 +77,10 @@ test('existing content fetch functions, SEO metadata construction, and effective
   }
 });
 
-test('the existing 820px max-width container and section padding are unchanged on both pages', () => {
-  assert.match(privacySource, /<section className="bg-white px-8 py-16">/);
+test('the existing 820px max-width container is unchanged on both pages, with the sitewide standardized section padding (UI-05: py-12, down from py-16)', () => {
+  assert.match(privacySource, /<section className="bg-white px-8 py-12">/);
   assert.match(privacySource, /<div className="mx-auto max-w-\[820px\]">/);
-  assert.match(termsSource, /<section className="bg-white px-8 py-16">/);
+  assert.match(termsSource, /<section className="bg-white px-8 py-12">/);
   assert.match(termsSource, /<div className="mx-auto max-w-\[820px\]">/);
 });
 

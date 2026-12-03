@@ -26,7 +26,7 @@ export function HeroCarousel({ slides }) {
   const slide = slides[idx % n];
 
   return (
-    <section className="bg-sky-mist px-8 py-16">
+    <section className="bg-sky-mist px-8 py-12">
       <div className="mx-auto flex max-w-[1100px] flex-wrap items-center gap-12">
         <div className="flex h-[480px] min-w-[280px] flex-1 basis-[320px] flex-col">
           <div className="flex flex-1 flex-col justify-center">

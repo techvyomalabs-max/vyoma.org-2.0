@@ -14,7 +14,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'page.js'), 'utf8');
 
 test('the STATS/impact-metrics section background is Sky Mist, not Vyoma Blue', () => {
-  assert.match(source, /<section className="bg-sky-mist px-8 pb-14 pt-10">/);
+  assert.match(source, /<section className="bg-sky-mist px-8 pb-12 pt-10">/);
 });
 
 test('the Impact page link and its surrounding text are Vyoma Blue / Charcoal, not white-on-light (an invisible-contrast regression)', () => {

@@ -37,7 +37,7 @@ export default async function AboutPage() {
         title="A nonprofit dedicated to keeping Saṃskṛtam a living, learnable language."
       />
 
-      <section className="mx-auto max-w-[800px] bg-white px-8 py-16">
+      <section className="mx-auto max-w-[800px] bg-white px-8 py-12">
         <h2 className="mb-4 font-sans text-h2 font-bold text-vyoma-blue">Who we are</h2>
         <p className="mb-4 font-sans text-[17px] leading-normal text-charcoal">
           Founded in Bengaluru, Vyoma Linguistic Labs Foundation has grown into the organisation behind India&apos;s
@@ -53,7 +53,7 @@ export default async function AboutPage() {
         </p>
       </section>
 
-      <section className="mx-auto grid max-w-[1000px] gap-12 bg-sky-mist px-8 py-16 sm:grid-cols-2">
+      <section className="mx-auto grid max-w-[1000px] gap-12 bg-sky-mist px-8 py-12 sm:grid-cols-2">
         <div className="h-[280px] w-full">
           <ImagePlaceholder
             src="https://vyoma.org/wp-content/uploads/2022/06/Mission-Vision-Goal-latest.png"
@@ -76,7 +76,7 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1000px] bg-white px-8 py-16">
+      <section className="mx-auto max-w-[1000px] bg-white px-8 py-12">
         <h2 className="mb-4 text-center font-sans text-h2 font-bold text-vyoma-blue">Our vision</h2>
         <p className="mx-auto mb-10 max-w-[700px] text-center font-sans text-[17px] leading-normal text-charcoal">
           To transform every individual through &apos;3S&apos; consciousness: Saṃskṛtam (knowledge tradition),
@@ -101,7 +101,7 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section className="bg-sky-mist px-8 py-16">
+      <section className="bg-sky-mist px-8 py-12">
         <h2 className="mb-9 text-center font-sans text-h2 font-bold text-vyoma-blue">Explore more</h2>
         <div className="mx-auto grid max-w-[1200px] gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {EXPLORE_MORE_LINKS.map((l) => (

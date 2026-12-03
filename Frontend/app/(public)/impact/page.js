@@ -28,7 +28,7 @@ export async function generateMetadata() {
 
 function MetricSection({ eyebrow, title, items }) {
   return (
-    <section className="bg-white px-8 py-14">
+    <section className="bg-white px-8 py-12">
       <div className="mx-auto max-w-[1100px]">
         <div className="mb-2.5 font-sans text-[13px] font-bold uppercase tracking-eyebrow text-charcoal">{eyebrow}</div>
         <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">{title}</h2>
@@ -47,7 +47,7 @@ export default async function ImpactPage() {
 
   return (
     <div className="font-sans">
-      <section className="bg-vyoma-blue px-8 py-14 text-center">
+      <section className="bg-vyoma-blue px-8 py-12 text-center">
         <div className="mb-3 font-sans text-[16px] font-bold uppercase tracking-eyebrow text-[var(--text-inverse-muted)]">
           Impact
         </div>

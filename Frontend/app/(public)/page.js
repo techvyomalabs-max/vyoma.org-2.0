@@ -34,7 +34,7 @@ export default async function HomePage() {
     <div className="font-sans">
       <HeroCarousel slides={active(HERO_SLIDES)} />
 
-      <section className="bg-sky-mist px-8 pb-14 pt-10">
+      <section className="bg-sky-mist px-8 pb-12 pt-10">
         <div className="mx-auto grid max-w-[1100px] grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {active(STATS).map((s) => (
             <StatCard key={s.label} value={s.value} label={s.label} />
@@ -72,7 +72,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="bg-white px-8 py-14">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-3 text-center font-sans text-h2 font-bold text-vyoma-blue">Vyoma&apos;s Activities</h2>
           <p className="mx-auto mb-9 max-w-[760px] text-center font-sans text-[17px] leading-normal text-charcoal">
@@ -86,7 +86,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="bg-sky-mist px-8 py-14">
+      <section className="bg-sky-mist px-8 py-12">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-8 text-center font-sans text-h2 font-bold text-vyoma-blue">What People Are Saying</h2>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -123,12 +123,14 @@ export default async function HomePage() {
         <ContactCta subject={CSR.ctaSubject}>{CSR.ctaLabel}</ContactCta>
       </section>
 
-      <section className="flex flex-col items-start gap-2.5 bg-white px-8 py-7">
-        <div className="font-sans text-[13px] font-bold uppercase tracking-[0.4px] text-charcoal">Co-Sponsors</div>
-        <div className="flex flex-wrap items-center gap-5">
-          {active(SPONSORS).map((s) => (
-            <SponsorLogo key={s.name} s={s} />
-          ))}
+      <section className="bg-white px-8 py-7">
+        <div className="mx-auto flex max-w-[1100px] flex-col items-center gap-2.5">
+          <div className="font-sans text-[13px] font-bold uppercase tracking-[0.4px] text-charcoal">Co-Sponsors</div>
+          <div className="flex w-full flex-wrap items-center justify-center gap-5">
+            {active(SPONSORS).map((s) => (
+              <SponsorLogo key={s.name} s={s} />
+            ))}
+          </div>
         </div>
       </section>
     </div>

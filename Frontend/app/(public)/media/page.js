@@ -28,7 +28,7 @@ export default async function MediaPage() {
         body="How Vyoma's work is seen, shared, and remembered, our writing, our press coverage, and moments from the field."
       />
 
-      <section className="bg-white px-8 py-16">
+      <section className="bg-white px-8 py-12">
         <div
           className="mx-auto grid max-w-[1100px] gap-5"
           style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}

@@ -21,7 +21,7 @@ export default function CorpusFundPage() {
         maxWidth="max-w-[720px]"
       />
 
-      <section className="bg-white px-8 py-16">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto grid max-w-[1100px] items-start gap-12" style={{ gridTemplateColumns: 'minmax(280px,1fr) auto' }}>
           <div>
             <p className="font-sans text-[17px] leading-normal text-charcoal">

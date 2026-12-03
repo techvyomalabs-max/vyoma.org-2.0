@@ -48,7 +48,7 @@ export default async function CoreTeamPage() {
         // can (and currently does) contain more than one group sharing a
         // heading. Pairing it with its index keeps a stable, content-based
         // key while guaranteeing uniqueness regardless of upstream data.
-        <section key={`${t.heading}-${gi}`} className={`px-8 py-14 ${gi % 2 === 0 ? 'bg-white' : 'bg-sky-mist'}`}>
+        <section key={`${t.heading}-${gi}`} className={`px-8 py-12 ${gi % 2 === 0 ? 'bg-white' : 'bg-sky-mist'}`}>
           <h2 className="mb-8 text-center font-sans text-h2 font-bold text-vyoma-blue">{t.heading}</h2>
           <div
             className="mx-auto grid max-w-[1100px] gap-5"

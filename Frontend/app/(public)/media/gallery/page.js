@@ -24,7 +24,7 @@ export default async function GalleryPage() {
     <div className="font-sans">
       <PageHero eyebrow="Media" eyebrowSize="text-[16px]" title="Gallery" body="Moments from Vyoma's work, events, outreach, and recognition." />
 
-      <section className="bg-white px-8 py-14">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[1200px]">
           <GalleryLightbox albums={albums} videos={videos} />
         </div>

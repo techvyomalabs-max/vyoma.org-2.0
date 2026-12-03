@@ -27,7 +27,7 @@ export default async function ResourcesPage() {
         body="A curated collection of Sanskrit resources from across the web, compiled as a service to learners, researchers, and knowledge enthusiasts everywhere."
       />
 
-      <section className="bg-white px-8 py-14">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[1100px]">
           <ResourcesTable categories={categories} rows={rows} />
 

@@ -30,7 +30,7 @@ export default async function WhatSanskritPage() {
         ]}
       />
 
-      <section className="bg-white px-8 py-14">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[1100px]">
           <WhatSanskritTabs categories={categories} rows={rows} />
         </div>

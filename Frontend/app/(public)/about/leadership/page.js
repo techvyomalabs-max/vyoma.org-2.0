@@ -26,7 +26,7 @@ const isProcessedPhoto = (url) => typeof url === 'string' && url.includes('/loca
 
 function PeopleGroup({ heading, people, bg }) {
   return (
-    <section className={`px-8 py-16 ${bg}`}>
+    <section className={`px-8 py-12 ${bg}`}>
       <h2 className="mb-9 text-center font-sans text-h2 font-bold text-vyoma-blue">{heading}</h2>
       <div className="mx-auto grid max-w-[1100px] gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}>
         {people.filter((p) => p.active !== false).map((p) => (

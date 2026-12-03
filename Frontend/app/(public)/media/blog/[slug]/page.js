@@ -72,7 +72,7 @@ export default async function BlogPostPage({ params }) {
       <script type="application/ld+json" {...jsonLdScriptProps(breadcrumb)} />
       <PageHero eyebrow="Media" eyebrowSize="text-[16px]" title={post.title} body={post.excerpt} />
 
-      <section className="bg-white px-8 py-16">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[700px]">
           <div className="h-[360px] border-b-[3px] border-b-amber-gold">
             {post.featuredImage?.url ? (

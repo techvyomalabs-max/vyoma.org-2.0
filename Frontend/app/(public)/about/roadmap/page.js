@@ -36,7 +36,7 @@ export default async function RoadmapPage() {
         ]}
       />
 
-      <section className="mx-auto max-w-[800px] bg-white px-8 py-16 text-center">
+      <section className="mx-auto max-w-[800px] bg-white px-8 py-12 text-center">
         <h2 className="mb-4 font-sans text-h2 font-bold text-vyoma-blue">Where we&apos;re headed</h2>
         <p className="font-sans text-[17px] leading-normal text-charcoal">
           Vyoma&apos;s future is built on seven Schools, spanning {SCHOOLS_TEXT}. Together they form the foundation
@@ -48,7 +48,7 @@ export default async function RoadmapPage() {
         </p>
       </section>
 
-      <section className="bg-sky-mist px-8 py-16">
+      <section className="bg-sky-mist px-8 py-12">
         <h2 className="mb-9 text-center font-sans text-h2 font-bold text-vyoma-blue">The phased journey</h2>
         <div className="mx-auto grid max-w-[1100px] gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {PHASES.map((p) => (
@@ -61,7 +61,7 @@ export default async function RoadmapPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[700px] bg-white px-8 py-16 text-center">
+      <section className="mx-auto max-w-[700px] bg-white px-8 py-12 text-center">
         <h2 className="mb-4 font-sans text-h2 font-bold text-vyoma-blue">The bigger picture</h2>
         <p className="font-sans text-[17px] leading-normal text-charcoal">
           Every course, tool, and partnership we build today is a step towards one goal: a world-class virtual

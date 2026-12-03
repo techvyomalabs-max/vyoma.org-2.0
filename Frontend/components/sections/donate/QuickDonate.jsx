@@ -145,7 +145,7 @@ export function QuickDonate({ schemeSlug = null }) {
 
   if (stage === 'verified') {
     return (
-      <section className="bg-white px-8 py-14 text-center">
+      <section className="bg-white px-8 py-12 text-center">
         <div className="mx-auto max-w-[460px] rounded-md border border-green-600 bg-green-50 px-6 py-8">
           <div className="mb-2 font-sans text-lg font-bold text-green-700">Namaste — thank you.</div>
           <p className="font-sans text-sm text-charcoal">
@@ -158,7 +158,7 @@ export function QuickDonate({ schemeSlug = null }) {
   }
 
   return (
-    <section className="bg-white px-8 py-14">
+    <section className="bg-white px-8 py-12">
       <div className="mx-auto max-w-[1000px]">
         <h2 className="mb-2 text-center font-sans text-h2 font-bold text-vyoma-blue">Quick & Easy Donate</h2>
         <p className="mx-auto mb-7 max-w-[560px] text-center font-sans text-[15px] text-charcoal/75">

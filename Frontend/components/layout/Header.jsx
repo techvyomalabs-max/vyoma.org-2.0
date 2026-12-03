@@ -96,7 +96,7 @@ export function Header() {
   }, [openItem]);
 
   return (
-    <nav className="relative flex flex-col justify-center gap-2.5 bg-vyoma-blue px-8 py-4 border-b border-white/25">
+    <nav className="relative flex flex-col justify-center gap-2.5 bg-vyoma-blue px-8 py-3 border-b border-white/25">
       {/* Decorative cloud watermark — three layered puffs, matching the exact
           position/size/opacity of the approved design reference (see
           vyoma-org-design-system Vercel preview). The clipping wrapper is
@@ -118,7 +118,7 @@ export function Header() {
       </div>
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
         <Link href="/">
-          <Image src="/images/logo-white.png" alt="Vyoma" width={208} height={101} className="h-[104px] w-auto" />
+          <Image src="/images/logo-white.png" alt="Vyoma" width={208} height={101} className="h-16 w-auto" />
         </Link>
         {/* Desktop-only: unchanged from before Task 7K — same markup, same
             classes, now just explicitly hidden below the md breakpoint

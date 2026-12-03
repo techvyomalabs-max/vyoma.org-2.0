@@ -46,7 +46,7 @@ export function CareersBoard({ roles: rolesInput }) {
 
   return (
     <>
-      <section className="bg-white px-8 py-14">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[1000px]">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <h2 className="m-0 font-sans text-h2 font-bold text-vyoma-blue">Open roles</h2>

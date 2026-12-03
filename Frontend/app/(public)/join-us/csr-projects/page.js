@@ -23,7 +23,7 @@ export default async function CsrProjectsPage() {
   return (
     <div className="font-sans">
       {/* Custom hero: badge appears below the body, which PageHero doesn't support. */}
-      <section className="bg-vyoma-blue px-8 py-14 text-center">
+      <section className="bg-vyoma-blue px-8 py-12 text-center">
         <h1 className="mx-auto mb-3.5 font-sans text-h1 font-bold leading-tight text-white">CSR Projects</h1>
         <p className="mx-auto mb-4 max-w-[700px] font-sans text-lg leading-normal text-[var(--text-inverse-muted)]">
           Partner with Vyoma on measurable CSR impact in Sanskrit education and India&apos;s knowledge systems.

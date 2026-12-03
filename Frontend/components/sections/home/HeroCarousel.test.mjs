@@ -12,7 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'HeroCarousel.jsx'), 'utf8');
 
 test('the Hero section background is Sky Mist, not Vyoma Blue', () => {
-  assert.match(source, /<section className="bg-sky-mist px-8 py-16">/);
+  assert.match(source, /<section className="bg-sky-mist px-8 py-12">/);
   assert.doesNotMatch(source, /<section className="bg-vyoma-blue/);
 });
 

@@ -45,7 +45,7 @@ export default async function OurPatronsPage() {
         body="Vyoma's work is made possible by the generosity of those who believe in our mission. Our patrons, donors, and well-wishers help keep authentic Sanskrit learning free and accessible to all, and we are deeply grateful for their trust and support."
       />
 
-      <section className="bg-white px-8 py-16">
+      <section className="bg-white px-8 py-12">
         <h2 className="mb-9 text-center font-sans text-h2 font-bold text-vyoma-blue">Patron tiers</h2>
         <div className="mx-auto grid max-w-[1100px] gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }}>
           {PATRON_CATEGORIES.map((c) => (
@@ -59,11 +59,11 @@ export default async function OurPatronsPage() {
         </div>
       </section>
 
-      <section className="bg-sky-mist px-8 pb-16">
+      <section className="bg-sky-mist px-8 pb-12">
         <PatronTierTable categories={PATRON_CATEGORIES} />
       </section>
 
-      <section className="bg-sky-mist px-8 py-16 text-center">
+      <section className="bg-sky-mist px-8 py-12 text-center">
         <Badge tone="amber">Golden Wall</Badge>
         <h2 className="my-3.5 font-sans text-h2 font-bold text-vyoma-blue">Paripālakāḥ, All-round Supporters</h2>
         <p className="mx-auto mb-8 max-w-[640px] font-sans text-base leading-normal text-charcoal">
@@ -84,7 +84,7 @@ export default async function OurPatronsPage() {
         </div>
       </section>
 
-      <section className="bg-white px-8 py-16 text-center">
+      <section className="bg-white px-8 py-12 text-center">
         <h2 className="mb-3 font-sans text-h2 font-bold text-vyoma-blue">Our Matching Patrons</h2>
         <p className="mx-auto mb-8 max-w-[640px] font-sans text-[17px] leading-normal text-charcoal">
           Companies whose employee matching-gift programmes multiply our supporters&apos; generosity.
@@ -99,7 +99,7 @@ export default async function OurPatronsPage() {
         </div>
       </section>
 
-      <section className="bg-sky-mist px-8 py-16">
+      <section className="bg-sky-mist px-8 py-12">
         <h2 className="mb-9 text-center font-sans text-h2 font-bold text-vyoma-blue">What our Patrons have to say…</h2>
         <div className="mx-auto grid max-w-[1100px] gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))' }}>
           {PATRON_TESTIMONIAL_GALLERY.filter((item) => item.image?.url).map((item) => (

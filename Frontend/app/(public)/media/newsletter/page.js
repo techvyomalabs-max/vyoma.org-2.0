@@ -32,7 +32,7 @@ export default async function NewsletterPage() {
         body="Our journey in Vyoma's own words, milestones, programmes, and moments, issue by issue since 2011."
       />
 
-      <section className="bg-white px-8 py-14">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Latest Issue</h2>
           <div
@@ -80,7 +80,7 @@ export default async function NewsletterPage() {
         </div>
       </section>
 
-      <section className="bg-sky-mist px-8 py-14 text-center">
+      <section className="bg-sky-mist px-8 py-12 text-center">
         <div className="mx-auto max-w-[640px]">
           <h2 className="mb-4 font-sans text-h2 font-bold text-vyoma-blue">Get the next issue in your inbox</h2>
           <NewsletterSubscribeForm />
@@ -88,7 +88,7 @@ export default async function NewsletterPage() {
         </div>
       </section>
 
-      <section className="bg-white px-8 py-14">
+      <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Browse the Archive</h2>
           <NewsletterArchiveClient archive={archive} special={special} />

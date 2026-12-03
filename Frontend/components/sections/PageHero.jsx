@@ -11,7 +11,7 @@
 export function PageHero({ eyebrow, eyebrowSize, pill, title, body, children, maxWidth = 'max-w-[720px]' }) {
   const paragraphs = Array.isArray(body) ? body : body ? [body] : [];
   return (
-    <section className="bg-vyoma-blue px-8 py-14 text-center">
+    <section className="bg-vyoma-blue px-8 py-12 text-center">
       {eyebrow && (
         <div className={`mb-3 font-sans ${eyebrowSize || 'text-eyebrow'} font-bold uppercase tracking-eyebrow text-[var(--text-inverse-muted)]`}>
           {eyebrow}

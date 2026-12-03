@@ -48,3 +48,15 @@ test('a "Back to login" link exists in both the form state and the success state
   const matches = source.match(/href="\/admin\/login"/g) || [];
   assert.ok(matches.length >= 2, 'expected the back-to-login link to appear at least twice (form view and success view)');
 });
+
+// --- UI-02: shared auth layout/branding ---
+
+test('uses the shared AuthLayout for both the form and success states -- consistent with login/reset-password', () => {
+  assert.match(source, /import \{ AuthLayout,[^}]*\} from '@\/components\/admin\/AuthLayout'/);
+  const matches = source.match(/<AuthLayout>/g) || [];
+  assert.equal(matches.length, 2, 'expected both the form state and the success state to use AuthLayout');
+});
+
+test('uses the shared primary Button component, not a hand-rolled <button>', () => {
+  assert.match(source, /import \{ Button \} from '@\/components\/common\/Button'/);
+});

@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAdminAuth } from '@/lib/AdminAuthContext';
 import { PasswordInput } from '@/components/admin/PasswordInput';
-
-const inputClass =
-  'w-full box-border rounded-md border border-[var(--border-subtle)] px-3.5 py-2.5 font-sans text-base text-charcoal';
+import { Button } from '@/components/common/Button';
+import { AuthLayout, AUTH_INPUT_CLASS, EmailField, AuthHeading, AuthDescription } from '@/components/admin/AuthLayout';
+import { ShieldCheckIcon } from '@/components/admin/authIcons';
 
 export default function AdminLoginPage() {
   const { status, login, verifyMfa, enrollMfaSetup, enrollMfaVerify } = useAdminAuth();
@@ -113,37 +113,36 @@ export default function AdminLoginPage() {
 
   if (recoveryCodes) {
     return (
-      <div className="mx-auto mt-24 max-w-sm px-4">
-        <h1 className="mb-1.5 font-sans text-h2 font-bold text-vyoma-blue">Save your recovery codes</h1>
-        <p className="mb-5 font-sans text-sm text-charcoal">
+      <AuthLayout>
+        <AuthHeading>Save your recovery codes</AuthHeading>
+        <AuthDescription>
           Two-factor authentication is now enabled. Store these codes somewhere safe — each can be used once if you lose
           access to your authenticator app. They will not be shown again.
-        </p>
-        <ul className="mb-5 grid grid-cols-2 gap-2 rounded-md border border-[var(--border-subtle)] p-3.5 font-mono text-sm text-charcoal">
+        </AuthDescription>
+        <ul className="mb-6 grid grid-cols-2 gap-2 rounded-md border border-[var(--border-subtle)] bg-sky-mist/60 p-3.5 font-mono text-sm text-charcoal">
           {recoveryCodes.map((rc) => (
             <li key={rc}>{rc}</li>
           ))}
         </ul>
-        <button
-          type="button"
-          onClick={() => router.replace('/admin/dashboard')}
-          className="rounded-md bg-vyoma-blue px-4 py-2.5 font-sans font-semibold text-white"
-        >
-          I've saved these — Continue
-        </button>
-      </div>
+        <Button type="button" variant="solid" size="lg" className="w-full" onClick={() => router.replace('/admin/dashboard')}>
+          I&apos;ve saved these — Continue
+        </Button>
+      </AuthLayout>
     );
   }
 
   if (enrollment) {
     return (
-      <div className="mx-auto mt-24 max-w-sm px-4">
-        <h1 className="mb-1.5 font-sans text-h2 font-bold text-vyoma-blue">Set up two-factor authentication</h1>
-        <p className="mb-3 font-sans text-sm text-charcoal">
+      <AuthLayout>
+        <div className="mb-1.5 flex items-center gap-2">
+          <ShieldCheckIcon className="text-vyoma-blue" />
+          <h1 className="font-sans text-h2 font-bold text-vyoma-blue">Set up two-factor authentication</h1>
+        </div>
+        <AuthDescription>
           This account requires two-factor authentication. Add it to an authenticator app (Google Authenticator, Authy,
           1Password, etc.) using this key, then enter the 6-digit code it generates.
-        </p>
-        <p className="mb-5 break-all rounded-md border border-[var(--border-subtle)] bg-[var(--surface-subtle,#f5f5f5)] p-3 font-mono text-sm text-charcoal">
+        </AuthDescription>
+        <p className="mb-5 break-all rounded-md border border-[var(--border-subtle)] bg-sky-mist/60 p-3 font-mono text-sm text-charcoal">
           {enrollment.secret}
         </p>
         <form onSubmit={handleEnrollVerify} className="flex flex-col gap-4">
@@ -154,27 +153,26 @@ export default function AdminLoginPage() {
             placeholder="123456"
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            className={inputClass}
+            className={AUTH_INPUT_CLASS}
             required
           />
           {error && <p className="font-sans text-sm text-red-600">{error}</p>}
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded-md bg-vyoma-blue px-4 py-2.5 font-sans font-semibold text-white disabled:opacity-60"
-          >
+          <Button type="submit" variant="solid" size="lg" className="w-full" disabled={pending}>
             {pending ? 'Verifying…' : 'Enable two-factor authentication'}
-          </button>
+          </Button>
         </form>
-      </div>
+      </AuthLayout>
     );
   }
 
   if (mfaToken) {
     return (
-      <div className="mx-auto mt-24 max-w-sm px-4">
-        <h1 className="mb-1.5 font-sans text-h2 font-bold text-vyoma-blue">Two-factor verification</h1>
-        <p className="mb-5 font-sans text-sm text-charcoal">Enter the 6-digit code from your authenticator app.</p>
+      <AuthLayout>
+        <div className="mb-1.5 flex items-center gap-2">
+          <ShieldCheckIcon className="text-vyoma-blue" />
+          <h1 className="font-sans text-h2 font-bold text-vyoma-blue">Two-factor verification</h1>
+        </div>
+        <AuthDescription>Enter the 6-digit code from your authenticator app.</AuthDescription>
         <form onSubmit={handleMfa} className="flex flex-col gap-4">
           <input
             type="text"
@@ -183,33 +181,28 @@ export default function AdminLoginPage() {
             placeholder="123456"
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            className={inputClass}
+            className={AUTH_INPUT_CLASS}
             required
           />
           {error && <p className="font-sans text-sm text-red-600">{error}</p>}
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded-md bg-vyoma-blue px-4 py-2.5 font-sans font-semibold text-white disabled:opacity-60"
-          >
+          <Button type="submit" variant="solid" size="lg" className="w-full" disabled={pending}>
             {pending ? 'Verifying…' : 'Verify'}
-          </button>
+          </Button>
         </form>
-      </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="mx-auto mt-24 max-w-sm px-4">
-      <h1 className="mb-5 font-sans text-h2 font-bold text-vyoma-blue">Admin sign in</h1>
+    <AuthLayout>
+      <AuthHeading>Admin sign in</AuthHeading>
+      <AuthDescription>Sign in to manage Vyoma.org content and settings.</AuthDescription>
       <form onSubmit={handleLogin} className="flex flex-col gap-4">
-        <input
-          type="email"
+        <EmailField
           autoComplete="username"
           placeholder="Email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className={inputClass}
           required
         />
         <PasswordInput
@@ -217,21 +210,17 @@ export default function AdminLoginPage() {
           placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className={inputClass}
+          className={AUTH_INPUT_CLASS}
           required
         />
         {error && <p className="font-sans text-sm text-red-600">{error}</p>}
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md bg-vyoma-blue px-4 py-2.5 font-sans font-semibold text-white disabled:opacity-60"
-        >
+        <Button type="submit" variant="solid" size="lg" className="w-full" disabled={pending}>
           {pending ? 'Signing in…' : 'Sign in'}
-        </button>
-        <Link href="/admin/forgot-password" className="text-center font-sans text-sm font-semibold text-vyoma-blue">
+        </Button>
+        <Link href="/admin/forgot-password" className="text-center font-sans text-sm font-semibold text-vyoma-blue hover:text-vyoma-blue-deep">
           Forgot password?
         </Link>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

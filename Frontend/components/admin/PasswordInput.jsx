@@ -50,6 +50,28 @@ export function PasswordInput({ className = '', ...inputProps }) {
       >
         {visible ? <EyeOffIcon /> : <EyeIcon />}
       </button>
+      {/* FP-03 — Edge injects its OWN native reveal/clear icon inside any
+          <input type="password">, stacking a second icon on top of our
+          custom one. This is the actual, confirmed cause of the reported
+          duplicate (-ms-reveal is Edge/EdgeHTML-specific; Chrome has no
+          equivalent native reveal icon by default, so nothing is needed for
+          Chrome here). styled-jsx scopes this rule to only the <input> this
+          component itself renders (Next.js's built-in CSS-in-JS, not a new
+          dependency) -- it can never reach a password field anywhere else
+          in the app, so this is not a global "disable browser password
+          controls" change.
+          Deliberately NOT suppressing ::-webkit-credentials-auto-fill-button
+          (Chrome's saved-credential/password-manager suggestion icon): it
+          is unrelated to the Edge duplicate-icon bug this fix addresses,
+          and hiding it would take away a real password-manager control a
+          user may rely on -- exactly the kind of unrelated interference
+          this fix must not cause. */}
+      <style jsx>{`
+        input::-ms-reveal,
+        input::-ms-clear {
+          display: none;
+        }
+      `}</style>
     </div>
   );
 }

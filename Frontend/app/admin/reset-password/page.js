@@ -5,9 +5,9 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { resetPassword } from '@/lib/adminAuthApi';
 import { PasswordInput } from '@/components/admin/PasswordInput';
-
-const inputClass =
-  'w-full box-border rounded-md border border-[var(--border-subtle)] px-3.5 py-2.5 font-sans text-base text-charcoal';
+import { Button } from '@/components/common/Button';
+import { AuthLayout, AUTH_INPUT_CLASS, AuthHeading, AuthDescription } from '@/components/admin/AuthLayout';
+import { BackArrowIcon, AlertCircleIcon } from '@/components/admin/authIcons';
 
 // Mirrors the Backend's own rule exactly (auth.controller.js:
 // `newPassword.length < 10`) -- client-side validation is UX only, the
@@ -78,42 +78,53 @@ function ResetPasswordInner() {
 
   if (done) {
     return (
-      <div className="mx-auto mt-24 max-w-sm px-4 text-center">
-        <div className="mx-auto mb-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-vyoma-blue/10">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--color-vyoma-blue)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 6L9 17l-5-5" />
-          </svg>
+      <AuthLayout>
+        <div className="text-center">
+          <div className="mx-auto mb-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-vyoma-blue/10">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--color-vyoma-blue)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+          </div>
+          <AuthHeading>Password reset</AuthHeading>
+          <AuthDescription>Your password has been changed. Please log in again.</AuthDescription>
+          <Link
+            href="/admin/login"
+            className="inline-flex items-center gap-1.5 font-sans text-sm font-semibold text-vyoma-blue hover:text-vyoma-blue-deep"
+          >
+            <BackArrowIcon /> Back to login
+          </Link>
         </div>
-        <h1 className="mb-1.5 font-sans text-h2 font-bold text-vyoma-blue">Password reset</h1>
-        <p className="mb-5 font-sans text-sm text-charcoal">Your password has been changed. Please log in again.</p>
-        <Link href="/admin/login" className="font-sans text-sm font-semibold text-vyoma-blue">
-          Back to login
-        </Link>
-      </div>
+      </AuthLayout>
     );
   }
 
   if (!token || tokenRejected === 'token-invalid') {
     return (
-      <div className="mx-auto mt-24 max-w-sm px-4 text-center">
-        <h1 className="mb-1.5 font-sans text-h2 font-bold text-vyoma-blue">Reset link invalid or expired</h1>
-        <p className="mb-5 font-sans text-sm text-charcoal">
-          {token
-            ? 'This reset link is invalid, expired, or has already been used. Reset links are valid for 1 hour and can only be used once.'
-            : 'This page needs a valid reset link. Please request a new one.'}
-        </p>
-        <Link href="/admin/forgot-password" className="font-sans text-sm font-semibold text-vyoma-blue">
-          Request a new reset link
-        </Link>
-      </div>
+      <AuthLayout>
+        <div className="text-center">
+          <div className="mx-auto mb-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-red-50">
+            <AlertCircleIcon className="text-red-600" />
+          </div>
+          <AuthHeading>Reset link invalid or expired</AuthHeading>
+          <AuthDescription>
+            {token
+              ? 'This reset link is invalid, expired, or has already been used. Reset links are valid for 1 hour and can only be used once.'
+              : 'This page needs a valid reset link. Please request a new one.'}
+          </AuthDescription>
+          <Link href="/admin/forgot-password" className="font-sans text-sm font-semibold text-vyoma-blue hover:text-vyoma-blue-deep">
+            Request a new reset link
+          </Link>
+        </div>
+      </AuthLayout>
     );
   }
 
   const errorText = 'mt-1 font-sans text-[13px] text-red-600';
 
   return (
-    <div className="mx-auto mt-24 max-w-sm px-4">
-      <h1 className="mb-5 font-sans text-h2 font-bold text-vyoma-blue">Reset your password</h1>
+    <AuthLayout>
+      <AuthHeading>Reset your password</AuthHeading>
+      <AuthDescription>Choose a new password for your admin account.</AuthDescription>
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <div>
           <PasswordInput
@@ -121,7 +132,7 @@ function ResetPasswordInner() {
             placeholder="New password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            className={inputClass}
+            className={AUTH_INPUT_CLASS}
             aria-invalid={!!fieldErrors.newPassword}
             minLength={MIN_PASSWORD_LENGTH}
             required
@@ -134,7 +145,7 @@ function ResetPasswordInner() {
             placeholder="Confirm new password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className={inputClass}
+            className={AUTH_INPUT_CLASS}
             aria-invalid={!!fieldErrors.confirmPassword}
             minLength={MIN_PASSWORD_LENGTH}
             required
@@ -146,17 +157,16 @@ function ResetPasswordInner() {
             {submitError}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md bg-vyoma-blue px-4 py-2.5 font-sans font-semibold text-white disabled:opacity-60"
-        >
+        <Button type="submit" variant="solid" size="lg" className="w-full" disabled={pending}>
           {pending ? 'Resetting…' : 'Reset password'}
-        </button>
-        <Link href="/admin/login" className="text-center font-sans text-sm font-semibold text-vyoma-blue">
-          Back to login
+        </Button>
+        <Link
+          href="/admin/login"
+          className="inline-flex items-center justify-center gap-1.5 font-sans text-sm font-semibold text-vyoma-blue hover:text-vyoma-blue-deep"
+        >
+          <BackArrowIcon /> Back to login
         </Link>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

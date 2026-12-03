@@ -32,3 +32,16 @@ test('the existing login submission logic (email\/password state, handleLogin, M
   assert.match(source, /result\.mfaRequired/);
   assert.match(source, /result\.mfaEnrollmentRequired/);
 });
+
+// --- UI-01: shared auth layout/branding ---
+
+test('uses the shared AuthLayout for every rendered state (login form, MFA, enrollment, recovery codes) -- not a bespoke layout per state', () => {
+  assert.match(source, /import \{ AuthLayout,[^}]*\} from '@\/components\/admin\/AuthLayout'/);
+  const matches = source.match(/<AuthLayout>/g) || [];
+  assert.equal(matches.length, 4, 'expected exactly 4 render states (login, enrollment, mfa, recovery codes) to use AuthLayout');
+});
+
+test('uses the shared primary Button component for every submit action, not a hand-rolled <button> with duplicated styling', () => {
+  assert.match(source, /import \{ Button \} from '@\/components\/common\/Button'/);
+  assert.doesNotMatch(source, /className="rounded-md bg-vyoma-blue/, 'no page-local hand-rolled primary-button style should remain');
+});

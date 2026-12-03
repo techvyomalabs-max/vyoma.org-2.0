@@ -37,3 +37,26 @@ test('the component never logs or persists the password value anywhere', () => {
   assert.doesNotMatch(source, /console\.(log|error|warn)/);
   assert.doesNotMatch(source, /localStorage|sessionStorage/);
 });
+
+// --- FP-03: duplicate native password-reveal icon (Edge) ---
+
+test('suppresses the native Edge reveal/clear icon only (the confirmed, actual cause of the duplicate-icon bug), scoped via styled-jsx (never a global stylesheet change)', () => {
+  assert.match(source, /<style jsx>/);
+  assert.match(source, /input::-ms-reveal/);
+  assert.match(source, /input::-ms-clear/);
+});
+
+test('does NOT suppress Chrome\'s ::-webkit-credentials-auto-fill-button -- unrelated to the Edge bug, and removing a real password-manager control would be unnecessary interference', () => {
+  // Checks for the actual CSS rule form (a real selector, not prose) so
+  // this test isn't fooled by the explanatory comment above mentioning the
+  // pseudo-element by name as a reason it was deliberately left out.
+  assert.doesNotMatch(source, /::-webkit-credentials-auto-fill-button\s*\{/);
+});
+
+test('the suppression is scoped to this component only -- no global CSS file is touched for this fix', () => {
+  // A real, separate guarantee from "uses styled-jsx" above: confirms no
+  // sibling edit slipped into the shared global stylesheet for this same
+  // selector, which would defeat the whole point of scoping it here.
+  const globalsCss = fs.readFileSync(path.join(__dirname, '../../app/globals.css'), 'utf8');
+  assert.doesNotMatch(globalsCss, /-ms-reveal|-ms-clear|credentials-auto-fill-button/);
+});

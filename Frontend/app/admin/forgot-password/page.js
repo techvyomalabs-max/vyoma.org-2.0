@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { forgotPassword } from '@/lib/adminAuthApi';
-
-const inputClass =
-  'w-full box-border rounded-md border border-[var(--border-subtle)] px-3.5 py-2.5 font-sans text-base text-charcoal';
+import { Button } from '@/components/common/Button';
+import { AuthLayout, EmailField, AuthHeading, AuthDescription } from '@/components/admin/AuthLayout';
+import { BackArrowIcon } from '@/components/admin/authIcons';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -56,38 +56,41 @@ export default function ForgotPasswordPage() {
 
   if (submitted) {
     return (
-      <div className="mx-auto mt-24 max-w-sm px-4 text-center">
-        <div className="mx-auto mb-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-vyoma-blue/10">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--color-vyoma-blue)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 6L9 17l-5-5" />
-          </svg>
+      <AuthLayout>
+        <div className="text-center">
+          <div className="mx-auto mb-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-vyoma-blue/10">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--color-vyoma-blue)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+          </div>
+          <AuthHeading>Check your email</AuthHeading>
+          <AuthDescription>
+            If that email exists, a reset link has been sent. It will be valid for 1 hour.
+          </AuthDescription>
+          <Link
+            href="/admin/login"
+            className="inline-flex items-center gap-1.5 font-sans text-sm font-semibold text-vyoma-blue hover:text-vyoma-blue-deep"
+          >
+            <BackArrowIcon /> Back to login
+          </Link>
         </div>
-        <h1 className="mb-1.5 font-sans text-h2 font-bold text-vyoma-blue">Check your email</h1>
-        <p className="mb-5 font-sans text-sm text-charcoal">
-          If that email exists, a reset link has been sent. It will be valid for 1 hour.
-        </p>
-        <Link href="/admin/login" className="font-sans text-sm font-semibold text-vyoma-blue">
-          Back to login
-        </Link>
-      </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="mx-auto mt-24 max-w-sm px-4">
-      <h1 className="mb-1.5 font-sans text-h2 font-bold text-vyoma-blue">Forgot password?</h1>
-      <p className="mb-5 font-sans text-sm text-charcoal">
+    <AuthLayout>
+      <AuthHeading>Forgot password?</AuthHeading>
+      <AuthDescription>
         Enter your admin account email and we&apos;ll send you a link to reset your password.
-      </p>
+      </AuthDescription>
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <div>
-          <input
-            type="email"
+          <EmailField
             autoComplete="username"
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className={inputClass}
             aria-invalid={!!fieldError}
             required
           />
@@ -98,17 +101,16 @@ export default function ForgotPasswordPage() {
             {submitError}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md bg-vyoma-blue px-4 py-2.5 font-sans font-semibold text-white disabled:opacity-60"
-        >
+        <Button type="submit" variant="solid" size="lg" className="w-full" disabled={pending}>
           {pending ? 'Sending…' : 'Send reset link'}
-        </button>
-        <Link href="/admin/login" className="text-center font-sans text-sm font-semibold text-vyoma-blue">
-          Back to login
+        </Button>
+        <Link
+          href="/admin/login"
+          className="inline-flex items-center justify-center gap-1.5 font-sans text-sm font-semibold text-vyoma-blue hover:text-vyoma-blue-deep"
+        >
+          <BackArrowIcon /> Back to login
         </Link>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

@@ -58,3 +58,15 @@ test('on success, a confirmation is shown with a link back to login -- the passw
   assert.match(source, /href="\/admin\/login"/);
   assert.doesNotMatch(source, /console\.(log|error|warn)\([^)]*newPassword/);
 });
+
+// --- UI-03: shared auth layout/branding, consistent with login/forgot-password ---
+
+test('uses the shared AuthLayout for every rendered state (done, invalid-link, form) -- consistent with login/forgot-password', () => {
+  assert.match(source, /import \{ AuthLayout,[^}]*\} from '@\/components\/admin\/AuthLayout'/);
+  const matches = source.match(/<AuthLayout>/g) || [];
+  assert.equal(matches.length, 3, 'expected exactly 3 render states (done, invalid-link, form) to use AuthLayout');
+});
+
+test('uses the shared primary Button component, not a hand-rolled <button>', () => {
+  assert.match(source, /import \{ Button \} from '@\/components\/common\/Button'/);
+});

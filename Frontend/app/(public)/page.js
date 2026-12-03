@@ -115,7 +115,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 items-center gap-6 bg-vyoma-blue px-8 py-12 sm:grid-cols-[1fr_auto]">
+      <section className="grid grid-cols-1 items-center gap-6 bg-vyoma-blue px-8 py-9 sm:grid-cols-[1fr_auto]">
         <div>
           <Badge tone="inverse">{CSR.badge}</Badge>
           <h3 className="mt-3.5 font-sans text-[26px] font-bold text-white">{CSR.heading}</h3>

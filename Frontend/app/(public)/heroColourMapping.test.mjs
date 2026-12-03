@@ -92,7 +92,7 @@ test('/search custom hero: corrected to Sky Mist/Vyoma Blue/Charcoal', () => {
 
 test('protected sections are untouched: the homepage, Current Work, the Footer, and every "bottom CTA" (CtaStrip, the donate page\'s compliance strip) keep their existing solid Vyoma Blue + white text -- these are explicitly NOT page heroes', () => {
   const ctaStripSrc = read('components', 'sections', 'CtaStrip.jsx');
-  assert.match(ctaStripSrc, /bg-vyoma-blue px-8 py-12/);
+  assert.match(ctaStripSrc, /bg-vyoma-blue px-8 py-9/);
   assert.match(ctaStripSrc, /text-white \$\{badge/);
 
   const donateSrc = read('app', '(public)', 'donate', 'page.js');

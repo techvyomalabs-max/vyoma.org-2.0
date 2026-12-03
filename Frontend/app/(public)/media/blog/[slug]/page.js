@@ -35,9 +35,8 @@ export async function generateMetadata({ params }) {
     alternates: { canonical: post?.seo?.canonical || `/media/blog/${slug}` },
   };
   // Legacy-exact ogImage first; otherwise the post's own featured image
-  // (currently null for every migrated post — see blogPost.model.js's
-  // comment on Batch 1 deferring Media/S3 — so this fallback is a no-op
-  // today and activates automatically once that data exists). Omitted
+  // (BUG-03 audit, 2026-12: most migrated posts do have a real featured
+  // image today -- this is a live fallback, not a dormant no-op). Omitted
   // entirely, never an empty string, when neither exists.
   const ogImageUrl = post?.seo?.ogImage?.url || post?.featuredImage?.url;
   if (ogImageUrl) meta.openGraph = { images: [{ url: ogImageUrl }] };

@@ -25,6 +25,24 @@ Running it for real, for the first time, against a real staging/production
 database is itself part of go-live readiness, not something this task
 performs.
 
+### Staging exception: automatic deploys (added 2026-12-03 — team to confirm)
+
+Merges to `main` are deployed automatically to the **staging** Lightsail
+server (`.github/workflows/deploy-lightsail.yml` → `deploy/lightsail/ci-deploy.sh`),
+the same way DSG's server is deployed. Those automatic staging deploys do
+**not** take a per-deploy database backup. This exception is deliberately
+narrow:
+
+- It applies only to a server whose `backend.env` has `NODE_ENV=staging`;
+  `ci-deploy.sh` refuses to auto-deploy anywhere else.
+- Every automatic deploy is still recorded (§2) in `~/vyoma/deploys.log`
+  with its SHA, the previous SHA, and the GitHub Actions run, marked
+  `AUTO staging deploy -- no per-deploy backup`.
+- It never covers a release that includes a data migration (§6): run the
+  migration manually, with a fresh backup, per `Backend/STAGING.md`.
+- Production (vyoma.org) deploys are unchanged: manual, with a fresh
+  backup immediately beforehand, exactly as described above.
+
 ## 2. Release / version identification
 
 Before deploying, record:

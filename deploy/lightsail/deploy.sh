@@ -40,6 +40,27 @@ die() { printf '\n\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 
 [[ -n "$REF" ]] || die "Usage: bash deploy.sh <git-ref>   (e.g. origin/main)"
 [[ -d "$REPO/.git" ]] || die "$REPO not found -- run setup-server.sh first."
+
+# Never two deploys at once (manual + automatic, or two merges in a row).
+# Taken before the script refresh below and kept across its re-exec (the
+# open descriptor 9 and the marker variable are both inherited).
+if [[ -z "${VYOMA_DEPLOY_LOCKED:-}" ]]; then
+  exec 9>"$VYOMA_HOME/.deploy.lock"
+  flock -n 9 || die "Another deploy is already running on this server -- try again when it finishes."
+  export VYOMA_DEPLOY_LOCKED=1
+fi
+
+# --- 0. Use the latest deploy scripts ----------------------------------------
+# ~/vyoma/repo is only ever fetched, so its files would otherwise stay at the
+# version cloned on setup day. Move it to origin/main (it holds no local work)
+# and re-run this script from there, once. The commit being DEPLOYED is still
+# exactly <git-ref>; only the tooling comes from main.
+if [[ -z "${VYOMA_DEPLOY_SCRIPTS_UPDATED:-}" ]]; then
+  git -C "$REPO" fetch -q --prune --tags origin
+  git -C "$REPO" checkout -q -f --detach origin/main
+  VYOMA_DEPLOY_SCRIPTS_UPDATED=1 exec bash "$REPO/deploy/lightsail/deploy.sh" "$@"
+fi
+
 for f in backend.env frontend.env; do
   [[ -s "$SHARED/$f" ]] || die "$SHARED/$f is missing or empty -- fill it in first (README step 6)."
 done
@@ -106,9 +127,11 @@ trap - ERR
 start_apps() {
   # delete + start (not reload) so PM2 re-reads ecosystem.config.cjs and picks
   # up the new release's real paths. A few seconds of downtime per deploy.
-  pm2 delete vyoma-backend vyoma-frontend >/dev/null 2>&1 || true
-  VYOMA_HOME="$VYOMA_HOME" pm2 start "$CURRENT/$ECOSYSTEM_REL" >/dev/null
-  pm2 save >/dev/null
+  # 9>&- : the PM2 daemon may be spawned here and lives on; it must not
+  # inherit the deploy lock's file descriptor, or the lock would never free.
+  pm2 delete vyoma-backend vyoma-frontend >/dev/null 2>&1 9>&- || true
+  VYOMA_HOME="$VYOMA_HOME" pm2 start "$CURRENT/$ECOSYSTEM_REL" >/dev/null 9>&-
+  pm2 save >/dev/null 9>&-
 }
 
 wait_for() { # url, label
@@ -136,7 +159,7 @@ if health_ok; then
   RESULT=success
 else
   RESULT=failed
-  pm2 logs --nostream --lines 40 vyoma-backend vyoma-frontend || true
+  pm2 logs --nostream --lines 40 vyoma-backend vyoma-frontend 9>&- || true
   if [[ -n "$PREV_RELEASE" && -d "$PREV_RELEASE" ]]; then
     warn "New release is unhealthy -- switching back to $(basename "$PREV_RELEASE")"
     ln -sfn "$PREV_RELEASE" "$CURRENT.tmp" && mv -Tf "$CURRENT.tmp" "$CURRENT"

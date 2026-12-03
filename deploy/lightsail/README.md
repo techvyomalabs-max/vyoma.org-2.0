@@ -23,6 +23,9 @@ Files in this folder:
 | `setup-server.sh` | One-time server setup: Node 22, PM2, nginx, certbot, swap, folders, nginx site |
 | `deploy.sh` | Deploy a commit: backup gate → build in a new folder → switch → health checks → auto-rollback |
 | `rollback.sh` | Instant switch back to an earlier, already-built release |
+| `setup-deploy-key.sh` | Creates the GitHub Actions deploy key, locked to `ci-deploy.sh` |
+| `ci-deploy.sh` | The only command that key may run: deploy one commit, staging only |
+| `../../.github/workflows/deploy-lightsail.yml` | Auto-deploy after CI passes on `main` (same flow as DSG) |
 | `ecosystem.config.cjs` | PM2 definitions for both apps |
 | `nginx/vyoma.conf.template` | nginx site (two server blocks) |
 | `frontend.env.example` | Frontend env template |
@@ -50,7 +53,7 @@ Instance → Networking → IPv4 (and IPv6) firewall — keep only:
 
 | Application | Port | Note |
 |---|---|---|
-| SSH | 22 | Better: restrict to your office/home IP |
+| SSH | 22 | Leave open to all if you use automatic deploys (step 11); otherwise restrict to your office IP |
 | HTTP | 80 | Needed for certbot and the redirect to HTTPS |
 | HTTPS | 443 | |
 
@@ -169,18 +172,69 @@ When this host replaces Render for real, update the Razorpay webhook URL to
 
 ---
 
+## 11. Automatic deploys on merge to main (GitHub Actions)
+
+Same flow as DSG: merge to `main` → GitHub runs **CI** (backend tests,
+frontend tests, production build) → only if CI passes, the
+**Deploy to Lightsail (staging)** workflow connects over SSH and runs
+`deploy.sh` for that exact commit. The same health checks and automatic
+rollback apply. Do this after step 10 works by hand.
+
+**a. Create the deploy key on the server**
+
+```bash
+bash ~/vyoma/repo/deploy/lightsail/setup-deploy-key.sh
+```
+
+It prints the private key once and then deletes it from the server. In
+`~/.ssh/authorized_keys` the key is bound to `ci-deploy.sh`, so it can only
+deploy a commit — no shell. Use a separate key from DSG's.
+
+**b. Add the GitHub secrets**
+
+Repo → **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Secret | Value |
+|---|---|
+| `LIGHTSAIL_IP` | the static IP |
+| `LIGHTSAIL_USER` | `ubuntu` |
+| `LIGHTSAIL_SSH_KEY` | the private key printed in (a), including the `BEGIN`/`END` lines |
+| `LIGHTSAIL_HOST_FINGERPRINT` | optional: the `SHA256:…` line printed in (a) |
+
+**c. Check it**
+
+Merge anything to `main` (or re-run the latest CI run on `main`). In
+**Actions** you'll see *CI* finish, then *Deploy to Lightsail (staging)* start.
+Its log shows the full `deploy.sh` output. On the server,
+`tail -1 ~/vyoma/deploys.log` shows the run, marked
+`AUTO staging deploy`.
+
+Notes:
+
+- Automatic deploys skip the per-deploy backup under the **staging
+  exception** in `ROLLBACK.md` §1. `ci-deploy.sh` refuses to auto-deploy to a
+  server whose `backend.env` isn't `NODE_ENV=staging`.
+- A merge that includes a **data migration** still needs the manual
+  procedure (fresh backup, run the migration per `Backend/STAGING.md`).
+- SSH can't be limited to your office IP while auto-deploy is on (GitHub's
+  runners have no fixed IP); the locked-down key is what protects the server.
+- To pause auto-deploys: Actions → *Deploy to Lightsail (staging)* →
+  **⋯ → Disable workflow**.
+
+---
+
 ## Day-to-day
 
 | Task | Command |
 |---|---|
-| Deploy latest `main` | `bash ~/vyoma/repo/deploy/lightsail/deploy.sh origin/main` |
+| Deploy latest `main` | automatic after each merge (step 11), or by hand: `bash ~/vyoma/repo/deploy/lightsail/deploy.sh origin/main` |
 | Deploy a specific commit/tag | `bash ~/vyoma/repo/deploy/lightsail/deploy.sh <sha-or-tag>` |
 | Roll back to the previous release | `bash ~/vyoma/repo/deploy/lightsail/rollback.sh` |
 | See releases on disk | `bash ~/vyoma/repo/deploy/lightsail/rollback.sh --list` |
 | Status / logs | `pm2 status` · `pm2 logs vyoma-backend` · `pm2 logs vyoma-frontend` |
 | Changed `backend.env` | `pm2 restart vyoma-backend` |
 | Changed `frontend.env` | run `deploy.sh` again — `NEXT_PUBLIC_*` values are baked in at build time |
-| Deploy history | `cat ~/vyoma/deploys.log` |
+| Deploy history | `cat ~/vyoma/deploys.log` (automatic runs also in GitHub → Actions) |
 
 The newest 3 releases are kept, so a rollback is instant (no rebuild).
 Rollback restores **code only** — after a release that ran a data migration,
@@ -201,6 +255,10 @@ backups.
 | Site shows "This page couldn't load" | `NEXT_PUBLIC_API_BASE_URL` missing `/api/v1`, or CORS_ORIGIN doesn't match the frontend URL — fix and redeploy |
 | 502 Bad Gateway | An app is down: `pm2 status`, `pm2 logs` |
 | 413 on image upload | Upload over 16 MB (`client_max_body_size` in the nginx site) |
+| Deploy workflow: "Deploy skipped" notice | `LIGHTSAIL_IP` / `LIGHTSAIL_SSH_KEY` secrets not added yet |
+| Deploy workflow: `ssh: handshake failed` / `unable to authenticate` | Wrong `LIGHTSAIL_SSH_KEY` (must include BEGIN/END lines) or `LIGHTSAIL_USER`; or remove `LIGHTSAIL_HOST_FINGERPRINT` if it doesn't match |
+| Deploy workflow: `ci-deploy: refused ...` | The server isn't `NODE_ENV=staging`, or the request wasn't a plain deploy |
+| "Another deploy is already running" | A deploy is in progress (lock in `~/vyoma/.deploy.lock`); wait for it |
 
 ---
 

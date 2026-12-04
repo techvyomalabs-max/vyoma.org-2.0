@@ -202,7 +202,7 @@ Repo → **Settings → Secrets and variables → Actions → New repository sec
 | `LIGHTSAIL_IP` | the static IP |
 | `LIGHTSAIL_USER` | `ubuntu` |
 | `LIGHTSAIL_SSH_KEY` | the private key printed in (a), including the `BEGIN`/`END` lines |
-| `LIGHTSAIL_HOST_FINGERPRINT` | optional: the `SHA256:…` line printed in (a) |
+| `LIGHTSAIL_HOST_FINGERPRINT` | optional: the `SHA256:…` line printed in (a) — the server's **ECDSA** host key, which is the one GitHub's SSH client checks |
 
 **c. Check it**
 
@@ -260,7 +260,7 @@ backups.
 | 502 Bad Gateway | An app is down: `pm2 status`, `pm2 logs` |
 | 413 on image upload | Upload over 16 MB (`client_max_body_size` in the nginx site) |
 | Deploy workflow: "Deploy skipped" notice | `LIGHTSAIL_IP` / `LIGHTSAIL_SSH_KEY` secrets not added yet |
-| Deploy workflow: `ssh: handshake failed` / `unable to authenticate` | Wrong `LIGHTSAIL_SSH_KEY` (must include BEGIN/END lines) or `LIGHTSAIL_USER`; or remove `LIGHTSAIL_HOST_FINGERPRINT` if it doesn't match |
+| Deploy workflow: `ssh: handshake failed` / `unable to authenticate` | Wrong `LIGHTSAIL_SSH_KEY` (must include BEGIN/END lines) or `LIGHTSAIL_USER`; or `host key fingerprint mismatch`: set `LIGHTSAIL_HOST_FINGERPRINT` to the ECDSA one (`ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub -E sha256`) |
 | Deploy workflow: `ci-deploy: refused ...` | `backend.env` doesn't set `NODE_ENV=staging` or `production`, or the request wasn't a plain deploy |
 | "Database backup FAILED -- deployment stopped" | Live site unchanged. Check `MONGODB_URI` in `backend.env`, Atlas Network Access, and disk space (`df -h`); `mongodump --version` must work |
 | "mongodump is not installed" | Re-run `setup-server.sh`, or install the `mongodb-database-tools` package manually |

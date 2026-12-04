@@ -41,7 +41,14 @@ cat "$KEY"
 echo "-----------------------------------------------------------------------------------"
 echo
 echo "Optional, recommended -- LIGHTSAIL_HOST_FINGERPRINT (lets GitHub verify it is really this server):"
-ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256 | awk '{print "  " $2}'
+# appleboy/ssh-action is written in Go, whose SSH client prefers the server's
+# ECDSA host key over ED25519 -- so the fingerprint GitHub checks is the ECDSA
+# one (an ED25519 fingerprint here fails with "host key fingerprint mismatch").
+if [[ -f /etc/ssh/ssh_host_ecdsa_key.pub ]]; then
+  ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub -E sha256 | awk '{print "  " $2}'
+else
+  ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256 | awk '{print "  " $2}'
+fi
 echo
 
 shred -u "$KEY" 2>/dev/null || rm -f "$KEY"

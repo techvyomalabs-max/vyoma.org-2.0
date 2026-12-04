@@ -9,8 +9,10 @@
 # Anything else is refused. A leaked deploy key can therefore only deploy a
 # commit that exists in the repository -- never open a shell.
 #
-# Automatic deploys are allowed only to the STAGING server (backend.env
-# NODE_ENV=staging), under the staging exception in ROLLBACK.md §1.
+# Every automatic deploy takes a fresh database backup on the server first
+# (deploy.sh BACKUP_REF=auto) and refuses to switch if that backup fails --
+# ROLLBACK.md §1, "Automatic deploys". Allowed on a staging or production
+# server (backend.env NODE_ENV=staging|production).
 set -euo pipefail
 
 VYOMA_HOME="${VYOMA_HOME:-$HOME/vyoma}"
@@ -24,10 +26,11 @@ read -r action sha run_url extra <<<"${SSH_ORIGINAL_COMMAND:-}" || true
 [[ "${run_url:-}" =~ $REPO_RUN_URL_RE ]] || die "refused: expected this repository's GitHub Actions run URL."
 [[ -z "${extra:-}" ]] || die "refused: unexpected extra arguments."
 
-grep -Eq '^NODE_ENV=staging$' "$VYOMA_HOME/shared/backend.env" 2>/dev/null || \
-  die "refused: automatic deploys are only allowed to the staging server (NODE_ENV=staging). Production deploys are manual, with a fresh backup (ROLLBACK.md §1)."
+grep -Eq '^NODE_ENV=(staging|production)$' "$VYOMA_HOME/shared/backend.env" 2>/dev/null || \
+  die "refused: backend.env must set NODE_ENV=staging or NODE_ENV=production."
 
 echo "ci-deploy: deploying $sha (requested by $run_url)"
-BACKUP_REF="AUTO staging deploy -- no per-deploy backup (ROLLBACK.md §1 staging exception); run $run_url" \
+echo "ci-deploy: GitHub run $run_url"
+BACKUP_REF=auto \
 MIGRATION=no \
   exec bash "$VYOMA_HOME/repo/deploy/lightsail/deploy.sh" "$sha"

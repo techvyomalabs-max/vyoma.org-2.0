@@ -12,8 +12,9 @@ Visitor ──HTTPS──> nginx (80/443)
                                                  └─> S3 (media), Gmail/SMTP, Razorpay, WhatsApp
 ```
 
-This sets up a **staging** host on subdomains first. Moving `vyoma.org`
-itself is a separate, approved step — see [Going live on vyoma.org](#going-live-on-vyomaorg-later).
+This is the **production** server. It is first verified on test subdomains
+(`new.vyoma.org` / `api.new.vyoma.org`); pointing `vyoma.org` itself at it is
+a separate, approved step — see [Going live on vyoma.org](#going-live-on-vyomaorg-later).
 The live WordPress site is never touched by anything here (repo `CLAUDE.md`).
 
 Files in this folder:
@@ -24,7 +25,7 @@ Files in this folder:
 | `deploy.sh` | Deploy a commit: backup gate → build in a new folder → switch → health checks → auto-rollback |
 | `rollback.sh` | Instant switch back to an earlier, already-built release |
 | `setup-deploy-key.sh` | Creates the GitHub Actions deploy key, locked to `ci-deploy.sh` |
-| `ci-deploy.sh` | The only command that key may run: deploy one commit, staging only |
+| `ci-deploy.sh` | The only command that key may run: deploy one commit, with an automatic backup first |
 | `../../.github/workflows/deploy-lightsail.yml` | Auto-deploy after CI passes on `main` (same flow as DSG) |
 | `ecosystem.config.cjs` | PM2 definitions for both apps |
 | `nginx/vyoma.conf.template` | nginx site (two server blocks) |
@@ -40,11 +41,11 @@ Lightsail console → **Create instance**
 - **Platform / blueprint:** Linux/Unix → **OS Only → Ubuntu 24.04 LTS**.
 - **Plan:** at least **2 GB RAM / 2 vCPU** (dual-stack). Choose **4 GB** if admins
   use photo background removal often — it is the most memory-hungry feature.
-- **Name:** `vyoma-org-staging`. Keep it separate from the DSG instance.
+- **Name:** `vyoma-org-production`. Keep it separate from any other instance in the account.
 
 ## 2. Static IP
 
-Networking → **Create static IP** → attach it to `vyoma-org-staging`.
+Networking → **Create static IP** → attach it to `vyoma-org-production`.
 Note the IP — DNS and MongoDB Atlas both need it.
 
 ## 3. Firewall
@@ -92,7 +93,7 @@ these host-specific ones:
 
 | Variable | Value |
 |---|---|
-| `NODE_ENV` | `staging` (deploy.sh refuses anything else except `production`) |
+| `NODE_ENV` | `production` (`staging` only for a separate test server; deploy.sh refuses anything else) |
 | `ALLOW_LOCAL_DEV_DEFAULTS` | *(empty)* |
 | `PORT` | `4000` |
 | `TRUST_PROXY` | `1` (one nginx hop — rate limits and audit logs need the real visitor IP) |
@@ -176,9 +177,11 @@ When this host replaces Render for real, update the Razorpay webhook URL to
 
 Same flow as DSG: merge to `main` → GitHub runs **CI** (backend tests,
 frontend tests, production build) → only if CI passes, the
-**Deploy to Lightsail (staging)** workflow connects over SSH and runs
-`deploy.sh` for that exact commit. The same health checks and automatic
-rollback apply. Do this after step 10 works by hand.
+**Deploy to Lightsail** workflow connects over SSH and runs `deploy.sh` for
+that exact commit. On the server, `deploy.sh` builds the release, then
+**backs up the database** (`backupDatabase.mjs`, into `~/vyoma/backups/`),
+and only if that backup succeeds switches the live site — with the same health
+checks and automatic rollback. Do this after step 10 works by hand.
 
 **a. Create the deploy key on the server**
 
@@ -204,21 +207,22 @@ Repo → **Settings → Secrets and variables → Actions → New repository sec
 **c. Check it**
 
 Merge anything to `main` (or re-run the latest CI run on `main`). In
-**Actions** you'll see *CI* finish, then *Deploy to Lightsail (staging)* start.
-Its log shows the full `deploy.sh` output. On the server,
-`tail -1 ~/vyoma/deploys.log` shows the run, marked
-`AUTO staging deploy`.
+**Actions** you'll see *CI* finish, then *Deploy to Lightsail* start. Its log
+shows the full `deploy.sh` output, including the backup. On the server,
+`tail -1 ~/vyoma/deploys.log` shows the run with `backup=auto:/home/ubuntu/vyoma/backups/...`.
 
 Notes:
 
-- Automatic deploys skip the per-deploy backup under the **staging
-  exception** in `ROLLBACK.md` §1. `ci-deploy.sh` refuses to auto-deploy to a
-  server whose `backend.env` isn't `NODE_ENV=staging`.
-- A merge that includes a **data migration** still needs the manual
-  procedure (fresh backup, run the migration per `Backend/STAGING.md`).
+- Every automatic deploy takes a fresh database backup first (`ROLLBACK.md` §1,
+  "Automatic deploys"). Those backups stay on the server (newest 10 kept):
+  copy one off the server regularly, and keep Lightsail snapshots on.
+- Deploys never run **data migrations**: run them manually per
+  `Backend/STAGING.md`, and consider pausing the workflow until then.
+- Manual deploys can use the same automatic backup: answer `auto` at the
+  backup prompt (or `BACKUP_REF=auto bash deploy.sh origin/main`).
 - SSH can't be limited to your office IP while auto-deploy is on (GitHub's
   runners have no fixed IP); the locked-down key is what protects the server.
-- To pause auto-deploys: Actions → *Deploy to Lightsail (staging)* →
+- To pause auto-deploys: Actions → *Deploy to Lightsail* →
   **⋯ → Disable workflow**.
 
 ---
@@ -257,7 +261,10 @@ backups.
 | 413 on image upload | Upload over 16 MB (`client_max_body_size` in the nginx site) |
 | Deploy workflow: "Deploy skipped" notice | `LIGHTSAIL_IP` / `LIGHTSAIL_SSH_KEY` secrets not added yet |
 | Deploy workflow: `ssh: handshake failed` / `unable to authenticate` | Wrong `LIGHTSAIL_SSH_KEY` (must include BEGIN/END lines) or `LIGHTSAIL_USER`; or remove `LIGHTSAIL_HOST_FINGERPRINT` if it doesn't match |
-| Deploy workflow: `ci-deploy: refused ...` | The server isn't `NODE_ENV=staging`, or the request wasn't a plain deploy |
+| Deploy workflow: `ci-deploy: refused ...` | `backend.env` doesn't set `NODE_ENV=staging` or `production`, or the request wasn't a plain deploy |
+| "Database backup FAILED -- deployment stopped" | Live site unchanged. Check `MONGODB_URI` in `backend.env`, Atlas Network Access, and disk space (`df -h`); `mongodump --version` must work |
+| "mongodump is not installed" | Re-run `setup-server.sh`, or install the `mongodb-database-tools` package manually |
+| Backup refused: database not allow-listed | `backupDatabase.mjs` only backs up the database named in `protectedDbGuard.mjs` (`vyoma_2_0_test`); update that file in a reviewed PR if production moves to another database name |
 | "Another deploy is already running" | A deploy is in progress (lock in `~/vyoma/.deploy.lock`); wait for it |
 
 ---

@@ -20,6 +20,10 @@
 #   8. Appends a line to ~/vyoma/deploys.log and keeps the newest 3 releases.
 #
 # Non-interactive use: BACKUP_REF="..." MIGRATION=no bash deploy.sh <ref>
+# BACKUP_REF=auto: this script takes the database backup itself, with
+# Backend/scripts/backup/backupDatabase.mjs, right before switching the live
+# release -- and refuses to switch if that backup fails. GitHub auto-deploys
+# (ci-deploy.sh) always use this mode. Answering "auto" at the prompt works too.
 set -euo pipefail
 
 REF="${1:-}"
@@ -29,6 +33,8 @@ RELEASES="$VYOMA_HOME/releases"
 SHARED="$VYOMA_HOME/shared"
 CURRENT="$VYOMA_HOME/current"
 LOG_FILE="$VYOMA_HOME/deploys.log"
+BACKUPS="$VYOMA_HOME/backups"
+KEEP_BACKUPS="${KEEP_BACKUPS:-10}"
 KEEP_RELEASES="${KEEP_RELEASES:-3}"
 ECOSYSTEM_REL="deploy/lightsail/ecosystem.config.cjs"
 BACKEND_URL="${BACKEND_URL:-http://127.0.0.1:4000}"
@@ -75,7 +81,8 @@ log "Pre-deployment backup check (ROLLBACK.md §1)"
 if [[ -z "${BACKUP_REF:-}" ]]; then
   echo "A fresh database backup must be taken immediately before deploying"
   echo "(Backend/scripts/backup/backupDatabase.mjs, per Backend/STAGING.md)."
-  read -r -p "Backup path / timestamp for this release: " BACKUP_REF
+  echo "Type its path/timestamp, or 'auto' to have this script take it on the server just before switching."
+  read -r -p "Backup path / timestamp, or auto: " BACKUP_REF
 fi
 [[ -n "${BACKUP_REF// }" ]] || die "No backup reference given -- deployment refused (ROLLBACK.md §1)."
 if [[ -z "${MIGRATION:-}" ]]; then
@@ -109,7 +116,7 @@ ln -sfn "$SHARED/backend.env" "$NEW_RELEASE/Backend/.env"
 ln -sfn "$SHARED/frontend.env" "$NEW_RELEASE/Frontend/.env.production"
 
 cleanup_failed_build() {
-  warn "Build failed -- the live site was NOT changed. Removing $NEW_RELEASE"
+  warn "Deploy stopped before switching (build or backup failed) -- the live site was NOT changed. Removing $NEW_RELEASE"
   rm -rf "$NEW_RELEASE"
 }
 trap cleanup_failed_build ERR
@@ -121,6 +128,32 @@ log "Frontend: npm ci"
 (cd "$NEW_RELEASE/Frontend" && npm ci --no-audit --no-fund)
 log "Frontend: next build"
 (cd "$NEW_RELEASE/Frontend" && NODE_OPTIONS="--max-old-space-size=1536" npm run build)
+
+# --- 5b. Automatic pre-switch database backup (BACKUP_REF=auto) --------------
+# Taken as late as possible -- after the build, immediately before the live
+# release changes -- with the repo's own backupDatabase.mjs (refuses the
+# protected DB, only backs up the allow-listed database, verifies the dump,
+# never prints the connection string). MONGODB_URI is read from backend.env
+# into this one child process's environment only: never on a command line,
+# never echoed. If the backup fails, the deploy stops and the live site is
+# untouched (the ERR trap removes the half-built release).
+if [[ "${BACKUP_REF,,}" == "auto" ]]; then
+  log "Database backup before switching (ROLLBACK.md §1)"
+  command -v mongodump >/dev/null || { echo "mongodump is not installed -- re-run setup-server.sh"; false; }
+  mongo_uri="$(grep -m1 '^MONGODB_URI=' "$SHARED/backend.env" | cut -d= -f2- | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//')"
+  [[ -n "$mongo_uri" ]] || { echo "MONGODB_URI is not set in backend.env"; false; }
+  mkdir -p "$BACKUPS"
+  backup_out="$(cd "$NEW_RELEASE/Backend" && MONGODB_URI="$mongo_uri" node scripts/backup/backupDatabase.mjs --out-dir "$BACKUPS" --commit 2>&1)" || {
+    printf '%s\n' "$backup_out" | tail -20
+    echo "Database backup FAILED -- deployment stopped before switching; the live site is unchanged."
+    false
+  }
+  unset mongo_uri
+  printf '%s\n' "$backup_out" | grep -E '^\[done\]' || true
+  BACKUP_REF="$(printf '%s\n' "$backup_out" | sed -n 's/^\[done\] Backup written to: //p' | tail -1)"
+  [[ -n "$BACKUP_REF" ]] || { echo "Backup reported success but no backup path was found in its output."; false; }
+  BACKUP_REF="auto:$BACKUP_REF"
+fi
 trap - ERR
 
 # --- 6. Switch -------------------------------------------------------------
@@ -179,6 +212,12 @@ for dir in "${OLD[@]}"; do
   [[ "$dir" == "$LIVE" || "$dir" == "$PREV_RELEASE" ]] && continue
   rm -rf "$dir"
 done
+# Automatic backups: keep the newest $KEEP_BACKUPS (names start with the
+# database name and an ISO timestamp, so name order = age order).
+if [[ -d "$BACKUPS" ]]; then
+  mapfile -t OLD_BACKUPS < <(find "$BACKUPS" -mindepth 1 -maxdepth 1 -type d | sort -r | tail -n +"$((KEEP_BACKUPS + 1))")
+  for dir in "${OLD_BACKUPS[@]}"; do rm -rf "$dir"; done
+fi
 
 case "$RESULT" in
   success)

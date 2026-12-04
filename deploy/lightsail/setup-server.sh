@@ -7,7 +7,8 @@
 #   e.g. bash setup-server.sh new.vyoma.org api.new.vyoma.org
 #
 # Safe to re-run: every step checks whether it is already done.
-# Installs: Node.js 22 (same major as CI), PM2, nginx, certbot, git.
+# Installs: Node.js 22 (same major as CI), PM2, nginx, certbot, git,
+#           MongoDB Database Tools (mongodump, for pre-deploy backups).
 # Creates:  ~/vyoma/{repo,releases,shared} and the nginx site.
 # Does NOT: request HTTPS certificates (needs DNS first -- see README),
 #           write any secret, or deploy the app (deploy.sh does that).
@@ -42,6 +43,18 @@ if ! command -v node >/dev/null || [[ "$(node -p 'process.versions.node.split(".
   sudo apt-get install -y nodejs
 fi
 node -v
+
+log "MongoDB Database Tools (mongodump -- used by deploy.sh's automatic pre-deploy backup)"
+if ! command -v mongodump >/dev/null; then
+  if curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | sudo gpg --dearmor --yes -o /usr/share/keyrings/mongodb-server-8.0.gpg &&
+     echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list >/dev/null &&
+     sudo apt-get update -y && sudo apt-get install -y mongodb-database-tools; then
+    :
+  else
+    printf '\033[1;33m%s\033[0m\n' "Could not install mongodb-database-tools automatically. Automatic deploys (which back up the database first) will refuse to run until 'mongodump' is installed -- see README, Troubleshooting."
+  fi
+fi
+command -v mongodump >/dev/null && mongodump --version | head -1
 
 log "PM2 (process manager, restarts the apps on crash and on reboot)"
 command -v pm2 >/dev/null || sudo npm install -g pm2@latest

@@ -1,4 +1,4 @@
-name: Deploy to Lightsail (staging)
+name: Deploy to Lightsail
 
 # Same flow as DSG's deploy.yml: every merge to main is deployed to the
 # Lightsail server over SSH -- but only after this repo's own CI workflow
@@ -7,8 +7,9 @@ name: Deploy to Lightsail (staging)
 # checks, automatic rollback) rather than an in-place rebuild.
 #
 # Server side: the SSH key is bound to deploy/lightsail/ci-deploy.sh, which
-# accepts only "deploy <sha> <this run's URL>" and only on a NODE_ENV=staging
-# server (ROLLBACK.md §1 staging exception). See deploy/lightsail/README.md.
+# accepts only "deploy <sha> <this run's URL>". Every automatic deploy first
+# takes a fresh database backup on the server and refuses to switch if it
+# fails (ROLLBACK.md §1, "Automatic deploys"). See deploy/lightsail/README.md.
 #
 # Until the LIGHTSAIL_* secrets are added, the job is skipped with a notice,
 # so merging this before the server exists never fails CI.
@@ -24,7 +25,7 @@ permissions:
 
 # One deploy at a time; a newer merge waits for the running deploy to finish.
 concurrency:
-  group: lightsail-staging-deploy
+  group: lightsail-deploy
   cancel-in-progress: false
 
 jobs:

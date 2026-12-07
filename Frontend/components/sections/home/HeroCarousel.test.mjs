@@ -27,7 +27,19 @@ test('"Explore our work" (the slide CTA) is styled as a Vyoma Blue primary (soli
   const supportVyomaIndex = source.indexOf('Support Vyoma');
   assert.ok(ctaIndex !== -1 && ctaVariantIndex !== -1 && supportVyomaIndex !== -1);
   assert.ok(ctaIndex < ctaVariantIndex && ctaVariantIndex < supportVyomaIndex, 'the solid variant must belong to the CTA button, before the separate Support Vyoma button');
-  assert.match(source, /variant="outline" size="lg" className="whitespace-nowrap px-3.5" onClick=\{openDonate\}/);
+  assert.match(source, /variant="outline"\s+size="lg"\s+className="max-w-full whitespace-normal px-3\.5 sm:whitespace-nowrap"\s+onClick=\{openDonate\}/);
+});
+
+test('RESP-02: both columns drop their min-width floor below the sm breakpoint (a real mobile-first layout fix, not an overflow:hidden mask) and restore the exact original min-w-[280px] side-by-side behavior unchanged from sm and up', () => {
+  assert.match(source, /className="flex h-\[480px\] w-full min-w-0 flex-1 basis-\[320px\] flex-col sm:min-w-\[280px\]"/);
+  assert.match(source, /className="w-full min-w-0 flex-\[2_1_480px\] sm:min-w-\[280px\]"/);
+  assert.doesNotMatch(source, /min-w-\[280px\] flex-1/);
+  assert.doesNotMatch(source, /"min-w-\[280px\] flex-\[2_1_480px\]"/);
+});
+
+test('RESP-02: a long CTA label can wrap on mobile instead of forcing its button wider than the viewport -- whitespace-nowrap only applies from sm and up, matching the original desktop appearance exactly', () => {
+  const ctaButtonClasses = source.match(/className="max-w-full whitespace-normal px-3\.5 sm:whitespace-nowrap"/g) || [];
+  assert.equal(ctaButtonClasses.length, 2, 'both the slide CTA and Support Vyoma buttons must use the same responsive whitespace handling');
 });
 
 test('carousel indicators (play/pause + dots) use Vyoma Blue for contrast against the light background', () => {

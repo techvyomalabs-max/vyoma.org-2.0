@@ -46,21 +46,30 @@ export async function middleware(request) {
       { NODE_ENV: process.env.NODE_ENV, NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL },
       'http://localhost:4000/api/v1'
     );
-    // Review follow-up: this lookup runs on every non-excluded request,
-    // including every real, already-working page -- not only ones that
-    // would otherwise 404. A 2s timeout meant a slow/cold Backend (Render
-    // free-tier cold starts are real and can run several seconds) could
-    // add that same multi-second delay to every ordinary page load. 300ms
-    // is enough for a warm same-region round-trip, and the existing
-    // fail-open catch below means a miss here costs at most 300ms, never
-    // blocks the page, and never risks a false negative turning into a
-    // broken redirect -- it only ever falls through to normal routing.
-    // This TEST-topology stopgap is explicitly temporary (see the header
-    // comment); the planned CloudFront Function replaces it in production
-    // with an edge-local check that has no origin round-trip at all on a
-    // cache hit.
+    // Root-cause correction: an earlier review round cut this to 300ms to
+    // protect ordinary page loads from a slow lookup, but that is too tight
+    // to survive a real network round trip -- manual retesting confirmed a
+    // correctly-saved, enabled redirect rule returned a 404 instead of
+    // redirecting, with the Backend endpoint itself verified working
+    // end-to-end (direct HTTP test against an isolated DB: both 301 and 302
+    // rules resolved correctly). 300ms left no margin at all once real
+    // latency (not just a same-machine loopback) was involved, so the fetch
+    // aborted before a response ever arrived and silently fell open to a
+    // normal 404 every time. 3000ms is a deliberate middle ground: generous
+    // enough for a real same-region round trip plus ordinary Backend
+    // processing jitter, while still bounded so a genuinely unreachable
+    // Backend cannot hang a page indefinitely. A full Render free-tier cold
+    // start (which can run tens of seconds) is a separate, infra-level
+    // concern no per-request timeout here can respond to without harming
+    // every ordinary page load during that same window -- see this cycle's
+    // report for that as a flagged external dependency (keeping the TEST
+    // Backend warm, or an always-on tier, is an operator/hosting decision,
+    // not a code fix). This TEST-topology stopgap is explicitly temporary
+    // (see the header comment); the planned CloudFront Function replaces it
+    // in production with an edge-local check that has no origin round trip
+    // at all on a cache hit.
     const lookupUrl = `${apiBase}/public/redirects/resolve?path=${encodeURIComponent(pathname)}`;
-    const res = await fetch(lookupUrl, { signal: AbortSignal.timeout(300) });
+    const res = await fetch(lookupUrl, { signal: AbortSignal.timeout(3000) });
     if (!res.ok) return NextResponse.next();
 
     const body = await res.json();

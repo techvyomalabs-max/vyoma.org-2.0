@@ -14,9 +14,9 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'middleware.js'), 'utf8');
 
-test('the lookup has a short (300ms, not the original 2000ms), bounded timeout -- a slow/cold Backend adds at most 300ms to an ordinary page load, never several seconds', () => {
-  assert.match(source, /AbortSignal\.timeout\(300\)/);
-  assert.doesNotMatch(source, /AbortSignal\.timeout\(2000\)/);
+test('the lookup has a bounded timeout generous enough to survive a real network round trip (3000ms, not the too-tight 300ms a prior review round regressed to, which manual retesting proved insufficient and caused every real redirect to 404)', () => {
+  assert.match(source, /AbortSignal\.timeout\(3000\)/);
+  assert.doesNotMatch(source, /AbortSignal\.timeout\(300\)\)/);
 });
 
 test('any lookup failure (timeout, non-2xx, network error, malformed JSON) fails open -- normal routing always proceeds, a real page is never blocked by this check', () => {

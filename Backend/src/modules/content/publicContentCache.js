@@ -111,6 +111,15 @@ export function clearPublicContentCacheForTests() {
   store.clear();
 }
 
+// Test-only: forces an already-cached entry into an expired state, so real
+// TTL-expiry behavior (a miss, eviction from the store) can be proven
+// deterministically through the real getCachedPublicContent() path, instead
+// of either faking size accounting or a test that sleeps out the real 60s.
+export function forceExpireForTests(key) {
+  const entry = store.get(key);
+  if (entry) entry.expiresAt = now() - 1;
+}
+
 export function publicContentCacheSizeForTests() {
   return store.size;
 }

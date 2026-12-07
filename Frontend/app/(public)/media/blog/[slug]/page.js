@@ -80,14 +80,21 @@ export default async function BlogPostPage({ params }) {
               <ImagePlaceholder shape="rect" caption="Photo" />
             )}
           </div>
-          <p className="mt-5 font-sans text-[13px] text-charcoal/70">
-            By {post.author}
-            {post.publishedAt && ` · ${new Date(post.publishedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`}
-          </p>
-          {/* post.body is sanitized server-side (Backend sanitizeBody.js) before
-              it is ever stored — this is trusted, already-cleaned HTML, the same
-              trust boundary every other admin-authored rich text field in this
-              app relies on once it has passed that one sanitization point. */}
+          {/* BLOG-08: the public "By {author} · {date}" line below the
+              featured image is removed -- post.author/post.publishedAt
+              themselves are untouched in the database and still fully
+              editable in the admin article editor; this only removes their
+              public-page display, matching the same metadata-removal
+              decision BLOG-04 already made for the blog listing card. Any
+              real author name/designation that's part of an article's own
+              written content (e.g. a migrated author-bio table) lives
+              inside post.body below and is unaffected -- BLOG-05's
+              .prose-blog styling still applies to it unchanged.
+              post.body is sanitized server-side (Backend sanitizeBody.js)
+              before it is ever stored — this is trusted, already-cleaned
+              HTML, the same trust boundary every other admin-authored rich
+              text field in this app relies on once it has passed that one
+              sanitization point. */}
           <div
             className="prose-blog mt-6 font-sans text-[17px] leading-normal text-charcoal"
             dangerouslySetInnerHTML={{ __html: post.body }}

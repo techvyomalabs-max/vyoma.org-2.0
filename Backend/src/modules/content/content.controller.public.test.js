@@ -188,6 +188,28 @@ test('PERF-01: a second request for the same published type is served from cache
   assert.equal(second.body.data.heading, 'Original', 'expected the cached value, not a fresh DB read, on the second request');
 });
 
+test('PERF-01 verification evidence: a cache HIT skips the database query entirely -- not just a faster/consistent response, a measured, verifiably absent second ContentModel.findOne() call', async (t) => {
+  const { clearPublicContentCacheForTests } = await import('./publicContentCache.js');
+  clearPublicContentCacheForTests();
+  const type = 'pages/public-test-cache-skips-db-read';
+  await ContentModel.create({ type, data: { heading: 'Cached heading' }, status: 'published' });
+
+  const originalFindOne = ContentModel.findOne.bind(ContentModel);
+  let findOneCalls = 0;
+  t.mock.method(ContentModel, 'findOne', (...args) => {
+    findOneCalls += 1;
+    return originalFindOne(...args);
+  });
+
+  const first = await getPublicContent(type);
+  assert.equal(first.body.data.heading, 'Cached heading');
+  assert.equal(findOneCalls, 1, 'the first request (a cache MISS) must read the database exactly once');
+
+  const second = await getPublicContent(type);
+  assert.equal(second.body.data.heading, 'Cached heading');
+  assert.equal(findOneCalls, 1, 'the second request (a cache HIT) must not issue a second database query -- still 1, not 2');
+});
+
 test('PERF-01: a preview request is never cached and never populates the public (non-preview) cache entry', async () => {
   const { clearPublicContentCacheForTests } = await import('./publicContentCache.js');
   clearPublicContentCacheForTests();

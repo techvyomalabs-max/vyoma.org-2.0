@@ -5,7 +5,6 @@ import { DonateCta, ContactCta } from '@/components/sections/CtaButtons';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
 import { pageMetadata } from '@/lib/seo';
 import { toActiveContentArray } from '@/lib/contentArrays';
-import { isProcessedPhoto } from '@/lib/processedPhoto';
 
 export const metadata = pageMetadata({
   path: '/about/core-team',
@@ -69,19 +68,39 @@ export default async function CoreTeamPage() {
                       sky-mist, matching the same gi%2 alternation the
                       section itself already uses) instead of the previous
                       fit="auto" fallback's blurred/darkened copy of the
-                      photo -- the actual source of the reported unwanted
-                      grey/blurred side fill. isProcessedPhoto() still
-                      matters for an already-background-removed transparent
-                      PNG, whose own real backdrop is the pipeline's own
-                      compositing colour (SmartImage's existing default)
-                      rather than this section's background. */}
+                      photo.
+                      Manual-retest follow-up: an already-background-removed
+                      photo was previously left at backdropColor=undefined
+                      to fall through to SmartImage's own #F1F5F9 default,
+                      reasoned (at the time) to match "the pipeline's own
+                      compositing colour". That default doesn't actually
+                      match this page's own sky-mist token (compare
+                      globals.css's --color-sky-mist, #E6EEF5, against the
+                      pipeline's BG_COLOR, #F1F5F9) -- and on an
+                      even-indexed (white) group it was a stark, unrelated
+                      grey square with no connection at all to this
+                      section's own white background, which is the actual
+                      defect a prior review round's "zero CSS mismatch"
+                      conclusion missed (that analysis never traced the
+                      pipeline's own flatten-to-opaque-canvas step -- see
+                      Backend/src/modules/photoProcessing/
+                      backgroundRemoval.service.js's BG_COLOR). Always
+                      matching THIS group's real section colour removes
+                      that avoidable mismatch; it cannot repaint the grey
+                      baked directly into a processed photo's own pixels
+                      around the subject -- that requires either
+                      re-processing with true alpha transparency preserved
+                      (background removal stays disabled -- see env.js's
+                      BACKGROUND_REMOVAL_ENABLED) or a manual edit of that
+                      specific photo -- see this cycle's report for which
+                      images that affects. */}
                   <ImagePlaceholder
                     src={p.image?.url}
                     alt={p.image?.alt || p.name}
                     shape="rounded"
                     caption="Photo"
                     fit="flat"
-                    backdropColor={isProcessedPhoto(p.image?.url) ? undefined : gi % 2 === 0 ? '#ffffff' : 'var(--color-sky-mist)'}
+                    backdropColor={gi % 2 === 0 ? '#ffffff' : 'var(--color-sky-mist)'}
                   />
                 </div>
                 <div className="font-sans text-base font-bold text-vyoma-blue">{p.name}</div>

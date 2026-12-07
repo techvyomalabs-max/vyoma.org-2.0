@@ -27,8 +27,22 @@ export function HeroCarousel({ slides }) {
 
   return (
     <section className="bg-sky-mist px-8 py-12">
-      <div className="mx-auto flex max-w-[1100px] flex-wrap items-center gap-12">
-        <div className="flex h-[480px] min-w-[280px] flex-1 basis-[320px] flex-col">
+      <div className="mx-auto flex max-w-[1100px] flex-wrap items-center gap-8 sm:gap-12">
+        {/* RESP-02 — root cause: both columns below carried a flat
+            min-w-[280px] (and the CTA buttons whitespace-nowrap) with no
+            mobile-specific relief, so on a narrow phone (360-440px wide,
+            minus this section's own px-8 gutters) the two columns' combined
+            minimum content width, and a long CTA label's unbroken single
+            line, could each exceed the viewport and push the page into
+            horizontal scroll -- which is what read as "clipped" headings
+            and descriptions (part of them sat past the right edge of the
+            screen). w-full + min-w-0 at the base size removes that floor
+            entirely below the sm breakpoint (640px), letting each column
+            take exactly the viewport's own available width and wrap
+            naturally; sm:min-w-[280px] restores the exact original
+            side-by-side behavior unchanged from sm and up (tablet/desktop
+            untouched). */}
+        <div className="flex h-[480px] w-full min-w-0 flex-1 basis-[320px] flex-col sm:min-w-[280px]">
           <div className="flex flex-1 flex-col justify-center">
             <h1 key={idx} className="mb-2.5 break-words font-sans text-h1 font-semibold leading-tight text-vyoma-blue">
               {slide.heading}
@@ -45,17 +59,22 @@ export function HeroCarousel({ slides }) {
                 rel={slide.cta.external ? 'noopener noreferrer' : undefined}
                 variant="solid"
                 size="lg"
-                className="whitespace-nowrap px-3.5"
+                className="max-w-full whitespace-normal px-3.5 sm:whitespace-nowrap"
               >
                 {slide.cta.label}
               </Button>
             )}
-            <Button variant="outline" size="lg" className="whitespace-nowrap px-3.5" onClick={openDonate}>
+            <Button
+              variant="outline"
+              size="lg"
+              className="max-w-full whitespace-normal px-3.5 sm:whitespace-nowrap"
+              onClick={openDonate}
+            >
               Support Vyoma
             </Button>
           </div>
         </div>
-        <div className="min-w-[280px] flex-[2_1_480px]">
+        <div className="w-full min-w-0 flex-[2_1_480px] sm:min-w-[280px]">
           <div onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
             <div className="relative aspect-[2/1] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
               {slides.map((s, i) => (

@@ -32,6 +32,10 @@ test('the existing outside-click/Escape close handling, hover-to-open, and z-30 
   assert.match(source, /onMouseEnter=\{\(\) => setOpenItem\(item\.label\)\}/);
 });
 
+test('manual-retest follow-up (Gallery page): `nav` itself establishes its own stacking context (explicit z-40), so the whole header -- including every dropdown, not just Media\'s -- is guaranteed to paint above ordinary page content regardless of that page\'s own z-index usage, instead of relying on the dropdown\'s z-30 bubbling up into whatever stacking context happens to contain it', () => {
+  assert.match(source, /<nav className="relative z-40 flex items-center/);
+});
+
 test('the Media nav item still has all 9 of its children configured -- nothing was removed to work around the overflow instead of fixing it', () => {
   const navConfigSource = fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'navConfig.js'), 'utf8');
   const mediaBlock = navConfigSource.slice(navConfigSource.indexOf("label: 'Media'"), navConfigSource.indexOf("label: 'Join Us'"));

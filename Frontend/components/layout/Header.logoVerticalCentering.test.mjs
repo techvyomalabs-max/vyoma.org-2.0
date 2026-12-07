@@ -17,12 +17,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'Header.jsx'), 'utf8');
 
 test('nav is now a flex ROW (items-center), not flex-col -- the actual root cause of the bug (centering two stacked rows as a block, leaving the logo -- present only in row one -- above true center)', () => {
-  assert.match(source, /<nav className="relative flex items-center gap-3 bg-vyoma-blue px-8 py-3 border-b border-white\/25">/);
+  assert.match(source, /<nav className="relative z-40 flex items-center gap-3 bg-vyoma-blue px-8 py-3 border-b border-white\/25">/);
   assert.doesNotMatch(source, /flex-col justify-center gap-2\.5 bg-vyoma-blue/);
 });
 
 test('the logo is a direct flex child of nav (a sibling of the two-row column), not nested inside the first row -- this is what lets it span and center across the COMPLETE navbar height, including the second nav-links row', () => {
-  const navOpenIndex = source.indexOf('<nav className="relative flex items-center gap-3');
+  const navOpenIndex = source.indexOf('<nav className="relative z-40 flex items-center gap-3');
   const logoLinkIndex = source.indexOf('<Link href="/" className="relative z-10 shrink-0">', navOpenIndex);
   const columnDivIndex = source.indexOf("flex min-w-0 flex-1 flex-col justify-center gap-2.5", navOpenIndex);
   assert.ok(navOpenIndex !== -1 && logoLinkIndex !== -1 && columnDivIndex !== -1);
@@ -34,7 +34,7 @@ test('the two existing rows (desktop cluster/mobile toggle, and the desktop nav-
 });
 
 test('centering uses only plain flexbox alignment -- no arbitrary margins, no absolute/fixed positioning, and no CSS transforms were introduced on the logo or its new wrapper', () => {
-  const navOpenIndex = source.indexOf('<nav className="relative flex items-center gap-3');
+  const navOpenIndex = source.indexOf('<nav className="relative z-40 flex items-center gap-3');
   const mobilePanelIndex = source.indexOf('function MobileNavPanel');
   const headerSection = source.slice(navOpenIndex, mobilePanelIndex);
   assert.doesNotMatch(headerSection, /\bmt-\[| \bmb-\[|\btranslate-y|\btransform\b/);

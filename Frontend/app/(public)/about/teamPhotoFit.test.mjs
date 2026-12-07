@@ -20,7 +20,7 @@ const coreTeamSource = fs.readFileSync(path.join(__dirname, 'core-team', 'page.j
 
 test('Leadership/Advisory Board/Committee (the shared PeopleGroup) uses fit="flat" with a white backdrop matching each person\'s own white card -- never fit="auto" (the blur fallback)', () => {
   assert.match(leadershipSource, /fit="flat"/);
-  assert.match(leadershipSource, /backdropColor=\{isProcessedPhoto\(p\.image\?\.url\) \? undefined : '#ffffff'\}/);
+  assert.match(leadershipSource, /backdropColor="#ffffff"/);
   assert.doesNotMatch(leadershipSource, /fit=\{isProcessedPhoto/);
 });
 
@@ -31,13 +31,13 @@ test('the former Sudhir Patavardhan/Dr. Balaji Srinivasan crop workaround (objec
 
 test('Core Team uses fit="flat" with a backdrop matching each group\'s own alternating white/sky-mist section background -- never fit="auto"', () => {
   assert.match(coreTeamSource, /fit="flat"/);
-  assert.match(coreTeamSource, /backdropColor=\{isProcessedPhoto\(p\.image\?\.url\) \? undefined : gi % 2 === 0 \? '#ffffff' : 'var\(--color-sky-mist\)'\}/);
+  assert.match(coreTeamSource, /backdropColor=\{gi % 2 === 0 \? '#ffffff' : 'var\(--color-sky-mist\)'\}/);
   assert.doesNotMatch(coreTeamSource, /fit=\{isProcessedPhoto/);
 });
 
-test('an already-background-removed (processed/transparent) photo still gets SmartImage\'s own real compositing backdrop colour, never a hardcoded white/sky-mist override', () => {
+test('manual-retest follow-up: a background-removed (processed) photo now ALWAYS gets its real card/section colour too, never SmartImage\'s own #F1F5F9 pipeline-compositing default -- that default does not reliably match this page\'s white cards or its sky-mist token (#E6EEF5 here vs. the pipeline\'s #F1F5F9), and was the actual remaining source of a grey box with no relation to its surroundings', () => {
   for (const source of [leadershipSource, coreTeamSource]) {
-    assert.match(source, /isProcessedPhoto\(p\.image\?\.url\) \? undefined/);
+    assert.doesNotMatch(source, /isProcessedPhoto/);
   }
 });
 

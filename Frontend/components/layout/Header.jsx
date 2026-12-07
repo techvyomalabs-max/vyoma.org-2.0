@@ -96,7 +96,30 @@ export function Header() {
   }, [openItem]);
 
   return (
-    <nav className="relative flex items-center gap-3 bg-vyoma-blue px-8 py-3 border-b border-white/25">
+    <nav className="relative z-40 flex items-center gap-3 bg-vyoma-blue px-8 py-3 border-b border-white/25">
+      {/* Manual-retest root cause (Gallery page): `nav` was only
+          `position: relative` with no z-index of its own, so it never
+          established a stacking context -- every one of its descendants'
+          z-index values (the dropdown's z-30 included) bubbled up and were
+          compared directly against whatever the rest of that specific
+          page's content happened to use, with no guarantee nav would always
+          win. That is inherently page-by-page fragile: it depends on no
+          page content ever using an equal-or-higher z-index, which this
+          investigation could not rule out for every current and future
+          page. An explicit z-40 here makes `nav` itself establish its own
+          stacking context, so the ENTIRE header -- logo, links, and every
+          dropdown it renders (all of which share this one NavItem
+          component, not just Media's) -- is now guaranteed, structurally,
+          to paint as one layer above all normal page content, regardless of
+          what z-index (if any) a given page's own content uses. z-40 is
+          chosen deliberately: it sits above the dropdown's own z-30 and
+          nav's z-10 logo/links layer (so nothing inside nav changes
+          relative to each other), equal to the existing full-screen mobile
+          nav panel below (correct -- that panel is meant to cover the rest
+          of nav's own content, same as before), and below the one
+          deliberately higher z-50 full-screen overlay in the app (the
+          Gallery lightbox modal and the focus-only skip-link), so an actual
+          modal still correctly covers the header when open. */}
       {/* Decorative cloud watermark — three layered puffs, matching the exact
           position/size/opacity of the approved design reference (see
           vyoma-org-design-system Vercel preview). The clipping wrapper is

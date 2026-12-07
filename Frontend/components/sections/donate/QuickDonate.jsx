@@ -1,13 +1,96 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/common/Button';
 import { createDonationOrder, verifyDonation } from '@/services/donationService';
 import { loadRazorpayScript } from '@/lib/loadRazorpayScript';
+import { DEFAULT_PAYMENT_PAGE_URLS, resolveDonateMode, resolvePaymentPageUrl } from './donationPaymentPages.mjs';
 
 const PRESETS = [1000, 2500, 5000, 10000];
 const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || null;
+
+// See donationPaymentPages.mjs. Default: hosted Razorpay Payment Pages, the
+// same flow as the original vyoma.org.
+const DONATE_MODE = resolveDonateMode(process.env.NEXT_PUBLIC_DONATE_MODE);
+const PAYMENT_PAGE_URLS = {
+  india: resolvePaymentPageUrl(process.env.NEXT_PUBLIC_RAZORPAY_PAGE_URL_INDIA, DEFAULT_PAYMENT_PAGE_URLS.india),
+  foreign: resolvePaymentPageUrl(process.env.NEXT_PUBLIC_RAZORPAY_PAGE_URL_FOREIGN, DEFAULT_PAYMENT_PAGE_URLS.foreign),
+};
+
+const PATHS = [
+  ['india', 'Indian citizen (80G)'],
+  ['foreign', 'Foreign / NRI (FCRA)'],
+];
+
+export function QuickDonate(props) {
+  return DONATE_MODE === 'checkout' ? <QuickDonateCheckout {...props} /> : <QuickDonatePaymentPages />;
+}
+
+// Same as the original vyoma.org: the donor pays on Razorpay's hosted page
+// and enters their details there. The receipt is sent by the backend when
+// Razorpay's webhook reports the payment (Backend paymentPage.js).
+function QuickDonatePaymentPages() {
+  const [path, setPath] = useState('india');
+  const isIndia = path === 'india';
+
+  return (
+    <section className="bg-white px-8 py-12">
+      <div className="mx-auto max-w-[1000px]">
+        <h2 className="mb-2 text-center font-sans text-h2 font-bold text-vyoma-blue">Quick & Easy Donate</h2>
+        <p className="mx-auto mb-7 max-w-[560px] text-center font-sans text-[15px] text-charcoal/75">
+          Two paths — the FCRA account for foreign gifts is kept separate from our Indian 80G account.
+        </p>
+        <div className="mx-auto mb-6 flex max-w-[460px] justify-center gap-1 rounded-pill bg-sky-mist p-1">
+          {PATHS.map(([key, l]) => (
+            <button
+              key={key}
+              onClick={() => setPath(key)}
+              aria-pressed={path === key}
+              className={`flex-1 rounded-pill px-3.5 py-2.5 font-sans text-sm font-bold ${
+                path === key ? 'bg-vyoma-blue text-white' : 'bg-transparent text-vyoma-blue'
+              }`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        <div className="mx-auto max-w-[460px] rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-6 py-[26px] text-center">
+          <p className="mb-5 font-sans text-[15px] leading-normal text-charcoal">
+            {isIndia
+              ? 'You will complete your donation on our secure Razorpay page. Your 80G donation receipt is sent to you after the payment.'
+              : 'For donors outside India and NRIs. You will complete your donation on our secure Razorpay page for our FCRA-registered account. Your receipt is sent to you after the payment.'}
+          </p>
+
+          <a
+            href={PAYMENT_PAGE_URLS[path]}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-vyoma-blue bg-vyoma-blue px-[22px] py-[11px] font-sans text-base font-semibold text-white transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-vyoma-blue-deep"
+          >
+            Donate Now
+          </a>
+
+          <div className="mt-3 font-sans text-[13px] text-charcoal">
+            {isIndia ? (
+              <>
+                <strong>80G tax benefit</strong> on eligible donations
+              </>
+            ) : (
+              <>
+                Processed via our <strong>FCRA-registered</strong> account
+              </>
+            )}
+          </div>
+          <Link href="/donate#bank-transfer" className="mt-2 inline-block font-sans text-[13px] text-vyoma-blue underline">
+            Prefer a bank transfer? View bank details
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 // QA Bug 1 fix: mirrors ContactForm.jsx/ContactPageForm.jsx's own NAME_RE/
 // EMAIL_RE exactly. Previously this form only checked `!name.trim()` /
@@ -47,7 +130,7 @@ function validateContact({ phone, pan }) {
 // /donate/[schemeSlug], which always has one — see that page). Rendered on
 // the generic /donate page with no scheme context, "Donate Now" links to the
 // real scheme picker below (#schemes) instead of guessing a default.
-export function QuickDonate({ schemeSlug = null }) {
+function QuickDonateCheckout({ schemeSlug = null }) {
   const router = useRouter();
   const [path, setPath] = useState('india');
   const [amount, setAmount] = useState(2500);

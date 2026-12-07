@@ -36,15 +36,53 @@ export async function matchDonationPage(event) {
   const fromPayload = findConfiguredIdIn(event?.payload);
   if (fromPayload) return fromPayload;
 
-  const orderId = event?.payload?.payment?.entity?.order_id;
+  const payment = event?.payload?.payment?.entity;
+  const orderId = payment?.order_id;
   if (!orderId) return null;
-  try {
-    const order = await fetchOrder(orderId);
-    return findConfiguredIdIn(order);
-  } catch (err) {
-    console.error(`[donations] could not fetch order ${orderId} to match a Payment Page: ${err.message}`);
+
+  // order.paid carries the order itself, so there is nothing more to fetch --
+  // and no Razorpay API call (subject to the account's API IP whitelist) is
+  // needed. Prefer subscribing the webhook to order.paid for that reason.
+  const orderInPayload = event?.payload?.order?.entity;
+  if (orderInPayload) {
+    logUnmatched(event.event, payment, orderInPayload);
     return null;
   }
+
+  try {
+    const order = await fetchOrder(orderId);
+    const fromOrder = findConfiguredIdIn(order);
+    if (!fromOrder) logUnmatched(event?.event, payment, order);
+    return fromOrder;
+  } catch (err) {
+    console.error(`[donations] could not fetch order ${orderId} to match a Payment Page: ${razorpayErrorText(err)}`);
+    return null;
+  }
+}
+
+// The Razorpay SDK rejects with { statusCode, error: { code, description } },
+// not an Error, so err.message is usually undefined.
+export function razorpayErrorText(err) {
+  if (!err) return 'unknown error';
+  const parts = [];
+  if (err.statusCode) parts.push(`HTTP ${err.statusCode}`);
+  if (err.error?.code) parts.push(err.error.code);
+  if (err.error?.description) parts.push(err.error.description);
+  if (!parts.length && err.message) parts.push(err.message);
+  return parts.join(' ') || 'unknown error';
+}
+
+// Field names only (never values), so this never logs a donor's details.
+// Shows where a Payment Page reference could be read from when a payment
+// does not match RAZORPAY_DONATION_PAGE_IDS -- including other products
+// sold on the same Razorpay account, which is expected and harmless.
+function logUnmatched(eventName, payment, order) {
+  const keys = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o).sort().join(',') : '-');
+  console.info(
+    `[donations] ${eventName || 'event'} ${payment?.id || '-'} matched no configured Payment Page ` +
+      `(payment fields: ${keys(payment)}; payment notes: ${keys(payment?.notes)}; ` +
+      `order fields: ${keys(order)}; order notes: ${keys(order?.notes)})`
+  );
 }
 
 // Payment Page field labels are free text set in the Razorpay dashboard, so

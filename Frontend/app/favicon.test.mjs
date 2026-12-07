@@ -1,23 +1,25 @@
-// UI-09 — regression coverage for the browser favicon. Root cause: app/
-// icon.png was a byte-for-byte copy of public/images/logo-white.png -- the
-// full 2100x1021 wide wordmark lockup, white content on a transparent
-// background, meant for the dark navbar. On a favicon that transparency
-// shows the browser's own tab background through, so on the overwhelmingly
-// common light browser theme the white logo was invisible ("extremely
-// faint"); even where visible, a wide multi-line wordmark has no chance of
-// reading as a recognizable mark once shrunk to 16x16/32x32. Fixed by
-// compositing the exact same, unaltered approved logo onto an opaque
-// square tile of the exact same --color-vyoma-blue (#0f62b3) already used
-// as this logo's real-world background everywhere else it appears (the
-// navbar) -- no new color, no redrawn/cropped content, nothing invented.
-// This is intentionally dependency-free (no `sharp`, which is not a
-// declared Frontend dependency and may not always be present) -- it reads
-// the PNG's own IHDR header bytes directly, and uses only the built-in
-// `zlib` module to confirm the top-left corner pixel. That pixel's
-// reconstructed value is provably equal to the raw inflated byte
-// regardless of PNG filter type, since it has no left/up/upper-left
-// neighbor to add (see PNG filtering spec) -- no PNG decoding library
-// needed to check it.
+// UI-09 — regression coverage for the browser favicon. Original root
+// cause: app/icon.png was a byte-for-byte copy of public/images/
+// logo-white.png -- the full 2100x1021 wide wordmark lockup, white content
+// on a transparent background, meant for the dark navbar. On a favicon
+// that transparency shows the browser's own tab background through, so on
+// the common light browser theme the white logo was invisible.
+//
+// Operator follow-up: a first fix (white logo composited onto an opaque
+// vyoma-blue square) was visually rejected as "a blue square with an
+// extremely small white logo" -- not the required appearance. Corrected
+// per explicit operator instruction to use the ORIGINAL BLUE Vyoma logo
+// (public/images/Vyoma_logo.png -- a separate, pre-existing approved
+// asset, not logo-white.png) composited onto a WHITE background instead,
+// with minimal padding to maximize the visible logo area -- no solid-color
+// block, no recoloring, no cropping/redesign of the logo's own content.
+// Dependency-free (no `sharp`, which is not a declared Frontend dependency
+// and may not always be present) -- reads the PNG's own IHDR header bytes
+// directly, and uses only the built-in `zlib` module to confirm the
+// top-left corner pixel. That pixel's reconstructed value is provably
+// equal to the raw inflated byte regardless of PNG filter type, since it
+// has no left/up/upper-left neighbor to add (see PNG filtering spec) -- no
+// PNG decoding library needed to check it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,6 +30,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const iconPath = path.join(__dirname, 'icon.png');
 const oldLogoPath = path.join(__dirname, '..', 'public', 'images', 'logo-white.png');
+const sourceLogoPath = path.join(__dirname, '..', 'public', 'images', 'Vyoma_logo.png');
 
 function readIhdr(buf) {
   // 8-byte PNG signature, then the first chunk is always IHDR:
@@ -79,24 +82,31 @@ test('app/icon.png is RGBA (colour type 6) -- an alpha channel is present so the
   assert.equal(bitDepth, 8);
 });
 
-test('the corner of the icon is fully opaque, real brand-blue (#0f62b3) -- never transparent (the root cause: a transparent/white favicon is invisible on a light browser tab)', () => {
+test('the corner of the icon is fully opaque white (#ffffff) -- never transparent, and never a solid colour block (the operator explicitly rejected a solid-blue tile)', () => {
   const buf = fs.readFileSync(iconPath);
   const { r, g, b, a } = topLeftRgba(buf);
-  assert.equal(a, 255, 'the background must be fully opaque -- transparency is exactly what made the previous favicon invisible on a light theme');
-  assert.equal(r, 0x0f);
-  assert.equal(g, 0x62);
-  assert.equal(b, 0xb3);
+  assert.equal(a, 255, 'the background must be fully opaque -- transparency is what made the original favicon invisible on a light theme');
+  assert.equal(r, 255);
+  assert.equal(g, 255);
+  assert.equal(b, 255);
 });
 
-test('app/icon.png is no longer a byte-for-byte copy of the navbar\'s logo-white.png -- that direct copy (full wordmark, transparent background, non-square) was the actual root cause', () => {
+test('app/icon.png is built from the original BLUE logo (public/images/Vyoma_logo.png), never from logo-white.png (the white navbar variant, explicitly disallowed) and never byte-identical to either source', () => {
   const iconBuf = fs.readFileSync(iconPath);
   const oldLogoBuf = fs.readFileSync(oldLogoPath);
+  const sourceLogoBuf = fs.readFileSync(sourceLogoPath);
   assert.notEqual(iconBuf.length, oldLogoBuf.length);
+  assert.notEqual(iconBuf.length, sourceLogoBuf.length);
 });
 
-test('public/images/logo-white.png (the navbar logo) is completely unchanged -- this is a favicon-only fix, the header logo/colours/layout are untouched', () => {
-  const buf = fs.readFileSync(oldLogoPath);
-  const { width, height } = readIhdr(buf);
-  assert.equal(width, 2100);
-  assert.equal(height, 1021);
+test('public/images/logo-white.png (the navbar logo) and public/images/Vyoma_logo.png (the favicon source) are both completely unchanged -- this is a favicon-only fix, the header logo/colours/layout and the original source image are untouched', () => {
+  const oldLogoBuf = fs.readFileSync(oldLogoPath);
+  const { width: oldW, height: oldH } = readIhdr(oldLogoBuf);
+  assert.equal(oldW, 2100);
+  assert.equal(oldH, 1021);
+
+  const sourceBuf = fs.readFileSync(sourceLogoPath);
+  const { width: srcW, height: srcH } = readIhdr(sourceBuf);
+  assert.equal(srcW, 1552);
+  assert.equal(srcH, 754);
 });

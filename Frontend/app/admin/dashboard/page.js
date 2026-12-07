@@ -6,7 +6,7 @@ import { RequireAdminAuth } from '@/components/admin/RequireAdminAuth';
 
 function MetricTile({ label, value, loading }) {
   return (
-    <div className="rounded-md border border-[var(--border-subtle)] p-4">
+    <div className="rounded-md border border-[var(--border-subtle)] bg-white p-4 shadow-card">
       {/* Task 7D.12: text-charcoal/60 measured 3.95:1 against this card's
           white background (axe-core, WCAG AA requires 4.5:1) -- /70 clears
           it. Discovered incidentally while re-verifying admin-login's own
@@ -61,7 +61,14 @@ function DashboardContent() {
   }, [isSuperAdmin, apiFetch, apiFetchWithMeta]);
 
   return (
-    <div className="mx-auto mt-10 max-w-3xl px-4 pb-16">
+    // ADM-01: the dashboard was plain white-on-white (the cards below had
+    // no background of their own, so they were visually indistinguishable
+    // from the page behind them). min-h-full + bg-sky-mist gives the whole
+    // scrollable dashboard area the same tinted backdrop the public site
+    // already uses behind its own white cards; only this one page is
+    // touched, and only existing, already-approved tokens are used.
+    <div className="min-h-full bg-sky-mist">
+    <div className="mx-auto max-w-3xl px-4 pt-10 pb-16">
       <h1 className="mb-1 font-sans text-h2 font-bold text-vyoma-blue">Admin dashboard</h1>
       <p className="mb-6 font-sans text-sm text-charcoal/70">
         Signed in as <strong>{user?.name}</strong> ({user?.email}) · Role: {user?.roleKey}
@@ -75,7 +82,7 @@ function DashboardContent() {
       </div>
 
       {isSuperAdmin && (
-        <div className="mt-6 rounded-md border border-[var(--border-subtle)] p-4">
+        <div className="mt-6 rounded-md border border-[var(--border-subtle)] bg-white p-4 shadow-card">
           <h2 className="mb-3 font-sans text-sm font-bold text-charcoal">Recent audit activity</h2>
           {!recentAudit && <p className="font-sans text-sm text-charcoal/60">Loading…</p>}
           {recentAudit && !recentAudit.length && <p className="font-sans text-sm text-charcoal/60">No activity yet.</p>}
@@ -90,6 +97,7 @@ function DashboardContent() {
           </ul>
         </div>
       )}
+    </div>
     </div>
   );
 }

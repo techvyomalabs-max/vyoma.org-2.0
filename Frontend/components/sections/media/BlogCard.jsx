@@ -2,20 +2,13 @@ import Link from 'next/link';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
 import { SmartImage } from '@/components/common/SmartImage';
 
-function formatDate(value) {
-  if (!value) return '';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
-// A rough, standard 200-words-per-minute estimate — there is no authored
-// "read time" field any more now that body is real, editable content
-// (Phase E) rather than static mock copy.
-function readTime(html) {
-  const words = (html || '').replace(/<[^>]*>/g, ' ').trim().split(/\s+/).filter(Boolean).length;
-  return `${Math.max(1, Math.ceil(words / 200))} min read`;
-}
-
+// BLOG-04: author/date/read-time were removed from the public listing
+// card display only -- formatDate()/readTime() and the author field
+// itself are untouched in the data layer (post.author/post.publishedAt
+// still exist and are still used by the individual article detail page
+// and by admin blog metadata management; nothing here deletes or
+// changes stored metadata).
+//
 // BUG-03A: several migrated posts have no featuredImage but do have real
 // inline article photos in their (already sanitized) body -- confirmed
 // against the still-live original WordPress post for one of these exact
@@ -83,9 +76,6 @@ export function BlogCard({ post, large = false }) {
           <Link href={`/media/blog/${post.slug}`}>{post.title}</Link>
         </h3>
         <p className="mt-2 font-sans text-[15px] text-charcoal">{post.excerpt}</p>
-        <p className="mt-3 font-sans text-[13px] text-charcoal/70">
-          By {post.author} · {formatDate(post.publishedAt)} · {readTime(post.body)}
-        </p>
         <Link href={`/media/blog/${post.slug}`} className="mt-3 inline-block font-sans text-[15px] font-bold text-vyoma-blue">
           Read more →
         </Link>

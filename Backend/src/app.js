@@ -16,6 +16,7 @@ import {
   razorpayWebhookRouter,
 } from './modules/donations/donations.routes.js';
 import { settingsPublicRouter } from './modules/settings/settings.routes.js';
+import { redirectsPublicRouter } from './modules/redirects/redirects.routes.js';
 import { blogPublicRouter } from './modules/blog/blog.routes.js';
 import { documentsPublicRouter } from './modules/documents/documents.routes.js';
 import { processedImagesPublicRouter } from './modules/photoProcessing/processedImage.routes.js';
@@ -179,6 +180,7 @@ export function createApp() {
   // before the generic /public/* content wildcard.
   app.use('/api/v1/public', donationSchemesPublicRouter);
   app.use('/api/v1/public', settingsPublicRouter);
+  app.use('/api/v1/public', redirectsPublicRouter);
   app.use('/api/v1/public', blogPublicRouter);
   app.use('/api/v1/public', documentsPublicRouter);
   app.use('/api/v1/public', processedImagesPublicRouter);

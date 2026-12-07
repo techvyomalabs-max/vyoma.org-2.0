@@ -22,7 +22,20 @@ export function updateItemAt(items, index, next) {
 // JSON.parse(JSON.stringify(...)) for the clone, same as the original inline
 // code, so the new item never shares nested object/array references with
 // whatever it was cloned from.
-export function addItem(items, { newItemTemplate, cloneLastItem = true } = {}) {
+//
+// CMS-01: cloneLastItem now defaults to false (a blank newItemTemplate),
+// not true (clone the last item). The clone-by-default behavior silently
+// duplicated the previous item's own content -- e.g. "+ Add" on an FAQ
+// group copied the last question/answer verbatim, and "+ Add" on a
+// Gallery album copied the last image's own URL/caption/alt, both
+// confusingly indistinguishable from a no-op. Every call site that ever
+// explicitly set this option set it to `false`; none ever asked for
+// `true` -- confirming blank-by-default is what every section actually
+// wants. The clone capability itself is preserved (unused today, but
+// still available via an explicit cloneLastItem={true}) for a future
+// section where cloning a similar previous item as a starting point is
+// genuinely useful.
+export function addItem(items, { newItemTemplate, cloneLastItem = false } = {}) {
   const template =
     items.length && cloneLastItem ? JSON.parse(JSON.stringify(items[items.length - 1])) : JSON.parse(JSON.stringify(newItemTemplate));
   return [...items, template];

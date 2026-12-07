@@ -54,8 +54,18 @@ export async function generateMetadata({ params }) {
   }
 }
 
-export default async function DonationSchemePage({ params }) {
+// DON-06: same parse/trust rule as app/(public)/donate/page.js's own
+// parseAmountParam -- a display/prefill hint only, never trusted as the
+// actual charge amount (order creation re-validates server-side).
+function parseAmountParam(raw) {
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
+}
+
+export default async function DonationSchemePage({ params, searchParams }) {
   const { schemeSlug } = await params;
+  const sp = await searchParams;
+  const initialAmount = parseAmountParam(sp?.amount);
   let scheme;
   try {
     scheme = await getDonationSchemeBySlug(schemeSlug);
@@ -98,7 +108,7 @@ export default async function DonationSchemePage({ params }) {
       </section>
 
       {isActive ? (
-        <QuickDonate schemeSlug={publicScheme.slug} />
+        <QuickDonate schemeSlug={publicScheme.slug} initialAmount={initialAmount} />
       ) : (
         // Phase D decision: a distinct, donor-friendly unavailable state —
         // never a silent fallback to "not found" and never an active

@@ -31,7 +31,19 @@ export async function generateMetadata() {
   return meta;
 }
 
-export default async function DonatePage() {
+// DON-06: parses the `?amount=` query param (written by QuickDonate's
+// "Donate Now"/"Choose a scheme to donate" handler below) into a positive
+// integer, or null for anything missing/malformed -- never trusts it as
+// anything but a plain display/prefill hint (the actual charge amount is
+// always re-validated server-side at order-creation time, same as before).
+function parseAmountParam(raw) {
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
+}
+
+export default async function DonatePage({ searchParams }) {
+  const sp = await searchParams;
+  const initialAmount = parseAmountParam(sp?.amount);
   // A transient backend/API failure here (e.g. the brief window right
   // after a dev-server restart) previously crashed this entire page with
   // an unhandled "Unable to reach the server" exception — including when
@@ -97,8 +109,8 @@ export default async function DonatePage() {
         </div>
       </section>
 
-      <QuickDonate />
-      <SchemesGrid schemes={schemes} />
+      <QuickDonate initialAmount={initialAmount} />
+      <SchemesGrid schemes={schemes} amount={initialAmount} />
 
       <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[1100px]">

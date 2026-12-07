@@ -90,5 +90,6 @@ test('section headings, the per-section alternating white/sky-mist background, a
   assert.match(source, /\{p\.name\}/);
   assert.match(source, /\{p\.role\}/);
   assert.match(source, /p\.bio && /);
-  assert.match(source, /fit=\{isProcessedPhoto\(p\.image\?\.url\) \? 'flat' : 'auto'\}/);
+  assert.match(source, /fit="flat"/);
+  assert.match(source, /backdropColor=\{isProcessedPhoto\(p\.image\?\.url\) \? undefined : gi % 2 === 0 \? '#ffffff' : 'var\(--color-sky-mist\)'\}/);
 });

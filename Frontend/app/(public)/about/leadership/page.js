@@ -26,32 +26,29 @@ function PeopleGroup({ heading, people, bg }) {
         {people.filter((p) => p.active !== false).map((p) => (
           <div key={p.name} className="rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white px-[22px] py-6 text-center">
             <div className="mx-auto mb-4 h-[170px] w-[170px]">
-              {(p.name === 'Sudhir Patavardhan' || p.name === 'Dr. Balaji Srinivasan') && p.image?.url ? (
-                // Scoped local test (Option 3, approved for these two people
-                // only): their source photos are portrait enough that the
-                // shared fit="auto" logic correctly keeps them in
-                // contain+blur to avoid any crop. This bypasses that for
-                // just these two, trading the visible side blur for a
-                // top-anchored edge-to-edge crop -- cropping only ever
-                // comes from the BOTTOM of the photo (object-position: top
-                // means the top of the frame is always fully kept), never
-                // the top/head. Not a change to SmartImage/ImagePlaceholder
-                // or to any other person's photo.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={p.image.url}
-                  alt={p.image?.alt || p.name}
-                  className="h-full w-full rounded-md object-cover object-top"
-                />
-              ) : (
-                <ImagePlaceholder
-                  src={p.image?.url}
-                  alt={p.image?.alt || p.name}
-                  shape="rounded"
-                  caption="Photo"
-                  fit={isProcessedPhoto(p.image?.url) ? 'flat' : 'auto'}
-                />
-              )}
+              {/* IMG-01: every photo here now uses fit="flat" -- the exact
+                  photo at its real aspect ratio via object-contain (never
+                  cropped, never stretched), with any leftover space filled
+                  by the card's own real white background instead of the
+                  previous fit="auto" fallback's blurred/darkened copy of
+                  the photo (the actual source of the reported unwanted
+                  grey/blurred side fill). This also removes the former
+                  Sudhir Patavardhan/Dr. Balaji Srinivasan special case,
+                  which existed only to trade that same blur for a
+                  bottom-anchored crop -- no longer needed once nothing is
+                  ever cropped to begin with. isProcessedPhoto() still
+                  matters for an already-background-removed transparent
+                  PNG, whose own real backdrop is the pipeline's own
+                  compositing colour (SmartImage's existing default) rather
+                  than this card's white. */}
+              <ImagePlaceholder
+                src={p.image?.url}
+                alt={p.image?.alt || p.name}
+                shape="rounded"
+                caption="Photo"
+                fit="flat"
+                backdropColor={isProcessedPhoto(p.image?.url) ? undefined : '#ffffff'}
+              />
             </div>
             <div className="mb-1 font-sans text-[17px] font-bold text-vyoma-blue">{p.name}</div>
             <div className={`font-sans text-sm font-bold uppercase tracking-[0.4px] text-charcoal ${p.bio ? 'mb-2.5' : ''}`}>

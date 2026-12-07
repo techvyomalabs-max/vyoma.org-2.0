@@ -40,18 +40,34 @@ function getApiBase() {
   return resolveApiBase(undefined, 'http://localhost:4000/api/v1');
 }
 
+// AUTH-01/SET-01: a request with no timeout at all could leave a caller's
+// own `loading` state stuck indefinitely if the network connection stalls
+// (never resolving and never rejecting) -- most plausible against a cold
+// Render backend instance. 15s comfortably covers a real cold-start delay
+// without masking a genuinely stalled connection forever.
+const REQUEST_TIMEOUT_MS = 15000;
+
 // Wraps the raw `fetch` so a network-level failure (backend unreachable —
 // connection refused, DNS failure, etc.) surfaces as a clear, consistent
 // message instead of the browser's raw "Failed to fetch"/"fetch failed"
 // string leaking straight into the UI. `err.networkError` lets a caller
 // distinguish this from a normal API error response if it ever needs to.
+// A request that never settles at all (not even a connection-refused
+// style failure) is treated the same way, via an AbortController timeout
+// -- same error shape, so every existing .catch()/.finally() call site
+// keeps working unchanged; none of them can be left in a permanent
+// "loading" state by a stalled connection.
 async function safeFetch(url, options) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    return await fetch(url, options);
+    return await fetch(url, { ...options, signal: controller.signal });
   } catch {
     const err = new Error('Unable to reach the server. Please try again.');
     err.networkError = true;
     throw err;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

@@ -62,12 +62,26 @@ export default async function CoreTeamPage() {
             {toActiveContentArray(t.people).map((p, i) => (
               <div key={p.name} className="w-[260px] max-w-full text-center">
                 <div className="mx-auto mb-2.5 h-[170px] w-[170px]">
+                  {/* IMG-01: fit="flat" always -- the exact photo at its
+                      real aspect ratio via object-contain (never cropped,
+                      never stretched), with any leftover space filled by
+                      THIS group's own real section background (white or
+                      sky-mist, matching the same gi%2 alternation the
+                      section itself already uses) instead of the previous
+                      fit="auto" fallback's blurred/darkened copy of the
+                      photo -- the actual source of the reported unwanted
+                      grey/blurred side fill. isProcessedPhoto() still
+                      matters for an already-background-removed transparent
+                      PNG, whose own real backdrop is the pipeline's own
+                      compositing colour (SmartImage's existing default)
+                      rather than this section's background. */}
                   <ImagePlaceholder
                     src={p.image?.url}
                     alt={p.image?.alt || p.name}
                     shape="rounded"
                     caption="Photo"
-                    fit={isProcessedPhoto(p.image?.url) ? 'flat' : 'auto'}
+                    fit="flat"
+                    backdropColor={isProcessedPhoto(p.image?.url) ? undefined : gi % 2 === 0 ? '#ffffff' : 'var(--color-sky-mist)'}
                   />
                 </div>
                 <div className="font-sans text-base font-bold text-vyoma-blue">{p.name}</div>

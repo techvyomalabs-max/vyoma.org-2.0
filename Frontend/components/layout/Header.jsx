@@ -429,12 +429,22 @@ function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
           {item.label}
         </span>
       </button>
+      {/* NAV-01: a long dropdown (Media has 9 children + "Overview") had no
+          height cap at all -- on a shorter viewport it could run off the
+          bottom edge with no way to reach the clipped items, and simply
+          extending that far down the page visually overlapped page content
+          below the navbar. max-h-[70vh] + overflow-y-auto keeps it within
+          the viewport and scrollable on its own, for every dropdown using
+          this same component, not just Media. Scrolling inside it never
+          triggers the existing outside-click-close handler above, since
+          this whole panel sits inside the same desktop nav row that
+          handler already scopes its "outside" check to -- unchanged. */}
       <div
         id={dropdownId}
         className={
           isOpen
-            ? 'absolute right-0 top-[calc(100%+10px)] z-30 min-w-[220px] rounded-sm bg-white py-2 shadow-hover transition-opacity duration-[var(--duration-fast)]'
-            : 'invisible absolute right-0 top-[calc(100%+10px)] z-30 min-w-[220px] rounded-sm bg-white py-2 shadow-hover opacity-0 transition-opacity duration-[var(--duration-fast)]'
+            ? 'absolute right-0 top-[calc(100%+10px)] z-30 max-h-[70vh] min-w-[220px] overflow-y-auto rounded-sm bg-white py-2 shadow-hover transition-opacity duration-[var(--duration-fast)]'
+            : 'invisible absolute right-0 top-[calc(100%+10px)] z-30 max-h-[70vh] min-w-[220px] overflow-y-auto rounded-sm bg-white py-2 shadow-hover opacity-0 transition-opacity duration-[var(--duration-fast)]'
         }
       >
         {!parentAlreadyLinked && (

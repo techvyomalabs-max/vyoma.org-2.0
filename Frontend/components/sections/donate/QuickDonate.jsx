@@ -27,15 +27,43 @@ function validateDonor({ name, email }) {
   return errors;
 }
 
+// DON-06: the amount field used to be a `type="number"` input directly
+// controlled by the numeric `amount` state -- clearing the field set
+// `amount` to 0 (`parseInt('' || '0', 10)`), and typing a fresh digit right
+// after that produced a literal "0" + digit sequence in the DOM (the
+// classic controlled-number-input leading-zero bug, e.g. "0500"). The
+// input is now backed by its own raw STRING state the user can freely
+// clear/retype; only digits are kept, and a leading zero is stripped
+// unless the whole value is "0". The derived numeric amount (used for
+// everything else: preset highlighting, validation, submission) is always
+// computed from this sanitized string, never the other way around.
+function sanitizeAmountInput(raw) {
+  const digitsOnly = raw.replace(/\D/g, '');
+  if (digitsOnly === '') return '';
+  const stripped = digitsOnly.replace(/^0+(?=\d)/, '');
+  return stripped;
+}
+
 // Week 4 Decision W4-3: this component only ever attempts a real checkout
 // when it's given a real `schemeSlug` (i.e. rendered on
 // /donate/[schemeSlug], which always has one — see that page). Rendered on
 // the generic /donate page with no scheme context, "Donate Now" links to the
 // real scheme picker below (#schemes) instead of guessing a default.
-export function QuickDonate({ schemeSlug = null }) {
+//
+// DON-06: `initialAmount` (optional) lets the donate listing page and the
+// scheme page agree on one selected amount across navigation -- see
+// app/(public)/donate/page.js (writes `?amount=` into the URL when
+// scrolling to the scheme picker) and
+// app/(public)/donate/[schemeSlug]/page.js (reads it back out and passes
+// it in here) -- instead of every fresh mount silently resetting to the
+// 2500 default and discarding whatever the donor had already chosen.
+export function QuickDonate({ schemeSlug = null, initialAmount = null }) {
   const router = useRouter();
   const [path, setPath] = useState('india');
-  const [amount, setAmount] = useState(2500);
+  const [amountInput, setAmountInput] = useState(
+    Number.isFinite(initialAmount) && initialAmount > 0 ? String(initialAmount) : '2500'
+  );
+  const amount = Number(amountInput) || 0;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [stage, setStage] = useState('idle'); // idle | creating_order | awaiting_checkout | verifying | verified | error | cancelled
@@ -50,6 +78,16 @@ export function QuickDonate({ schemeSlug = null }) {
     setFieldErrors({});
 
     if (!schemeSlug) {
+      // DON-06: carry the already-selected amount forward into the URL so
+      // SchemesGrid's "Donate now" links (and therefore the scheme page's
+      // own QuickDonate instance, via its initialAmount prop) start from
+      // the same amount instead of silently resetting to the 2500 default.
+      // { scroll: false } preserves the existing scrollIntoView below as
+      // the actual scroll behavior -- this replace is only here to update
+      // the URL/searchParams, not to navigate the viewport itself.
+      if (amount > 0) {
+        router.replace(`/donate?amount=${amount}`, { scroll: false });
+      }
       document.getElementById('schemes')?.scrollIntoView({ behavior: 'smooth' });
       return;
     }
@@ -181,31 +219,44 @@ export function QuickDonate({ schemeSlug = null }) {
           ))}
         </div>
         <div className="mx-auto max-w-[460px] rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-6 py-[26px]">
-          <div className="mb-4 grid grid-cols-4 gap-2">
-            {PRESETS.map((p) => (
-              <button
-                key={p}
-                onClick={() => setAmount(p)}
-                className={`rounded-md py-2.5 font-sans text-sm font-bold text-vyoma-blue ${
-                  amount === p ? 'border-2 border-vyoma-blue bg-vyoma-blue/[0.08]' : 'border border-[var(--border-subtle)] bg-white'
-                }`}
-              >
-                {sym}
-                {p.toLocaleString('en-IN')}
-              </button>
-            ))}
-          </div>
-          <div className="mb-[18px] flex items-center rounded-md border border-[var(--border-subtle)] bg-white px-3.5">
-            <span className="font-sans text-xl font-bold text-vyoma-blue">{sym}</span>
-            <input
-              type="number"
-              min="0"
-              aria-label="Donation amount"
-              value={amount}
-              onChange={(e) => setAmount(Math.max(0, parseInt(e.target.value || '0', 10)))}
-              className="flex-1 border-none bg-transparent px-2 py-3 text-center font-sans text-xl font-bold text-vyoma-blue outline-none"
-            />
-          </div>
+          {/* DON-05: these INR preset amounts (1,000/2,500/5,000/10,000) have
+              no approved USD (or any other foreign-currency) equivalent --
+              there is no conversion policy and none may be invented here.
+              Foreign/NRI donations are bank-transfer-only (handleDonate
+              above never submits this amount for that path at all), so
+              showing it relabeled with a "$" symbol was never a real
+              amount selector -- just the same INR numbers under a
+              misleading symbol. Only rendered for the Indian/80G path,
+              where it's a genuine, submitted amount. */}
+          {path === 'india' && (
+            <>
+              <div className="mb-4 grid grid-cols-4 gap-2">
+                {PRESETS.map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => setAmountInput(String(p))}
+                    className={`rounded-md py-2.5 font-sans text-sm font-bold text-vyoma-blue ${
+                      amount === p ? 'border-2 border-vyoma-blue bg-vyoma-blue/[0.08]' : 'border border-[var(--border-subtle)] bg-white'
+                    }`}
+                  >
+                    {sym}
+                    {p.toLocaleString('en-IN')}
+                  </button>
+                ))}
+              </div>
+              <div className="mb-[18px] flex items-center rounded-md border border-[var(--border-subtle)] bg-white px-3.5">
+                <span className="font-sans text-xl font-bold text-vyoma-blue">{sym}</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="Donation amount"
+                  value={amountInput}
+                  onChange={(e) => setAmountInput(sanitizeAmountInput(e.target.value))}
+                  className="flex-1 border-none bg-transparent px-2 py-3 text-center font-sans text-xl font-bold text-vyoma-blue outline-none"
+                />
+              </div>
+            </>
+          )}
 
           {schemeSlug && path === 'india' && (
             <div className="mb-[18px] flex flex-col gap-2.5">

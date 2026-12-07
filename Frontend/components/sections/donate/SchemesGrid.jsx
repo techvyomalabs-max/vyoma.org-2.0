@@ -2,7 +2,11 @@ import Link from 'next/link';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
 import { getPublicSchemeFields } from './donationSchemePublicFields.mjs';
 
-export function SchemesGrid({ schemes }) {
+// DON-06: `amount` (optional, from the donate page's own `?amount=` query
+// param) is appended to each scheme link so the amount a donor already
+// picked on this page is carried into the scheme page instead of being
+// silently lost on navigation.
+export function SchemesGrid({ schemes, amount = null }) {
   return (
     <section id="schemes" className="bg-sky-mist px-8 py-12">
       <div className="mx-auto max-w-[1100px]">
@@ -25,7 +29,7 @@ export function SchemesGrid({ schemes }) {
                 <div className="mb-2 font-sans text-lg font-bold text-vyoma-blue">{s.name}</div>
                 <p className="mb-[18px] flex-1 font-sans text-[15px] leading-normal text-charcoal">{s.body}</p>
                 <Link
-                  href={`/donate/${s.slug}`}
+                  href={amount ? `/donate/${s.slug}?amount=${amount}` : `/donate/${s.slug}`}
                   className="inline-flex items-center justify-center rounded-md border border-vyoma-blue px-[18px] py-2 font-sans text-sm font-semibold text-vyoma-blue hover:bg-vyoma-blue hover:text-white"
                 >
                   Donate now

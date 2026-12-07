@@ -165,3 +165,50 @@ test('a multi-segment type (e.g. "pages/home") round-trips correctly through the
   assert.equal(res.status, 200);
   assert.equal(body.data.heading, 'Multi-segment type works');
 });
+
+// PERF-01 — cache behavior, exercised through the real HTTP route (not the
+// cache module directly, which has its own dedicated unit tests in
+// publicContentCache.test.js).
+test('PERF-01: a second request for the same published type is served from cache -- a direct DB change made in between (bypassing publishContent, which would invalidate) is not yet reflected, proving a cache hit occurred, not a fresh read', async () => {
+  const { clearPublicContentCacheForTests } = await import('./publicContentCache.js');
+  clearPublicContentCacheForTests();
+  const type = 'pages/public-test-cache-hit';
+  await ContentModel.create({ type, data: { heading: 'Original' }, status: 'published' });
+
+  const first = await getPublicContent(type);
+  assert.equal(first.body.data.heading, 'Original');
+
+  // Mutate the underlying document directly, bypassing the admin
+  // controller's publishContent() (the only path that calls
+  // invalidatePublicContentCache()) -- a real cache hit must still return
+  // the original value here.
+  await ContentModel.updateOne({ type }, { $set: { data: { heading: 'Changed directly, cache not invalidated' } } });
+
+  const second = await getPublicContent(type);
+  assert.equal(second.body.data.heading, 'Original', 'expected the cached value, not a fresh DB read, on the second request');
+});
+
+test('PERF-01: a preview request is never cached and never populates the public (non-preview) cache entry', async () => {
+  const { clearPublicContentCacheForTests } = await import('./publicContentCache.js');
+  clearPublicContentCacheForTests();
+  const previewSecretBackup = env.previewSecret;
+  env.previewSecret = 'test-preview-secret-perf-01';
+  try {
+    const type = 'pages/public-test-cache-preview-exclusion';
+    await ContentModel.create({ type, draftData: { heading: 'Draft, must never be cached publicly' }, data: null, status: 'draft' });
+
+    const preview = await getPublicContent(type, '?previewSecret=test-preview-secret-perf-01');
+    assert.equal(preview.body.data.heading, 'Draft, must never be cached publicly');
+
+    // A normal (non-preview) request for the same type must still behave
+    // exactly as if no preview request had ever happened -- 404, since the
+    // document is still in draft status with no published data. If the
+    // preview response had been cached under the public key, this would
+    // incorrectly return the draft content instead.
+    const publicReq = await getPublicContent(type);
+    assert.equal(publicReq.res.status, 404);
+    assert.equal(publicReq.body.code, 'CONTENT_NOT_FOUND');
+  } finally {
+    env.previewSecret = previewSecretBackup;
+  }
+});

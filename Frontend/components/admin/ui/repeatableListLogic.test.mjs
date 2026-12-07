@@ -40,19 +40,23 @@ test('addItem appends a deep copy of newItemTemplate (not a clone) when cloneLas
   assert.notEqual(next[1], template);
 });
 
-test('addItem clones the last item (deep copy) when cloneLastItem is true (the default) and items already exist', () => {
+test('addItem clones the last item (deep copy) when cloneLastItem is explicitly true, and items already exist', () => {
   const items = [{ name: 'First', nested: { tags: ['x'] } }, { name: 'Last', nested: { tags: ['y', 'z'] } }];
 
-  const next = addItem(items, { newItemTemplate: { name: '', nested: { tags: [] } } });
+  const next = addItem(items, { newItemTemplate: { name: '', nested: { tags: [] } }, cloneLastItem: true });
 
   assert.equal(next.length, 3);
   assert.deepEqual(next[2], { name: 'Last', nested: { tags: ['y', 'z'] } }, 'the new item must be a copy of the LAST item');
 });
 
-test('addItem defaults cloneLastItem to true when the option is omitted entirely', () => {
-  const items = [{ name: 'Only item' }];
-  const next = addItem(items, { newItemTemplate: { name: '' } });
-  assert.deepEqual(next[1], { name: 'Only item' });
+// CMS-01: the previous default (clone the last item) silently duplicated
+// an FAQ group's last Q&A pair / a Gallery album's last image url-caption-
+// alt whenever "+ Add" was clicked without an explicit cloneLastItem prop
+// -- exactly the reported bug. cloneLastItem now defaults to false.
+test('addItem defaults cloneLastItem to false (a blank newItemTemplate, never the last item\'s own data) when the option is omitted entirely', () => {
+  const items = [{ name: 'Only item', quote: 'Some previous FAQ answer' }];
+  const next = addItem(items, { newItemTemplate: { name: '', quote: '' } });
+  assert.deepEqual(next[1], { name: '', quote: '' }, 'a new item must start blank, never copying the previous item\'s own content');
 });
 
 test('a cloned item shares no nested object/array references with the item it was cloned from', () => {

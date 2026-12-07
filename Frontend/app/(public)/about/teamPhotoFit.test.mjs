@@ -1,0 +1,55 @@
+// IMG-01 — regression coverage for removing the blurred/grey side-fill
+// behind Core Team, Leadership, and Advisory Board photos. Root cause:
+// SmartImage.jsx's fit="auto" falls back to a blurred, darkened copy of
+// the same photo to fill any letterboxed space whenever `cover` isn't
+// safe -- that blurred fallback is what read as "unwanted grey/blurred
+// side borders." fit="flat" shows the exact photo via object-contain
+// (never cropped, never stretched) and fills leftover space with a real
+// solid colour instead. No React-rendering harness exists in this
+// project (see Header.a11y.test.mjs's own header comment); this asserts
+// the real source text of both pages.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const leadershipSource = fs.readFileSync(path.join(__dirname, 'leadership', 'page.js'), 'utf8');
+const coreTeamSource = fs.readFileSync(path.join(__dirname, 'core-team', 'page.js'), 'utf8');
+
+test('Leadership/Advisory Board/Committee (the shared PeopleGroup) uses fit="flat" with a white backdrop matching each person\'s own white card -- never fit="auto" (the blur fallback)', () => {
+  assert.match(leadershipSource, /fit="flat"/);
+  assert.match(leadershipSource, /backdropColor=\{isProcessedPhoto\(p\.image\?\.url\) \? undefined : '#ffffff'\}/);
+  assert.doesNotMatch(leadershipSource, /fit=\{isProcessedPhoto/);
+});
+
+test('the former Sudhir Patavardhan/Dr. Balaji Srinivasan crop workaround (object-cover object-top, and the name-based conditional that triggered it) is removed -- no photo is ever cropped now', () => {
+  assert.doesNotMatch(leadershipSource, /object-cover object-top/);
+  assert.doesNotMatch(leadershipSource, /p\.name === 'Sudhir Patavardhan'/);
+});
+
+test('Core Team uses fit="flat" with a backdrop matching each group\'s own alternating white/sky-mist section background -- never fit="auto"', () => {
+  assert.match(coreTeamSource, /fit="flat"/);
+  assert.match(coreTeamSource, /backdropColor=\{isProcessedPhoto\(p\.image\?\.url\) \? undefined : gi % 2 === 0 \? '#ffffff' : 'var\(--color-sky-mist\)'\}/);
+  assert.doesNotMatch(coreTeamSource, /fit=\{isProcessedPhoto/);
+});
+
+test('an already-background-removed (processed/transparent) photo still gets SmartImage\'s own real compositing backdrop colour, never a hardcoded white/sky-mist override', () => {
+  for (const source of [leadershipSource, coreTeamSource]) {
+    assert.match(source, /isProcessedPhoto\(p\.image\?\.url\) \? undefined/);
+  }
+});
+
+test('no black or other new artificial border/background colour was introduced -- only existing white and the existing sky-mist token', () => {
+  for (const source of [leadershipSource, coreTeamSource]) {
+    assert.doesNotMatch(source, /#000|black/);
+  }
+});
+
+test('the 170x170 photo box, rounded shape, and BUG-05 four-column Core Team layout are unchanged -- this is a fit/backdrop-only fix', () => {
+  assert.match(leadershipSource, /h-\[170px\] w-\[170px\]/);
+  assert.match(coreTeamSource, /h-\[170px\] w-\[170px\]/);
+  assert.match(coreTeamSource, /flex max-w-\[1100px\] flex-wrap justify-center gap-5/);
+  assert.match(coreTeamSource, /w-\[260px\] max-w-full text-center/);
+});

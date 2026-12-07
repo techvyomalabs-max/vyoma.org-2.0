@@ -3,6 +3,12 @@ import { sendSuccess } from '../../utils/apiResponse.js';
 import { ApiError } from '../../utils/apiResponse.js';
 import { env } from '../../config/env.js';
 import { sanitizePublicContent } from './sanitizePublicContent.js';
+import {
+  publicContentCacheKey,
+  getCachedPublicContent,
+  setCachedPublicContent,
+  currentCacheGeneration,
+} from './publicContentCache.js';
 
 // GET /api/v1/public/:type — LLD 7.2. `:type` can contain a slash (e.g.
 // "pages/home"), so the route is registered on a wildcard and the full
@@ -19,6 +25,25 @@ export async function getPublicContentByType(req, res, next) {
     const type = req.params[0];
     const previewing = !!env.previewSecret && req.query.previewSecret === env.previewSecret;
 
+    // PERF-01: only a genuinely published, non-preview request is ever
+    // cached — a preview request always reads straight from the database,
+    // so a draft is never at risk of being cached or served to anyone
+    // else. The cache is checked/populated after this branch, never
+    // inside it.
+    // Review follow-up: captured BEFORE the DB read below, so the stale-
+    // write guard in setCachedPublicContent can detect a publish/unpublish/
+    // restore (which advances this) that happens while this request's own
+    // DB read is still in flight -- see publicContentCache.js's own comment.
+    const generationAtStart = currentCacheGeneration(type);
+
+    if (!previewing) {
+      const cacheKey = publicContentCacheKey(type);
+      const cached = getCachedPublicContent(cacheKey);
+      if (cached !== undefined) {
+        return sendSuccess(res, cached);
+      }
+    }
+
     // status: { $ne: 'draft' } — every Phase 1 document predates the status
     // field entirely and must stay publicly visible (see content.model.js);
     // only a document explicitly in 'draft' status is hidden here. Preview
@@ -31,7 +56,11 @@ export async function getPublicContentByType(req, res, next) {
     if (!doc || data == null) {
       throw new ApiError(404, 'CONTENT_NOT_FOUND', `No published content for type "${type}"`);
     }
-    return sendSuccess(res, sanitizePublicContent(type, data));
+    const sanitized = sanitizePublicContent(type, data);
+    if (!previewing) {
+      setCachedPublicContent(publicContentCacheKey(type), sanitized, generationAtStart, type);
+    }
+    return sendSuccess(res, sanitized);
   } catch (err) {
     next(err);
   }

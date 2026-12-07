@@ -197,6 +197,65 @@
   }
 
   /*
+   * BLOG-05 — Most Recent article layout (reference:
+   * why-sanskrit-is-not-finished-it-is-alive). The migrated author-bio
+   * block is a raw WordPress table (one <td> per author: a photo <img>
+   * over a name/role pair) with no sizing/alignment rule of its own, so
+   * it fell back to the browser's UA defaults: each <img> rendered at its
+   * own differently-cropped native pixel size (inconsistent across
+   * authors), cells left-aligned with no vertical rhythm, and the
+   * enclosing <figure> carries a default 1em 40px margin -- the 40px
+   * LEFT/RIGHT indent visibly misaligned the whole author block against
+   * the paragraphs below it, which have no such margin. None of this
+   * touches migrated article TEXT, author data, or photographs -- it is a
+   * display-only correction, and it applies to every article using this
+   * same table pattern (genuine multi-author support, for any number of
+   * <td> columns), not just the one reference article. The existing
+   * Category (blog listing) layout is untouched -- this is scoped to
+   * `.prose-blog`, the article BODY only.
+   */
+  .prose-blog figure {
+    margin: 0 0 1.5em;
+  }
+
+  .prose-blog table td {
+    text-align: center;
+    vertical-align: top;
+    padding: 0.5em 0.75em;
+  }
+
+  .prose-blog table img {
+    display: block;
+    margin: 0 auto 0.5em;
+    width: 96px;
+    height: 96px;
+    border-radius: 9999px;
+    object-fit: cover;
+  }
+
+  .prose-blog table td strong {
+    display: block;
+    color: var(--color-vyoma-blue);
+    font-weight: 700;
+  }
+
+  .prose-blog table td em {
+    display: block;
+    margin-top: 0.15em;
+    color: var(--color-charcoal);
+    font-style: normal;
+    opacity: 0.75;
+  }
+
+  .prose-blog p {
+    margin: 0 0 1.25em;
+  }
+
+  .prose-blog p:last-child {
+    margin-bottom: 0;
+  }
+
+  /*
    * QA Bug 15 — Privacy Policy / Terms & Conditions UI. Applied ALONGSIDE
    * `.prose-blog` (never replacing it) on exactly two pages: app/(public)/
    * privacy/page.js and app/(public)/terms/page.js. Scoped entirely under

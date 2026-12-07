@@ -278,3 +278,62 @@ test('GET /admin/redirects succeeds for a role with redirects:read, and supports
   assert.equal(body.meta.limit, 2);
   assert.equal(body.data.length, 2);
 });
+
+// --- GET /public/redirects/resolve (RED-01) ---
+
+async function resolvePublic(path) {
+  const res = await fetch(`${env.baseUrl}/api/v1/public/redirects/resolve?path=${encodeURIComponent(path)}`);
+  const body = await res.json().catch(() => null);
+  return { res, body };
+}
+
+test('GET /public/redirects/resolve requires no authentication (public, read-only lookup)', async () => {
+  const { res } = await resolvePublic('/anything');
+  assert.notEqual(res.status, 401);
+  assert.notEqual(res.status, 403);
+});
+
+test('GET /public/redirects/resolve rejects a path missing the leading "/" with 422', async () => {
+  const { res, body } = await resolvePublic('qa-redirect-test');
+  assert.equal(res.status, 422);
+  assert.equal(body.code, 'VALIDATION_ERROR');
+});
+
+test('GET /public/redirects/resolve returns null data for a path with no matching rule', async () => {
+  const { res, body } = await resolvePublic('/no-such-rule-exists-for-this-exact-path');
+  assert.equal(res.status, 200);
+  assert.equal(body.data, null);
+});
+
+test('GET /public/redirects/resolve resolves an enabled rule exactly like the reported bug (/qa-redirect-test -> /about, 302) -- the real end-to-end regression for RED-01', async () => {
+  const token = await adminToken('public-resolve-302');
+  const { res: createRes } = await createRedirect(token, { fromPath: '/qa-redirect-test-public', toPath: '/about', statusCode: 302 });
+  assert.equal(createRes.status, 201);
+
+  const { res, body } = await resolvePublic('/qa-redirect-test-public');
+  assert.equal(res.status, 200);
+  assert.deepEqual(body.data, { toPath: '/about', statusCode: 302 });
+});
+
+test('GET /public/redirects/resolve defaults 301 correctly, and also matches the other trailing-slash form of a stored path', async () => {
+  const token = await adminToken('public-resolve-slash');
+  await createRedirect(token, { fromPath: '/public-resolve-slash-source', toPath: '/public-resolve-slash-target' });
+
+  const exact = await resolvePublic('/public-resolve-slash-source');
+  assert.deepEqual(exact.body.data, { toPath: '/public-resolve-slash-target', statusCode: 301 });
+
+  const withTrailingSlash = await resolvePublic('/public-resolve-slash-source/');
+  assert.deepEqual(withTrailingSlash.body.data, { toPath: '/public-resolve-slash-target', statusCode: 301 });
+});
+
+test('GET /public/redirects/resolve no longer applies once the rule is deleted', async () => {
+  const token = await adminToken('public-resolve-deleted');
+  const { body: createBody } = await createRedirect(token, { fromPath: '/public-resolve-will-be-deleted', toPath: '/about' });
+  const beforeDelete = await resolvePublic('/public-resolve-will-be-deleted');
+  assert.equal(beforeDelete.body.data.toPath, '/about');
+
+  const { res: deleteRes } = await deleteRedirect(token, createBody.data._id);
+  assert.equal(deleteRes.status, 200, 'sanity: the delete itself must actually succeed');
+  const afterDelete = await resolvePublic('/public-resolve-will-be-deleted');
+  assert.equal(afterDelete.body.data, null);
+});

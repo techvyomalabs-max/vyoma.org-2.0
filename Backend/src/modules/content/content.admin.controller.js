@@ -4,6 +4,7 @@ import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { sanitizeLegalBody } from './sanitizeLegalBody.js';
 import { validateTestimonialContent, isTestimonialContentType } from './validateTestimonialContent.js';
+import { invalidatePublicContentCache } from './publicContentCache.js';
 
 const MAX_REVISIONS_PER_TYPE = 20;
 
@@ -248,6 +249,7 @@ export async function publishContent(req, res, next) {
     await pruneOldRevisions(type);
 
     await recordAudit({ actor: actorOf(req), action: 'content.published', targetType: 'Content', targetId: type, details: { version: nextVersion }, req });
+    invalidatePublicContentCache(type);
     return sendSuccess(res, doc);
   } catch (err) {
     next(err);
@@ -267,6 +269,7 @@ export async function unpublishContent(req, res, next) {
     await doc.save();
 
     await recordAudit({ actor: actorOf(req), action: 'content.unpublished', targetType: 'Content', targetId: type, req });
+    invalidatePublicContentCache(type);
     return sendSuccess(res, doc);
   } catch (err) {
     next(err);
@@ -361,6 +364,7 @@ export async function restoreRevision(req, res, next) {
       details: { restoredFromVersion: revision.version, newVersion: nextVersion },
       req,
     });
+    invalidatePublicContentCache(type);
     return sendSuccess(res, doc);
   } catch (err) {
     next(err);

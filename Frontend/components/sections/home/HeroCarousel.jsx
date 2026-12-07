@@ -64,8 +64,11 @@ export function HeroCarousel({ slides }) {
                 {slide.cta.label}
               </Button>
             )}
+            {/* UI-10A: the approved donation gold treatment -- same
+                openDonate() action as every DonateCta/CtaStrip "Donate"
+                button, now matching them visually too. */}
             <Button
-              variant="outline"
+              variant="donation"
               size="lg"
               className="max-w-full whitespace-normal px-3.5 sm:whitespace-nowrap"
               onClick={openDonate}

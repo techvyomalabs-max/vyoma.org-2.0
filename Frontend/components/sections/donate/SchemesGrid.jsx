@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
+import { Button } from '@/components/common/Button';
 import { getPublicSchemeFields } from './donationSchemePublicFields.mjs';
 
 // DON-06: `amount` (optional, from the donate page's own `?amount=` query
@@ -28,12 +28,17 @@ export function SchemesGrid({ schemes, amount = null }) {
               <div className="flex flex-1 flex-col px-[22px] py-6">
                 <div className="mb-2 font-sans text-lg font-bold text-vyoma-blue">{s.name}</div>
                 <p className="mb-[18px] flex-1 font-sans text-[15px] leading-normal text-charcoal">{s.body}</p>
-                <Link
-                  href={amount ? `/donate/${s.slug}?amount=${amount}` : `/donate/${s.slug}`}
-                  className="inline-flex items-center justify-center rounded-md border border-vyoma-blue px-[18px] py-2 font-sans text-sm font-semibold text-vyoma-blue hover:bg-vyoma-blue hover:text-white"
-                >
+                {/* UI-10A: was a hand-rolled <Link> duplicating an
+                    outline-button look with its own inline Tailwind
+                    string -- converted to the shared Button component
+                    (variant="donation", the approved gold treatment for a
+                    primary "Donate now" CTA), reusing the exact same
+                    centralized styling instead of a second, duplicated
+                    definition. The href (and the amount query-param
+                    propagation, DON-06) is unchanged. */}
+                <Button variant="donation" href={amount ? `/donate/${s.slug}?amount=${amount}` : `/donate/${s.slug}`}>
                   Donate now
-                </Link>
+                </Button>
               </div>
             </div>
           ))}

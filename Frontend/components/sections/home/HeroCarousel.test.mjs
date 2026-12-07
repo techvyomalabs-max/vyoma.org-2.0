@@ -21,13 +21,16 @@ test('the Hero heading is Vyoma Blue and the description is Charcoal', () => {
   assert.match(source, /text-xl text-charcoal/);
 });
 
-test('"Explore our work" (the slide CTA) is styled as a Vyoma Blue primary (solid) button, and "Support Vyoma" as a Vyoma Blue outline button', () => {
+test('"Explore our work" (the slide CTA, a generic CMS-editable per-slide link, never specifically a donation action) is styled as a Vyoma Blue primary (solid) button, and "Support Vyoma" (a real donation CTA -- onClick=openDonate) uses the approved donation (gold) variant', () => {
   const ctaIndex = source.indexOf('slide.cta?.label');
   const ctaVariantIndex = source.indexOf('variant="solid"', ctaIndex);
   const supportVyomaIndex = source.indexOf('Support Vyoma');
   assert.ok(ctaIndex !== -1 && ctaVariantIndex !== -1 && supportVyomaIndex !== -1);
-  assert.ok(ctaIndex < ctaVariantIndex && ctaVariantIndex < supportVyomaIndex, 'the solid variant must belong to the CTA button, before the separate Support Vyoma button');
-  assert.match(source, /variant="outline"\s+size="lg"\s+className="max-w-full whitespace-normal px-3\.5 sm:whitespace-nowrap"\s+onClick=\{openDonate\}/);
+  assert.ok(ctaIndex < ctaVariantIndex && ctaVariantIndex < supportVyomaIndex, 'the solid variant must belong to the generic CTA button, before the separate Support Vyoma button');
+  // UI-10A: "Support Vyoma" changed from variant="outline" to
+  // variant="donation" -- the exact same openDonate() handler and
+  // responsive whitespace classes are unchanged.
+  assert.match(source, /variant="donation"\s+size="lg"\s+className="max-w-full whitespace-normal px-3\.5 sm:whitespace-nowrap"\s+onClick=\{openDonate\}/);
 });
 
 test('RESP-02: both columns drop their min-width floor below the sm breakpoint (a real mobile-first layout fix, not an overflow:hidden mask) and restore the exact original min-w-[280px] side-by-side behavior unchanged from sm and up', () => {

@@ -66,13 +66,13 @@ test('/impact custom hero (embeds a DonateCta button, so it cannot use PageHero)
   assert.match(src, /<DonateCta variant="outline">Support this work<\/DonateCta>/);
 });
 
-test('/donate custom hero: corrected to Sky Mist/Vyoma Blue/Charcoal, with the CTA switched to the light-background outline variant (the #schemes scroll-anchor behaviour from QA Bug 3 is preserved)', () => {
+test('/donate custom hero: corrected to Sky Mist/Vyoma Blue/Charcoal (the #schemes scroll-anchor behaviour from QA Bug 3 is preserved); the CTA itself later moved to the approved donation (gold) variant under UI-10A, since it is this page\'s own primary "Donate Now" CTA -- see donationButtonColour.test.mjs for that specific coverage', () => {
   const src = read('app', '(public)', 'donate', 'page.js');
   assert.match(src, /<section className="bg-sky-mist px-8 py-12 text-center">/);
   assert.match(src, /text-h1 font-bold leading-tight text-vyoma-blue">\{HERO\.title\}/);
   assert.match(src, /text-charcoal">\{HERO\.verse\}/);
   assert.match(src, /italic text-charcoal">\{HERO\.citation\}/);
-  assert.match(src, /<Button variant="outline" size="lg" href="#schemes">/);
+  assert.match(src, /<Button variant="donation" size="lg" href="#schemes">/);
 });
 
 test('/join-us/csr-projects custom hero (embeds a Badge below the body, so it cannot use PageHero): corrected to Sky Mist/Vyoma Blue/Charcoal, with the badge switched to the light-background "teal" tone', () => {

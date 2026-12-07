@@ -301,7 +301,11 @@ export function QuickDonate({ schemeSlug = null, initialAmount = null }) {
           {error && <p className="mb-3 font-sans text-[13px] text-red-600">{error}</p>}
           {stage === 'cancelled' && <p className="mb-3 font-sans text-[13px] text-charcoal/70">Payment was not completed. You can try again.</p>}
 
-          <Button variant="solid" size="lg" className="w-full" disabled={busy} onClick={handleDonate}>
+          {/* UI-10A: variant only (solid -> donation, the approved gold
+              treatment) -- handleDonate, the busy/stage state machine, and
+              every validation/currency/payment safeguard behind it are
+              completely untouched. */}
+          <Button variant="donation" size="lg" className="w-full" disabled={busy} onClick={handleDonate}>
             {stage === 'creating_order' && 'Starting…'}
             {stage === 'awaiting_checkout' && 'Waiting for payment…'}
             {stage === 'verifying' && 'Verifying…'}

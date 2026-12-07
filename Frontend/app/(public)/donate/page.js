@@ -103,7 +103,12 @@ export default async function DonatePage({ searchParams }) {
               Button's href prop) gives a native, keyboard-accessible anchor
               jump with no JS dependency, unlike QuickDonate.jsx's
               scrollIntoView() equivalent used elsewhere on this page. */}
-          <Button variant="outline" size="lg" href="#schemes">
+          {/* UI-10A: the approved donation gold treatment -- this is the
+              page's own primary "Donate Now" CTA, same category as the
+              header's Donate button, QuickDonate's submit button, and
+              HeroCarousel's "Support Vyoma". The href/anchor-jump
+              behaviour (#schemes) is unchanged -- only the variant. */}
+          <Button variant="donation" size="lg" href="#schemes">
             {HERO.ctaLabel}
           </Button>
         </div>

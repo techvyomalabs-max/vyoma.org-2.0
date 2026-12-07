@@ -29,10 +29,15 @@ test('the former Sudhir Patavardhan/Dr. Balaji Srinivasan crop workaround (objec
   assert.doesNotMatch(leadershipSource, /p\.name === 'Sudhir Patavardhan'/);
 });
 
-test('Core Team uses fit="flat" with a backdrop matching each group\'s own alternating white/sky-mist section background -- never fit="auto"', () => {
+test('IMG-01 reopened: Core Team now uses fit="flat" with an always-white backdrop -- the SAME treatment as Leadership, not alternating with its own section background any more -- so both pages share one single, consistent photo-container treatment', () => {
   assert.match(coreTeamSource, /fit="flat"/);
-  assert.match(coreTeamSource, /backdropColor=\{gi % 2 === 0 \? '#ffffff' : 'var\(--color-sky-mist\)'\}/);
+  assert.match(coreTeamSource, /backdropColor="#ffffff"/);
+  assert.doesNotMatch(coreTeamSource, /backdropColor=\{gi % 2/);
   assert.doesNotMatch(coreTeamSource, /fit=\{isProcessedPhoto/);
+});
+
+test('the section-level alternating white/sky-mist background (the outer group rhythm, not each photo\'s own card) is preserved -- this fix only touches the photo backdrop, not the page\'s section layout', () => {
+  assert.match(coreTeamSource, /className=\{`px-8 py-12 \$\{gi % 2 === 0 \? 'bg-white' : 'bg-sky-mist'\}`\}/);
 });
 
 test('manual-retest follow-up: a background-removed (processed) photo now ALWAYS gets its real card/section colour too, never SmartImage\'s own #F1F5F9 pipeline-compositing default -- that default does not reliably match this page\'s white cards or its sky-mist token (#E6EEF5 here vs. the pipeline\'s #F1F5F9), and was the actual remaining source of a grey box with no relation to its surroundings', () => {

@@ -452,22 +452,35 @@ function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
           {item.label}
         </span>
       </button>
-      {/* NAV-01: a long dropdown (Media has 9 children + "Overview") had no
-          height cap at all -- on a shorter viewport it could run off the
-          bottom edge with no way to reach the clipped items, and simply
-          extending that far down the page visually overlapped page content
-          below the navbar. max-h-[70vh] + overflow-y-auto keeps it within
-          the viewport and scrollable on its own, for every dropdown using
-          this same component, not just Media. Scrolling inside it never
-          triggers the existing outside-click-close handler above, since
-          this whole panel sits inside the same desktop nav row that
-          handler already scopes its "outside" check to -- unchanged. */}
+      {/* NAV-01: originally no height cap at all, then capped at max-h-[70vh]
+          (viewport-relative, so the exact number of visible rows varied by
+          screen height). Operator follow-up: cap it to exactly 6 complete
+          rows, computed from this component's own real, unchanged row
+          markup -- not an arbitrary guess. Each row
+          (`px-4.5 py-2.5 font-sans text-base`, no gap/margin between rows)
+          is py-2.5 (10px top + 10px bottom = 20px) plus text-base's
+          unoverridden Tailwind line-height (1.5rem = 24px) = 44px. The
+          panel's own outer py-2 (8px top + 8px bottom = 16px) is inside
+          this same max-height box (Tailwind's global border-box
+          preflight), so 6 full rows + that padding = 6*44 + 16 = 280px.
+          Applied uniformly to every dropdown using this one shared
+          component: a short dropdown's real content never reaches 280px,
+          so max-h-[280px] is simply never triggered there -- it keeps its
+          natural height with no scrollbar, exactly as Media's own 10 rows
+          (1 Overview + 9 children) now show only the first 6, with the
+          rest reachable via the same overflow-y-auto scrolling (mouse
+          wheel, drag, touch, and keyboard, since this is the browser's own
+          native scroll on a focusable-children list, not a custom
+          scroll implementation). Scrolling inside it never triggers the
+          existing outside-click-close handler above, since this whole
+          panel sits inside the same desktop nav row that handler already
+          scopes its "outside" check to -- unchanged. */}
       <div
         id={dropdownId}
         className={
           isOpen
-            ? 'absolute right-0 top-[calc(100%+10px)] z-30 max-h-[70vh] min-w-[220px] overflow-y-auto rounded-sm bg-white py-2 shadow-hover transition-opacity duration-[var(--duration-fast)]'
-            : 'invisible absolute right-0 top-[calc(100%+10px)] z-30 max-h-[70vh] min-w-[220px] overflow-y-auto rounded-sm bg-white py-2 shadow-hover opacity-0 transition-opacity duration-[var(--duration-fast)]'
+            ? 'absolute right-0 top-[calc(100%+10px)] z-30 max-h-[280px] min-w-[220px] overflow-y-auto rounded-sm bg-white py-2 shadow-hover transition-opacity duration-[var(--duration-fast)]'
+            : 'invisible absolute right-0 top-[calc(100%+10px)] z-30 max-h-[280px] min-w-[220px] overflow-y-auto rounded-sm bg-white py-2 shadow-hover opacity-0 transition-opacity duration-[var(--duration-fast)]'
         }
       >
         {!parentAlreadyLinked && (

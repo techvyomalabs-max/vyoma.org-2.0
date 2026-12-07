@@ -15,9 +15,17 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'Header.jsx'), 'utf8');
 
-test('the dropdown panel is height-capped to the viewport (max-h-[70vh]) and scrolls internally (overflow-y-auto) in both its open and closed states, so a long dropdown (e.g. Media\'s 9 children) can never run off the bottom edge', () => {
-  assert.match(source, /'absolute right-0 top-\[calc\(100%\+10px\)\] z-30 max-h-\[70vh\] min-w-\[220px\] overflow-y-auto rounded-sm bg-white py-2 shadow-hover transition-opacity duration-\[var\(--duration-fast\)\]'/);
-  assert.match(source, /'invisible absolute right-0 top-\[calc\(100%\+10px\)\] z-30 max-h-\[70vh\] min-w-\[220px\] overflow-y-auto rounded-sm bg-white py-2 shadow-hover opacity-0 transition-opacity duration-\[var\(--duration-fast\)\]'/);
+test('the dropdown panel is height-capped to exactly 6 complete rows (280px = 6*44px row height + 16px outer padding, not a viewport-relative guess) and scrolls internally (overflow-y-auto) in both its open and closed states, so a long dropdown (e.g. Media\'s 9 children) can never run off the bottom edge', () => {
+  assert.match(source, /'absolute right-0 top-\[calc\(100%\+10px\)\] z-30 max-h-\[280px\] min-w-\[220px\] overflow-y-auto rounded-sm bg-white py-2 shadow-hover transition-opacity duration-\[var\(--duration-fast\)\]'/);
+  assert.match(source, /'invisible absolute right-0 top-\[calc\(100%\+10px\)\] z-30 max-h-\[280px\] min-w-\[220px\] overflow-y-auto rounded-sm bg-white py-2 shadow-hover opacity-0 transition-opacity duration-\[var\(--duration-fast\)\]'/);
+});
+
+test('the Media dropdown\'s rows 2-6 (in navConfig.js\'s own declared order, row 1 being the synthetic "Media Overview" link NavItem renders from item.href since Media\'s own href isn\'t one of its children\'s hrefs) are exactly Blog/Press/Events/Testimonials/Newsletter, matching the operator\'s required initial-visibility list -- Gallery (the 6th real child = row 7) and everything after it are reachable only by scrolling', () => {
+  const navConfigSource = fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'navConfig.js'), 'utf8');
+  const mediaBlock = navConfigSource.slice(navConfigSource.indexOf("label: 'Media'"), navConfigSource.indexOf("label: 'Join Us'"));
+  const labels = [...mediaBlock.matchAll(/label: '([^']+)'/g)].map((m) => m[1]).filter((l) => l !== 'Media');
+  assert.deepEqual(labels.slice(0, 5), ['Blog', 'Press', 'Events', 'Testimonials', 'Newsletter']);
+  assert.equal(labels[5], 'Gallery', 'Gallery must be the first item requiring a scroll (row 7 overall), not visible initially');
 });
 
 test('this applies to every multi-child nav item\'s dropdown generically (NavItem is one shared component, not duplicated per label)', () => {

@@ -23,6 +23,16 @@
 // every primary wordmark letterform stroke stays fully distinct; that one
 // decorative merge is also sub-pixel at actual 16-32px display size.
 //
+// Final selection: the operator compared three boldness variants (~35%,
+// ~45%, ~50% stroke-area growth, measured on the pre-composite 1552px
+// bolded logo) and chose the lightest one ("Variant A") -- it merges only
+// one of two tight decorative cloud-outline gaps (the other two variants
+// merge both), with no visible benefit at actual favicon sizes to justify
+// the extra merging. Measured on the actual FINAL 512x512 composited
+// asset (this round's own resize/compositing step shifts some edge pixels
+// via antialiasing, so this differs slightly from the pre-composite
+// comparison figure), Variant A's growth is ~33%.
+//
 // Dependency-free (no `sharp`, which is not a declared Frontend dependency
 // and may not always be present) -- this file includes its own minimal,
 // from-scratch PNG decoder (IHDR parse + zlib inflate + the standard
@@ -171,12 +181,12 @@ test('true alpha transparency is used throughout, not just at the corner -- most
   assert.ok(bboxArea < totalArea * 0.85, `expected real transparent padding around the logo, got a content bounding box covering ${((bboxArea / totalArea) * 100).toFixed(1)}% of the canvas`);
 });
 
-test('the logo\'s stroke weight is modestly increased (the operator\'s 15-25% starting point) versus the original, unbolded source -- measured as the bbox-relative opaque-pixel fraction, which isolates silhouette area growth from the two files\' different padding/canvas shapes', () => {
+test('the logo\'s stroke weight matches the operator-selected "Variant A" boldness (~33% measured on this final composited asset) -- measured as the bbox-relative opaque-pixel fraction, which isolates silhouette area growth from the two files\' different padding/canvas shapes, and is bounded well below Variant B/C\'s heavier levels', () => {
   const iconStats = opaqueBoundingBoxFraction(fs.readFileSync(iconPath));
   const sourceStats = opaqueBoundingBoxFraction(fs.readFileSync(sourceLogoPath));
   const growth = iconStats.fraction / sourceStats.fraction - 1;
-  assert.ok(growth > 0.08, `expected a meaningfully bolder silhouette, got only ${(growth * 100).toFixed(1)}% growth`);
-  assert.ok(growth < 0.35, `expected a modest increase per the operator's 15-25% guidance, got ${(growth * 100).toFixed(1)}% -- likely excessive thickening`);
+  assert.ok(growth > 0.20, `expected Variant A's meaningfully bolder silhouette, got only ${(growth * 100).toFixed(1)}% growth`);
+  assert.ok(growth < 0.42, `expected Variant A specifically (not the heavier Variant B/C the operator rejected), got ${(growth * 100).toFixed(1)}% -- likely drifted toward a rejected variant`);
 });
 
 test('app/icon.png is built from the original BLUE logo (public/images/Vyoma_logo.png), never from logo-white.png (the white navbar variant, explicitly disallowed) and never byte-identical to either source', () => {

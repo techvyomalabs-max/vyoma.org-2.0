@@ -58,7 +58,7 @@ export function BlogCard({ post, large = false }) {
   const imageAlt = post.featuredImage?.alt || fallbackImage?.alt || post.title;
 
   return (
-    <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white">
+    <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:-translate-y-1 hover:border-vyoma-blue hover:shadow-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className={`border-b-[3px] border-b-amber-gold ${large ? 'h-[360px]' : 'h-[200px]'}`}>
         {imageUrl ? (
           <SmartImage src={imageUrl} alt={imageAlt} />
@@ -76,7 +76,7 @@ export function BlogCard({ post, large = false }) {
           <Link href={`/media/blog/${post.slug}`}>{post.title}</Link>
         </h3>
         <p className="mt-2 font-sans text-[15px] text-charcoal">{post.excerpt}</p>
-        <Link href={`/media/blog/${post.slug}`} className="mt-3 inline-block font-sans text-[15px] font-bold text-vyoma-blue">
+        <Link href={`/media/blog/${post.slug}`} className="link-underline mt-3 inline-block font-sans text-[15px] font-bold text-vyoma-blue">
           Read more →
         </Link>
       </div>

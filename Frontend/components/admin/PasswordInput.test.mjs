@@ -60,3 +60,8 @@ test('the suppression is scoped to this component only -- no global CSS file is 
   const globalsCss = fs.readFileSync(path.join(__dirname, '../../app/globals.css'), 'utf8');
   assert.doesNotMatch(globalsCss, /-ms-reveal|-ms-clear|credentials-auto-fill-button/);
 });
+
+test('UI-10: the eye-toggle icon\'s hover colour change is now a smooth transition, not an instant snap -- its existing focus-visible ring is unchanged', () => {
+  assert.match(source, /text-charcoal\/60 transition-colors duration-\[var\(--duration-fast\)\] ease-\[var\(--ease-standard\)\] hover:text-charcoal/);
+  assert.match(source, /focus-visible:outline focus-visible:outline-2 focus-visible:outline-vyoma-blue/);
+});

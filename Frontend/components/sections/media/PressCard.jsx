@@ -3,7 +3,7 @@ import { SmartImage } from '@/components/common/SmartImage';
 // Used for "In the Press" clipping grids on /media/press.
 export function PressCard({ item }) {
   return (
-    <div className="flex flex-col overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white">
+    <div className="flex flex-col overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:-translate-y-1 hover:border-vyoma-blue hover:shadow-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="h-[180px] border-b-[3px] border-b-amber-gold">
         {item.image?.url ? <SmartImage src={item.image.url} alt={item.title} /> : null}
       </div>
@@ -15,7 +15,7 @@ export function PressCard({ item }) {
             href={item.image.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 font-sans text-[15px] font-bold text-vyoma-blue"
+            className="link-underline mt-3 font-sans text-[15px] font-bold text-vyoma-blue"
           >
             View clipping →
           </a>

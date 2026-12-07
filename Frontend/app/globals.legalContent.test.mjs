@@ -182,7 +182,14 @@ test('the last content block\'s own margin-bottom is trimmed, keeping first/last
 test('every new declaration introduced for this fix is scoped under the .legal-content selector', () => {
   const start = css.indexOf('QA Bug 15 — Privacy Policy / Terms & Conditions UI');
   assert.notEqual(start, -1, 'expected to find the QA Bug 15 comment block marking where this fix begins');
-  const newSection = css.slice(start);
+  // Bounded to the Bug-15 section specifically, not to the end of the
+  // file -- a later, unrelated addition (UI-10's .link-underline utility)
+  // now follows it in the same @layer components block, and is correctly
+  // NOT scoped under .legal-content (it's a different, intentionally
+  // site-wide class).
+  const end = css.indexOf('UI-10 — animated link underline');
+  assert.notEqual(end, -1, 'expected to find the UI-10 link-underline comment marking where the next, unrelated section begins');
+  const newSection = css.slice(start, end);
   // Every rule-opening brace in this new section must be preceded by
   // ".legal-content" somewhere on the same selector line.
   const selectorLines = newSection.split('\n').filter((line) => line.includes('{') && !line.trim().startsWith('*') && !line.trim().startsWith('/*'));

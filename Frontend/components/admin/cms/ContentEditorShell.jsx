@@ -5,6 +5,7 @@ import { useContentEditor } from '@/lib/useContentEditor';
 import { Tabs } from '@/components/admin/ui/Tabs';
 import { ConfirmDialog } from '@/components/admin/ui/ConfirmDialog';
 import { SectionEditorHeader } from '@/components/admin/cms/SectionEditorHeader';
+import { Button } from '@/components/common/Button';
 
 // Generic structured page editor shell — the same shape proven on Home
 // (Phase B), parameterized so About/Our Work/Impact/Credibility/Join Us
@@ -37,31 +38,47 @@ export function ContentEditorShell({ pageLabel, type, sections, validate }) {
             </p>
           )}
         </div>
+        {/* UI-10: converted to the shared Button component -- Save draft
+            (Primary/solid: the routine, frequent action), Publish
+            (admin-success: this IS the "Approve"-shaped action here, the
+            one that makes a draft live), Unpublish (admin-destructive:
+            it's reversible by republishing, but visually it's the "takes
+            something off the live site" action, same family as delete).
+            `loading` reuses the EXISTING `busy` state this component
+            already had -- no new async state introduced, and the exact
+            same dynamic label ("Saving…"/"Publishing…"/"Unpublishing…")
+            is preserved unchanged, now shown alongside the spinner rather
+            than instead of it. The onClick handlers, disabled timing, and
+            the Unpublish button's existing confirm-dialog trigger flow are
+            byte-for-byte unchanged. */}
         <div className="flex flex-wrap gap-2">
-          <button
+          <Button
             type="button"
+            variant="solid"
             disabled={busy === 'draft'}
+            loading={busy === 'draft'}
             onClick={() => saveDraft(validate)}
-            className="rounded-md bg-vyoma-blue px-4 py-2 font-sans text-sm font-semibold text-white disabled:opacity-60"
           >
             {busy === 'draft' ? 'Saving…' : 'Save draft'}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="admin-success"
             disabled={busy === 'publish'}
+            loading={busy === 'publish'}
             onClick={() => publish(validate)}
-            className="rounded-md border border-green-700 px-4 py-2 font-sans text-sm font-semibold text-green-700 disabled:opacity-60"
           >
             {busy === 'publish' ? 'Publishing…' : 'Publish'}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="admin-destructive"
             disabled={busy === 'unpublish'}
+            loading={busy === 'unpublish'}
             onClick={() => setConfirmUnpublish(true)}
-            className="rounded-md border border-red-400 px-4 py-2 font-sans text-sm font-semibold text-red-600 disabled:opacity-60"
           >
             {busy === 'unpublish' ? 'Unpublishing…' : 'Unpublish'}
-          </button>
+          </Button>
         </div>
       </div>
 

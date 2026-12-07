@@ -15,7 +15,7 @@ export function SchemesGrid({ schemes, amount = null }) {
           {schemes.map(getPublicSchemeFields).map((s) => (
             <div
               key={s.slug}
-              className="flex flex-col overflow-hidden rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white"
+              className="flex flex-col overflow-hidden rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:-translate-y-1 hover:border-x-vyoma-blue hover:border-b-vyoma-blue hover:shadow-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             >
               <div className="relative aspect-[2/1] w-full">
                 {s.image?.url ? (

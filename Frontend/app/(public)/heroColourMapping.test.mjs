@@ -105,7 +105,13 @@ test('protected sections are untouched: the homepage, Current Work, the Footer, 
   assert.match(homeSrc, /<section className="bg-sky-mist px-8 py-12">/, 'the approved homepage hero must not change');
 });
 
-test('DonateCta/ContactCta\'s own shared default variant (outline-inverse, used by every CtaStrip call site on a dark background) is unchanged -- only the two specific light-background call sites above pass an explicit override', () => {
+test('ContactCta\'s own shared default variant (outline-inverse, used by every CtaStrip call site on a dark background) is unchanged -- only the two specific light-background call sites above pass an explicit override', () => {
   const ctaButtonsSrc = read('components', 'sections', 'CtaButtons.jsx');
-  assert.match(ctaButtonsSrc, /variant = 'outline-inverse'/g);
+  assert.match(ctaButtonsSrc, /variant = 'outline-inverse'/);
+});
+
+test('UI-10: DonateCta\'s own default variant is now \'donation\' (the approved gold treatment), a deliberate visual change from its previous outline-inverse default -- every CtaStrip call site (bg-vyoma-blue, a dark background gold reads well against) picks this up automatically; only openDonate() wiring/behaviour is required to stay unchanged, not the button\'s colour', () => {
+  const ctaButtonsSrc = read('components', 'sections', 'CtaButtons.jsx');
+  assert.match(ctaButtonsSrc, /export function DonateCta\(\{ children = 'Donate', variant = 'donation'/);
+  assert.match(ctaButtonsSrc, /onClick=\{openDonate\}/);
 });

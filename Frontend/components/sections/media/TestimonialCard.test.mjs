@@ -291,9 +291,9 @@ test('no embedded video player, iframe, or new dependency was introduced', () =>
   assert.doesNotMatch(source, /import\(['"]react-player/);
 });
 
-test('card dimensions, layout and colours are unchanged: same 200px media height, same amber-gold divider, same rounded card shell', () => {
+test('card dimensions, layout and colours are unchanged: same 200px media height, same amber-gold divider, same rounded card shell (now additionally carrying UI-10\'s approved hover lift/shadow treatment on the two clickable branches -- an intentional addition, not a dimension/layout/base-colour change)', () => {
   assert.match(source, /className="relative h-\[200px\] border-b-\[3px\] border-b-amber-gold"/);
-  assert.match(source, /className="overflow-hidden rounded-md border border-\[var\(--border-subtle\)\] bg-white"/);
+  assert.match(source, /className="overflow-hidden rounded-md border border-\[var\(--border-subtle\)\] bg-white transition-all duration-\[var\(--duration-normal\)\] ease-\[var\(--ease-standard\)\] hover:-translate-y-1 hover:border-vyoma-blue hover:shadow-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"/);
 });
 
 test('the video-media decision is reused from the shared lib, not reimplemented inline', () => {

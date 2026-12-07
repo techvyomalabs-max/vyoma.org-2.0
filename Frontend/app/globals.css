@@ -51,6 +51,30 @@
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --duration-fast: 0.2s;
   --duration-normal: 0.25s;
+
+  /* UI-10 — global interaction/design-system additions. Primitives here
+     (not plain :root vars) so Tailwind generates matching utilities
+     (bg-donation-gold, text-admin-success, etc.), exactly like every
+     existing colour above. These are genuinely new approved colours (the
+     donation gold is a different shade from the existing --color-amber-
+     gold accent already used for card top-borders) -- not a duplicate of
+     an existing token. */
+  /* Distinct from the existing --color-vyoma-blue-deep (#0b4d8f, used by
+     MetricCard/CurrentWorkStage already) -- that token stays unchanged so
+     this doesn't ripple into unrelated components; this is specifically
+     the approved primary-button hover colour from the design spec. */
+  --color-vyoma-blue-darker: #084783;
+  --color-donation-gold: #e8a525;
+  --color-donation-gold-hover: #ffc44d;
+  --color-donation-ink: #172b40;
+  --color-soft-blue: #e0edf9;
+  --color-soft-blue-hover: #c6def5;
+  --color-admin-success: #16835d;
+  --color-admin-success-hover: #106446;
+  --color-admin-destructive: #c53b3b;
+  --color-admin-destructive-hover: #a22525;
+  --color-dropdown-hover: #e5f1fc;
+  --color-dropdown-hover-text: #084783;
 }
 
 /* Alias tokens (tokens/colors.css) — derived, not primitives, so kept as plain vars */
@@ -130,6 +154,74 @@
 
   a:hover {
     color: var(--color-charcoal);
+  }
+
+  /*
+   * UI-10 — Form Input Focus Effect, centralized. This is deliberately a
+   * single global rule here, not an edit to the ~20+ individual admin CMS
+   * form files that each already define their own near-identical local
+   * `const inputClass = '... rounded-md border border-[var(--border-
+   * subtle)] ...'` constant (e.g. CoreTeamsForm.jsx, FaqGroupsForm.jsx,
+   * ActivitiesForm.jsx, SponsorsForm.jsx, and more), plus the public
+   * ContactForm's own `field` constant and AuthLayout.jsx's admin-login
+   * input -- editing every one of those individually would be exactly the
+   * "unnecessary page-by-page duplication" this task says to avoid.
+   * Because this project already wraps its base resets in @layer base
+   * specifically so Tailwind's own utility classes (a later/higher-
+   * priority layer) win over anything here regardless of specificity (see
+   * this file's own comment above @layer base), any input that already
+   * sets its own border-radius or focus/invalid styling via an explicit
+   * Tailwind utility is completely unaffected -- this only ever fills in
+   * the gap for inputs that don't. Scoped to genuine text-entry controls;
+   * checkboxes/radios (native controls with their own interaction
+   * pattern) and the four button input types are explicitly excluded, and
+   * Button.jsx's own buttons already have their own correct focus-visible
+   * treatment per variant, so button-type inputs are excluded here too to
+   * avoid double-applying a different ring style on top of that.
+   */
+  input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='button'],
+      [type='submit'],
+      [type='reset']
+    ),
+  textarea,
+  select {
+    border-radius: var(--radius-sm);
+  }
+
+  input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='button'],
+      [type='submit'],
+      [type='reset']
+    ):focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    border-color: var(--color-vyoma-blue);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(15, 98, 179, 0.15);
+  }
+
+  /* Error state takes precedence over the decorative focus ring above --
+     the more specific combined selector (both the field's own [aria-
+     invalid] AND :focus-visible matching at once) wins over the plain
+     :focus-visible rule on its own, so a field showing a real validation
+     error never gets silently reassured by a blue "everything is fine"
+     ring while the user is actively correcting it. */
+  input[aria-invalid='true'],
+  textarea[aria-invalid='true'],
+  select[aria-invalid='true'] {
+    border-color: var(--color-admin-destructive);
+  }
+
+  input[aria-invalid='true']:focus-visible,
+  textarea[aria-invalid='true']:focus-visible,
+  select[aria-invalid='true']:focus-visible {
+    border-color: var(--color-admin-destructive);
+    box-shadow: 0 0 0 3px rgba(197, 59, 59, 0.15);
   }
 }
 
@@ -353,5 +445,41 @@
 
   .legal-content li:last-child {
     margin-bottom: 0;
+  }
+
+  /*
+   * UI-10 — animated link underline. A named class (not inline arbitrary-
+   * value utilities) because this is a genuine multi-property animation
+   * (not a single hover: toggle), so it benefits from being documented
+   * once rather than repeating the same long background-gradient trick on
+   * every call site. `currentColor` means it always matches the link's own
+   * text colour, so it reads correctly on both light and dark backgrounds
+   * with zero per-use configuration. The underline grows from 0% to 100%
+   * width (left-to-right) rather than toggling a static border, which is
+   * what makes it "animated" rather than a plain hover-only underline.
+   * `focus-visible` triggers the identical animation so keyboard users get
+   * the same feedback sighted mouse users do (never only `:hover`).
+   * `motion-reduce:` matches this project's own established pattern (see
+   * PageLoadingSkeleton.jsx) for honouring prefers-reduced-motion: the
+   * underline still shows on hover, it simply appears immediately instead
+   * of growing.
+   */
+  .link-underline {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: left bottom;
+    background-repeat: no-repeat;
+    background-size: 0% 2px;
+    transition: background-size var(--duration-fast) var(--ease-standard);
+  }
+
+  .link-underline:hover,
+  .link-underline:focus-visible {
+    background-size: 100% 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .link-underline {
+      transition: none;
+    }
   }
 }

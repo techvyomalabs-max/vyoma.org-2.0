@@ -85,7 +85,7 @@ export function TestimonialCard({ item, featured = false }) {
     );
 
     return (
-      <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white">
+      <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:-translate-y-1 hover:border-vyoma-blue hover:shadow-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0">
         {hasPlayableVideo ? (
           <a href={url} target="_blank" rel="noopener noreferrer" className="block" aria-label={`Watch ${item.name}'s video testimonial`}>
             {media}
@@ -134,7 +134,7 @@ export function TestimonialCard({ item, featured = false }) {
       </div>
     );
     return (
-      <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white">
+      <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:-translate-y-1 hover:border-vyoma-blue hover:shadow-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0">
         {/* QA Bug 19 Stage 5C final correction — a minimal, safe "view
             full size" affordance, reusing the exact same external-link
             convention the video branch above already uses (target=_blank,

@@ -35,7 +35,12 @@ test('the two existing rows (desktop cluster/mobile toggle, and the desktop nav-
 
 test('centering uses only plain flexbox alignment -- no arbitrary margins, no absolute/fixed positioning, and no CSS transforms were introduced on the logo or its new wrapper', () => {
   const navOpenIndex = source.indexOf('<nav className="relative z-40 flex items-center gap-3');
-  const mobilePanelIndex = source.indexOf('function MobileNavPanel');
+  // Scoped to the logo + its wrapper specifically (not the whole Header()
+  // body) -- UI-10 deliberately added a hover:-translate-y-0.5 lift to the
+  // navbar's own Donate button later in this same function, which is an
+  // approved, intentional design-spec change, not a logo-centering
+  // regression this test should flag.
+  const mobilePanelIndex = source.indexOf('<div className="hidden md:flex flex-wrap items-center justify-end gap-5">');
   const headerSection = source.slice(navOpenIndex, mobilePanelIndex);
   assert.doesNotMatch(headerSection, /\bmt-\[| \bmb-\[|\btranslate-y|\btransform\b/);
   // The only `absolute` elements inside Header() itself remain the

@@ -283,7 +283,12 @@ export async function razorpayWebhook(req, res, next) {
     // no donation matched above. Record one from the payment itself -- but
     // only for pages listed in RAZORPAY_DONATION_PAGE_IDS, so other products
     // sold on the same Razorpay account never get a donation receipt.
-    if (!handled && event.event === 'payment.captured' && payment?.status === 'captured') {
+    // order.paid is accepted too: its payload includes the order, so the
+    // page can be matched without a Razorpay API call. A payment that
+    // arrives as both events is recorded once (upsert on the payment id)
+    // and gets one receipt (sendDonationReceiptIfNeeded is idempotent).
+    const isPaidEvent = event.event === 'payment.captured' || event.event === 'order.paid';
+    if (!handled && isPaidEvent && payment?.status === 'captured') {
       const pageId = await matchDonationPage(event);
       if (pageId) {
         const donation = await recordPaymentPageDonation({ payment, orderId, pageId });

@@ -160,6 +160,44 @@ test('a captured payment that belongs to no configured Payment Page and no known
   assert.equal(graphCalls.length, 0);
 });
 
+// Real Razorpay payment.captured payloads for Payment Pages do not name the
+// page; the order does. order.paid carries the order, so no API call (and no
+// API IP whitelist) is involved.
+const orderPaid = (payment, order) => ({
+  event: 'order.paid',
+  created_at: Math.floor(Date.now() / 1000),
+  payload: { payment: { entity: payment }, order: { entity: order } },
+});
+
+test('order.paid matches the Payment Page from the order in the payload, without fetching anything from Razorpay', async () => {
+  const payment = pagePayment('pay_order_paid_1', { payment_page_id: undefined });
+  const order = { id: payment.order_id, entity: 'order', status: 'paid', payment_page_id: 'pl_TestIndianPage1', notes: {} };
+  const { res } = await sendWebhook(orderPaid(payment, order));
+  assert.equal(res.status, 200);
+  const d = await DonationModel.findOne({ razorpayPaymentId: 'pay_order_paid_1' }).lean();
+  assert.ok(d, 'the donation is recorded');
+  assert.equal(d.razorpayPaymentPageId, 'pl_TestIndianPage1');
+  assert.equal(graphCalls.filter((c) => !c.url.includes('graph.facebook.com')).length, 0, 'no call other than WhatsApp');
+});
+
+test('the same payment arriving as payment.captured and order.paid is recorded once and receipted once', async () => {
+  const payment = pagePayment('pay_both_events');
+  const order = { id: payment.order_id, entity: 'order', status: 'paid', notes: {} };
+  await sendWebhook(captured(payment));
+  await sendWebhook(orderPaid(payment, order));
+  assert.equal(await DonationModel.countDocuments({ razorpayPaymentId: 'pay_both_events' }), 1);
+  assert.equal(graphCalls.filter((c) => c.url.endsWith('/messages')).length, 1);
+});
+
+test('an order.paid for another product on the same account is ignored', async () => {
+  const before = await DonationModel.countDocuments();
+  const payment = pagePayment('pay_other_order_paid', { payment_page_id: undefined, notes: { course: 'Gita' } });
+  const order = { id: payment.order_id, entity: 'order', status: 'paid', notes: {} };
+  const { res } = await sendWebhook(orderPaid(payment, order));
+  assert.equal(res.status, 200);
+  assert.equal(await DonationModel.countDocuments(), before);
+});
+
 test('an FCRA Payment Page donation is flagged fcra even when charged in INR', async () => {
   await sendWebhook(captured(pagePayment('pay_page_fcra', { payment_page_id: 'pl_TestForeignPage2' })));
   const d = await DonationModel.findOne({ razorpayPaymentId: 'pay_page_fcra' }).lean();

@@ -33,7 +33,57 @@ import { resolveApiBase } from '@/lib/apiConfig';
 const REDIRECT_HOP_COOKIE = 'vyoma_redirect_hops';
 const REDIRECT_LOOP_LIMIT = 5;
 
-export async function middleware(request) {
+// PERF: a short-lived, bounded per-process cache of lookup results, so a
+// page (and every navbar prefetch of it) costs one Backend round trip per
+// path per minute instead of one per request. Both outcomes are cached --
+// "no rule" (the overwhelmingly common case) as null -- but only from a
+// successful (2xx) lookup; a failed lookup is never cached, so a Backend
+// hiccup can't pin a path to "no redirect". A new or edited redirect rule
+// therefore takes effect within LOOKUP_CACHE_TTL_MS.
+const LOOKUP_CACHE_TTL_MS = 60_000;
+const LOOKUP_CACHE_MAX_ENTRIES = 500;
+const lookupCache = new Map(); // pathname -> { rule, expiresAt }
+
+function getCachedLookup(pathname) {
+  const entry = lookupCache.get(pathname);
+  if (!entry) return undefined;
+  if (entry.expiresAt <= Date.now()) {
+    lookupCache.delete(pathname);
+    return undefined;
+  }
+  return entry.rule;
+}
+
+function setCachedLookup(pathname, rule) {
+  if (lookupCache.size >= LOOKUP_CACHE_MAX_ENTRIES && !lookupCache.has(pathname)) {
+    lookupCache.delete(lookupCache.keys().next().value); // oldest entry first
+  }
+  lookupCache.set(pathname, { rule, expiresAt: Date.now() + LOOKUP_CACHE_TTL_MS });
+}
+
+function redirectFor(rule, request, search, hopCount) {
+  // Absolute http(s) destinations (an off-site redirect) pass through
+  // as-is; a site-relative destination is resolved against this same
+  // request's own origin. The query string is preserved exactly as the
+  // incoming request had it -- resolveRedirect() itself never sees or
+  // matches on it (same as the Express middleware/CloudFront Function),
+  // so this is the one place it needs to be re-attached.
+  const destination = /^https?:\/\//i.test(rule.toPath) ? rule.toPath : new URL(`${rule.toPath}${search}`, request.url);
+  const redirectRes = NextResponse.redirect(destination, rule.statusCode === 302 ? 302 : 301);
+  // 10s is ample for even a slow chain of a few hops to complete; short
+  // enough that it never lingers as stale state in the browser afterward.
+  redirectRes.cookies.set(REDIRECT_HOP_COOKIE, String(hopCount + 1), {
+    maxAge: 10,
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax',
+  });
+  return redirectRes;
+}
+
+// Next.js 16 renamed the "middleware" file convention to "proxy"
+// (middleware.js still ran, with a deprecation warning).
+export async function proxy(request) {
   const { pathname, search } = request.nextUrl;
 
   try {
@@ -68,31 +118,23 @@ export async function middleware(request) {
     // (see the header comment); the planned CloudFront Function replaces it
     // in production with an edge-local check that has no origin round trip
     // at all on a cache hit.
+    const cached = getCachedLookup(pathname);
+    if (cached !== undefined) {
+      return cached ? redirectFor(cached, request, search, hopCount) : NextResponse.next();
+    }
+
     const lookupUrl = `${apiBase}/public/redirects/resolve?path=${encodeURIComponent(pathname)}`;
     const res = await fetch(lookupUrl, { signal: AbortSignal.timeout(3000) });
     if (!res.ok) return NextResponse.next();
 
     const body = await res.json();
     const rule = body?.data;
-    if (!rule?.toPath) return NextResponse.next();
-
-    // Absolute http(s) destinations (an off-site redirect) pass through
-    // as-is; a site-relative destination is resolved against this same
-    // request's own origin. The query string is preserved exactly as the
-    // incoming request had it -- resolveRedirect() itself never sees or
-    // matches on it (same as the Express middleware/CloudFront Function),
-    // so this is the one place it needs to be re-attached.
-    const destination = /^https?:\/\//i.test(rule.toPath) ? rule.toPath : new URL(`${rule.toPath}${search}`, request.url);
-    const redirectRes = NextResponse.redirect(destination, rule.statusCode === 302 ? 302 : 301);
-    // 10s is ample for even a slow chain of a few hops to complete; short
-    // enough that it never lingers as stale state in the browser afterward.
-    redirectRes.cookies.set(REDIRECT_HOP_COOKIE, String(hopCount + 1), {
-      maxAge: 10,
-      path: '/',
-      httpOnly: true,
-      sameSite: 'lax',
-    });
-    return redirectRes;
+    if (!rule?.toPath) {
+      setCachedLookup(pathname, null);
+      return NextResponse.next();
+    }
+    setCachedLookup(pathname, { toPath: rule.toPath, statusCode: rule.statusCode });
+    return redirectFor(rule, request, search, hopCount);
   } catch {
     // A lookup failure (timeout, Backend unreachable, malformed response)
     // must never block a real page from rendering -- fall through to
@@ -103,9 +145,9 @@ export async function middleware(request) {
 
 // Excludes static assets, Next.js internals, and the Backend-proxied API
 // routes this app doesn't have (none today) -- every other path, including
-// one that will turn out to be a real page, still gets the one lookup
-// call; a miss (the overwhelmingly common case) costs one fast network
-// round-trip and then proceeds to normal routing unchanged.
+// one that will turn out to be a real page, still gets the lookup -- at
+// most one Backend round trip per path per LOOKUP_CACHE_TTL_MS (see the
+// cache above); a miss then proceeds to normal routing unchanged.
 export const config = {
   matcher: ['/((?!_next/static|_next/image|favicon.ico|images/|manifest.webmanifest|robots.txt|sitemap.xml).*)'],
 };

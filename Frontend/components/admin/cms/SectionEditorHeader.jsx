@@ -23,21 +23,21 @@ export function SectionEditorHeader({ pageName, sectionName, description, public
   };
 
   return (
-    <div className="mb-4 flex flex-wrap items-start justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-sky-mist/40 p-3">
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-sky-mist/50 p-4 shadow-sm">
       <div>
-        <p className="font-sans text-xs font-bold uppercase tracking-wide text-charcoal/60">
+        <p className="font-sans text-xs font-bold uppercase tracking-wide text-teal">
           {pageName} &middot; {sectionName}
         </p>
-        {description && <p className="mt-0.5 font-sans text-sm text-charcoal/70">{description}</p>}
-        {error && <p className="mt-0.5 font-sans text-xs text-red-600">{error}</p>}
+        {description && <p className="mt-1 font-sans text-sm text-charcoal/80">{description}</p>}
+        {error && <p className="mt-1 font-sans text-xs font-medium text-admin-destructive">{error}</p>}
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {publicPath && (
           <a
             href={publicPath}
             target="_blank"
             rel="noreferrer"
-            className="rounded-md border border-vyoma-blue px-2.5 py-1.5 font-sans text-xs font-semibold text-vyoma-blue"
+            className="rounded-md border border-vyoma-blue bg-white px-3 py-1.5 font-sans text-xs font-semibold text-vyoma-blue transition-colors duration-[var(--duration-fast)] hover:bg-vyoma-blue hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
           >
             View on website
           </a>
@@ -45,7 +45,7 @@ export function SectionEditorHeader({ pageName, sectionName, description, public
         <button
           type="button"
           onClick={handlePreview}
-          className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1.5 font-sans text-xs font-semibold text-charcoal"
+          className="cursor-pointer rounded-md border border-[var(--border-subtle)] bg-white px-3 py-1.5 font-sans text-xs font-semibold text-charcoal transition-colors duration-[var(--duration-fast)] hover:bg-sky-mist focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
         >
           Preview draft
         </button>

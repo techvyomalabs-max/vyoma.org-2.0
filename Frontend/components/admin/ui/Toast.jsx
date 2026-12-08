@@ -36,11 +36,20 @@ export function ToastProvider({ children }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`rounded-md px-4 py-2.5 font-sans text-sm font-semibold text-white shadow-lg ${
-              t.tone === 'error' ? 'bg-red-600' : 'bg-green-700'
+            role="status"
+            className={`flex items-center gap-3 rounded-md border border-white/15 px-4 py-2.5 font-sans text-sm font-semibold text-white shadow-hover ${
+              t.tone === 'error' ? 'bg-admin-destructive' : 'bg-admin-success'
             }`}
           >
-            {t.message}
+            <span>{t.message}</span>
+            <button
+              type="button"
+              onClick={() => dismiss(t.id)}
+              aria-label="Dismiss notification"
+              className="cursor-pointer rounded px-1 text-xs text-white/85 hover:bg-white/15 hover:text-white"
+            >
+              ✕
+            </button>
           </div>
         ))}
       </div>

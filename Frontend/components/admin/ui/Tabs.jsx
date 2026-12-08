@@ -13,10 +13,10 @@ export function Tabs({ tabs, active, onChange }) {
           role="tab"
           aria-selected={active === tab.key}
           onClick={() => onChange(tab.key)}
-          className={`-mb-px rounded-t-md border-b-2 px-3.5 py-2 font-sans text-sm font-semibold ${
+          className={`-mb-px cursor-pointer rounded-t-md border-b-2 px-3.5 py-2 font-sans text-sm font-semibold transition-colors duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
             active === tab.key
-              ? 'border-vyoma-blue text-vyoma-blue'
-              : 'border-transparent text-charcoal/60 hover:text-charcoal'
+              ? 'border-vyoma-blue bg-sky-mist/40 text-vyoma-blue'
+              : 'border-transparent text-charcoal/75 hover:bg-sky-mist/40 hover:text-charcoal'
           }`}
         >
           {tab.label}

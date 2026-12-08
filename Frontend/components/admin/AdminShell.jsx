@@ -199,8 +199,8 @@ function NavLink({ href, label, Icon, active, onNavigate }) {
     <Link
       href={href}
       onClick={onNavigate}
-      className={`flex items-center gap-3 rounded-md px-3 py-2.5 font-sans text-sm font-medium transition-colors ${
-        active ? 'bg-vyoma-blue text-white' : 'text-white/75 hover:bg-white/10 hover:text-white'
+      className={`flex items-center gap-3 rounded-md px-3 py-2 font-sans text-sm font-medium transition-colors duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+        active ? 'bg-vyoma-blue text-white shadow-sm' : 'text-white/80 hover:bg-white/10 hover:text-white'
       }`}
     >
       {Icon && <Icon className="h-4 w-4 shrink-0" />}
@@ -214,20 +214,20 @@ function NavGroup({ group, pathname, onNavigate }) {
   const [open, setOpen] = useState(true); // default-expanded — currently the only group, and small
 
   return (
-    <div>
+    <div className="my-0.5">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 font-sans text-sm font-medium ${
-          groupActive ? 'text-white' : 'text-white/75 hover:bg-white/10 hover:text-white'
+        className={`flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 font-sans text-sm font-medium transition-colors duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+          groupActive ? 'text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'
         }`}
       >
         <group.Icon className="h-4 w-4 shrink-0" />
         <span className="flex-1 text-left">{group.label}</span>
-        <ChevronIcon className={`h-3.5 w-3.5 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} />
+        <ChevronIcon className={`h-3.5 w-3.5 shrink-0 transition-transform duration-[var(--duration-fast)] ${open ? 'rotate-90' : ''}`} />
       </button>
       {open && (
-        <div className="ml-4 flex flex-col gap-0.5 border-l border-white/10 pl-3">
+        <div className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l border-white/15 pl-3">
           {group.items.map((item) => (
             <NavLink key={item.href} href={item.href} label={item.label} active={isActive(pathname, item.href)} onNavigate={onNavigate} />
           ))}
@@ -290,24 +290,43 @@ export function AdminShell({ children }) {
     <div className="flex h-screen flex-col overflow-hidden">
       {authed && (
         <header className="flex h-11 shrink-0 items-center justify-between bg-charcoal px-4">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
-              className="rounded p-1 text-white md:hidden"
+              className="rounded p-1 text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white md:hidden"
             >
               <MenuIcon className="h-5 w-5" />
             </button>
-            <span className="font-sans text-sm font-semibold text-white">Vyoma Admin</span>
+            <Link
+              href="/admin/dashboard"
+              className="flex items-center gap-2 font-sans text-sm font-semibold text-white hover:text-sky-mist"
+            >
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-vyoma-blue text-[11px] font-bold text-white">
+                V
+              </span>
+              Vyoma Admin
+            </Link>
           </div>
           <div className="flex items-center gap-3">
-            <span className="hidden font-sans text-xs text-white/80 sm:inline">
-              {user?.name} <span className="text-white/50">({user?.roleKey})</span>
+            <Link
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+              className="hidden rounded border border-white/20 px-2 py-0.5 font-sans text-xs text-white/85 transition-colors hover:bg-white/10 hover:text-white sm:inline-flex"
+            >
+              View site ↗
+            </Link>
+            <span className="hidden items-center gap-1.5 font-sans text-xs text-white/85 sm:inline-flex">
+              <span>{user?.name}</span>
+              <span className="rounded-pill bg-white/15 px-2 py-0.5 text-[11px] font-medium text-white/90">
+                {user?.roleKey}
+              </span>
             </span>
             <button
               onClick={logout}
-              className="rounded border border-white/30 px-2.5 py-1 font-sans text-xs font-semibold text-white hover:bg-white/10"
+              className="cursor-pointer rounded border border-white/30 px-2.5 py-1 font-sans text-xs font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
             >
               Log out
             </button>
@@ -333,8 +352,19 @@ export function AdminShell({ children }) {
         {/* Mobile drawer */}
         {authed && mobileOpen && (
           <div className="fixed inset-0 z-50 md:hidden">
-            <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
+            <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px]" onClick={() => setMobileOpen(false)} />
             <aside className="absolute inset-y-0 left-0 w-64 overflow-y-auto bg-charcoal py-3 shadow-xl">
+              <div className="mb-2 flex items-center justify-between border-b border-white/10 px-4 pb-2.5">
+                <span className="font-sans text-sm font-semibold text-white">Navigation</span>
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close navigation"
+                  className="rounded px-2 py-0.5 font-sans text-xs font-semibold text-white/80 hover:bg-white/10 hover:text-white"
+                >
+                  ✕
+                </button>
+              </div>
               <SidebarNav pathname={pathname} user={user} onNavigate={() => setMobileOpen(false)} />
             </aside>
           </div>

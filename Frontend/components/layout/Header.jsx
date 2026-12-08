@@ -272,8 +272,8 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
             <Link
               href={CONTACT_LINK.href}
               onClick={onNavigate}
-              className={`block rounded-md px-3 py-3 font-sans text-[17px] ${
-                isActive(CONTACT_LINK.href) ? 'font-bold text-white' : 'font-normal text-white/80'
+              className={`block rounded-md px-3 py-3 font-sans text-[17px] transition-colors duration-[var(--duration-fast)] hover:bg-white/10 ${
+                isActive(CONTACT_LINK.href) ? 'font-bold text-white' : 'font-normal text-white/90'
               }`}
             >
               {CONTACT_LINK.label}
@@ -318,8 +318,8 @@ function MobileNavItem({ item, isActive, activeSubmenuHref, openGroup, setOpenGr
         <Link
           href={item.href}
           onClick={onNavigate}
-          className={`block flex-1 rounded-md px-3 py-3 font-sans text-[17px] ${
-            active ? 'font-bold text-white' : 'font-normal text-white/80'
+          className={`block flex-1 rounded-md px-3 py-3 font-sans text-[17px] transition-colors duration-[var(--duration-fast)] hover:bg-white/10 ${
+            active ? 'font-bold text-white' : 'font-normal text-white/90'
           }`}
         >
           {item.label}
@@ -331,7 +331,7 @@ function MobileNavItem({ item, isActive, activeSubmenuHref, openGroup, setOpenGr
             aria-controls={panelId}
             aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${item.label} submenu`}
             onClick={() => setOpenGroup(isOpen ? null : item.label)}
-            className="flex items-center justify-center p-3 text-white/70 hover:text-white"
+            className="flex items-center justify-center rounded-md p-3 text-white/85 transition-colors duration-[var(--duration-fast)] hover:bg-white/10 hover:text-white"
           >
             <ChevronIcon className={`h-4 w-4 transition-transform duration-[var(--duration-fast)] ${isOpen ? 'rotate-180' : ''}`} />
           </button>
@@ -344,7 +344,7 @@ function MobileNavItem({ item, isActive, activeSubmenuHref, openGroup, setOpenGr
               <Link
                 href={c.href}
                 onClick={onNavigate}
-                className={`block rounded-md px-3 py-2.5 font-sans text-base ${
+                className={`block rounded-md px-3 py-2.5 font-sans text-base transition-colors duration-[var(--duration-fast)] hover:bg-white/10 ${
                   activeChildHref === c.href ? 'font-bold text-white' : 'font-normal text-white/70'
                 }`}
               >
@@ -599,7 +599,7 @@ function SearchBox({ onNavigate } = {}) {
           onBlur={() => !value && setOpen(false)}
           aria-label="Search the site"
           placeholder="Search the site…"
-          className="mr-2 w-[200px] rounded-md border border-white/40 bg-white/12 px-3 py-1.5 font-sans text-sm text-white outline-none placeholder:text-white/75"
+          className="mr-2 w-[200px] rounded-md border border-white/40 bg-white/12 px-3 py-1.5 font-sans text-sm text-white outline-none placeholder:text-white/75 transition-colors duration-[var(--duration-fast)] focus:border-white/80 focus:bg-white/20"
         />
       )}
       <button

@@ -3,6 +3,7 @@ import { getHomeContent } from '@/services/pageService';
 import { StatCard } from '@/components/common/StatCard';
 import { TopicPill } from '@/components/common/TopicPill';
 import { Badge } from '@/components/common/Badge';
+import { Button } from '@/components/common/Button';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
 import { HeroCarousel } from '@/components/sections/home/HeroCarousel';
 import { DonateCta, ContactCta } from '@/components/sections/CtaButtons';
@@ -65,7 +66,7 @@ export default async function HomePage() {
           ))}
           <Link
             href="/credibility/compliances-registrations"
-            className="inline-flex items-center justify-center rounded-md border-[1.5px] border-white px-4 py-1.5 font-sans text-xs font-semibold text-white hover:bg-white hover:text-vyoma-blue"
+            className="inline-flex items-center justify-center rounded-md border-[1.5px] border-white px-4 py-1.5 font-sans text-xs font-semibold text-white transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-white hover:text-vyoma-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             {COMPLIANCE_STRIP.ctaLabel}
           </Link>
@@ -93,24 +94,23 @@ export default async function HomePage() {
             {active(HOME_TESTIMONIALS).map((t) => (
               <div
                 key={t.name}
-                className="rounded-md bg-vyoma-blue p-6 transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:scale-[1.04] hover:shadow-inverse-hover"
+                className="flex flex-col rounded-lg border border-white/15 bg-vyoma-blue p-6 shadow-card transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:-translate-y-1 hover:shadow-inverse-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
-                <div className="mb-4 h-[140px] w-[140px]">
+                <div className="mb-4 h-[140px] w-[140px] overflow-hidden rounded-xl ring-2 ring-white/25">
                   <ImagePlaceholder src={t.image?.url} alt={t.image?.alt || t.name} shape="rect" caption="Photo" />
                 </div>
-                <div className="mb-4 font-sans text-base italic leading-normal text-white">&ldquo;{t.quote}&rdquo;</div>
-                <div className="font-sans font-bold text-[15px] text-white">{t.name}</div>
-                <div className="font-sans text-sm text-[var(--text-inverse-muted)]">{t.role}</div>
+                <div className="mb-5 flex-1 font-sans text-base italic leading-normal text-white">&ldquo;{t.quote}&rdquo;</div>
+                <div className="border-t border-white/15 pt-3">
+                  <div className="font-sans font-bold text-[15px] text-white">{t.name}</div>
+                  <div className="font-sans text-sm text-[var(--text-inverse-muted)]">{t.role}</div>
+                </div>
               </div>
             ))}
           </div>
-          <div className="mt-7 text-center">
-            <Link
-              href="/media/testimonials"
-              className="inline-flex items-center justify-center rounded-md bg-vyoma-blue px-[18px] py-2 font-sans text-sm font-semibold text-white hover:bg-vyoma-blue-deep"
-            >
+          <div className="mt-8 text-center">
+            <Button href="/media/testimonials" variant="solid">
               Read more testimonials
-            </Link>
+            </Button>
           </div>
         </div>
       </section>
@@ -141,7 +141,7 @@ function SponsorLogo({ s }) {
   const box = (
     <div
       title={s.name}
-      className="flex items-center justify-center rounded-md border border-black/[0.08] p-0.5"
+      className="flex items-center justify-center rounded-md border border-black/[0.08] p-1 shadow-sm transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:-translate-y-0.5 hover:shadow-card motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       style={{ width: s.width, height: s.height, background: s.bg }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -149,7 +149,12 @@ function SponsorLogo({ s }) {
     </div>
   );
   return s.website ? (
-    <a href={s.website} target="_blank" rel="noopener noreferrer">
+    <a
+      href={s.website}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
+    >
       {box}
     </a>
   ) : (
@@ -160,7 +165,7 @@ function SponsorLogo({ s }) {
 function ActivityCard({ a }) {
   const word = a.title.split(' ')[0];
   const inner = (
-    <div className="relative isolate flex min-h-[210px] flex-col justify-end gap-4 overflow-hidden rounded-2xl bg-vyoma-blue p-6 shadow-[0_4px_14px_rgba(0,0,0,0.08)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_44px_rgba(23,54,120,0.3)]">
+    <div className="group relative isolate flex min-h-[210px] flex-col justify-end gap-4 overflow-hidden rounded-2xl border border-white/15 bg-vyoma-blue p-6 shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-inverse-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       {a.icon?.url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -178,17 +183,21 @@ function ActivityCard({ a }) {
         </span>
       )}
       <h3 className="m-0 font-sans text-2xl font-bold text-white">{a.title}</h3>
-      {a.description && <p className="m-0 font-sans text-sm text-white/75">{a.description}</p>}
+      {a.description && <p className="m-0 font-sans text-sm leading-normal text-white/90">{a.description}</p>}
       <span className="inline-flex items-center gap-2 font-sans text-[15px] font-semibold text-white">
-        {a.link.label} <span>→</span>
+        {a.link.label} <span className="transition-transform duration-[var(--duration-fast)] group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0">→</span>
       </span>
     </div>
   );
+  const linkClass =
+    'block rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue';
   return a.link.external ? (
-    <a href={a.link.href} target="_blank" rel="noopener noreferrer">
+    <a href={a.link.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
       {inner}
     </a>
   ) : (
-    <Link href={a.link.href}>{inner}</Link>
+    <Link href={a.link.href} className={linkClass}>
+      {inner}
+    </Link>
   );
 }

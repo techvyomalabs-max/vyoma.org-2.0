@@ -79,7 +79,7 @@ export function HeroCarousel({ slides }) {
         </div>
         <div className="w-full min-w-0 flex-[2_1_480px] sm:min-w-[280px]">
           <div onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
-            <div className="relative aspect-[2/1] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
+            <div className="relative aspect-[2/1] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] shadow-card">
               {slides.map((s, i) => (
                 <div
                   key={i}
@@ -103,14 +103,14 @@ export function HeroCarousel({ slides }) {
               <button
                 onClick={() => setIdx((i) => (i - 1 + n) % n)}
                 aria-label="Previous photo"
-                className="absolute bottom-2.5 left-3 z-[2] flex h-[30px] w-[30px] items-center justify-center rounded-full bg-black/35 text-base text-white"
+                className="absolute bottom-2.5 left-3 z-[2] flex h-[32px] w-[32px] cursor-pointer items-center justify-center rounded-full bg-black/35 text-base text-white backdrop-blur-sm transition-colors duration-[var(--duration-fast)] hover:bg-black/55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 ‹
               </button>
               <button
                 onClick={() => setIdx((i) => (i + 1) % n)}
                 aria-label="Next photo"
-                className="absolute bottom-2.5 right-3 z-[2] flex h-[30px] w-[30px] items-center justify-center rounded-full bg-black/35 text-base text-white"
+                className="absolute bottom-2.5 right-3 z-[2] flex h-[32px] w-[32px] cursor-pointer items-center justify-center rounded-full bg-black/35 text-base text-white backdrop-blur-sm transition-colors duration-[var(--duration-fast)] hover:bg-black/55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 ›
               </button>
@@ -119,7 +119,7 @@ export function HeroCarousel({ slides }) {
               <button
                 onClick={() => setPaused((p) => !p)}
                 aria-label={paused ? 'Play slideshow' : 'Pause slideshow'}
-                className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-vyoma-blue/15 p-0 text-[10px] text-vyoma-blue"
+                className="flex h-[24px] w-[24px] cursor-pointer items-center justify-center rounded-full bg-vyoma-blue/15 p-0 text-[10px] text-vyoma-blue transition-colors duration-[var(--duration-fast)] hover:bg-vyoma-blue/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
               >
                 {paused ? '▶' : '❙❙'}
               </button>
@@ -128,9 +128,9 @@ export function HeroCarousel({ slides }) {
                   key={i}
                   onClick={() => setIdx(i)}
                   aria-label={`Show photo ${i + 1}`}
-                  className={`h-2.5 w-2.5 rounded-full p-0 transition-colors duration-300 ${
-                    i === idx ? 'bg-vyoma-blue' : 'bg-vyoma-blue/30'
-                  }`}
+                  className={`h-2.5 cursor-pointer rounded-full p-0 transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+                    i === idx ? 'w-6' : 'w-2.5 hover:bg-vyoma-blue/55'
+                  } ${i === idx ? 'bg-vyoma-blue' : 'bg-vyoma-blue/30'}`}
                 />
               ))}
             </div>

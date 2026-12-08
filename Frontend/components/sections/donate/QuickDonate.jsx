@@ -1,13 +1,100 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/common/Button';
 import { createDonationOrder, verifyDonation } from '@/services/donationService';
 import { loadRazorpayScript } from '@/lib/loadRazorpayScript';
+import { DEFAULT_PAYMENT_PAGE_URLS, resolveDonateMode, resolvePaymentPageUrl } from './donationPaymentPages.mjs';
 
 const PRESETS = [1000, 2500, 5000, 10000];
 const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || null;
+
+// See donationPaymentPages.mjs. Default: hosted Razorpay Payment Pages, the
+// same flow as the original vyoma.org.
+const DONATE_MODE = resolveDonateMode(process.env.NEXT_PUBLIC_DONATE_MODE);
+const PAYMENT_PAGE_URLS = {
+  india: resolvePaymentPageUrl(process.env.NEXT_PUBLIC_RAZORPAY_PAGE_URL_INDIA, DEFAULT_PAYMENT_PAGE_URLS.india),
+  foreign: resolvePaymentPageUrl(process.env.NEXT_PUBLIC_RAZORPAY_PAGE_URL_FOREIGN, DEFAULT_PAYMENT_PAGE_URLS.foreign),
+};
+
+const PATHS = [
+  ['india', 'Indian citizen (80G)'],
+  ['foreign', 'Foreign / NRI (FCRA)'],
+];
+
+export function QuickDonate(props) {
+  return DONATE_MODE === 'checkout' ? <QuickDonateCheckout {...props} /> : <QuickDonatePaymentPages />;
+}
+
+// Same as the original vyoma.org: the donor pays on Razorpay's hosted page
+// and enters their details there. The receipt is sent by the backend when
+// Razorpay's webhook reports the payment (Backend paymentPage.js).
+function QuickDonatePaymentPages() {
+  const [path, setPath] = useState('india');
+  const isIndia = path === 'india';
+
+  return (
+    <section className="bg-white px-8 py-12">
+      <div className="mx-auto max-w-[1000px]">
+        <h2 className="mb-2 text-center font-sans text-h2 font-bold text-vyoma-blue">Quick & Easy Donate</h2>
+        <p className="mx-auto mb-7 max-w-[560px] text-center font-sans text-[15px] text-charcoal/75">
+          Two paths — the FCRA account for foreign gifts is kept separate from our Indian 80G account.
+        </p>
+        <div className="mx-auto mb-6 flex max-w-[460px] justify-center gap-1 rounded-pill bg-sky-mist p-1">
+          {PATHS.map(([key, l]) => (
+            <button
+              key={key}
+              onClick={() => setPath(key)}
+              aria-pressed={path === key}
+              className={`flex-1 rounded-pill px-3.5 py-2.5 font-sans text-sm font-bold ${
+                path === key ? 'bg-vyoma-blue text-white' : 'bg-transparent text-vyoma-blue'
+              }`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        <div className="mx-auto max-w-[460px] rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-6 py-[26px] text-center">
+          <p className="mb-5 font-sans text-[15px] leading-normal text-charcoal">
+            {isIndia
+              ? 'You will complete your donation on our secure Razorpay page. Your 80G donation receipt is sent to you after the payment.'
+              : 'For donors outside India and NRIs. You will complete your donation on our secure Razorpay page for our FCRA-registered account. Your receipt is sent to you after the payment.'}
+          </p>
+
+          {/* UI-10A: same approved gold "donation" button as the on-site
+              checkout's Donate Now, rendered as a link to the Payment Page. */}
+          <Button
+            href={PAYMENT_PAGE_URLS[path]}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="donation"
+            size="lg"
+            className="w-full"
+          >
+            Donate Now
+          </Button>
+
+          <div className="mt-3 font-sans text-[13px] text-charcoal">
+            {isIndia ? (
+              <>
+                <strong>80G tax benefit</strong> on eligible donations
+              </>
+            ) : (
+              <>
+                Processed via our <strong>FCRA-registered</strong> account
+              </>
+            )}
+          </div>
+          <Link href="/donate#bank-transfer" className="mt-2 inline-block font-sans text-[13px] text-vyoma-blue underline">
+            Prefer a bank transfer? View bank details
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 // QA Bug 1 fix: mirrors ContactForm.jsx/ContactPageForm.jsx's own NAME_RE/
 // EMAIL_RE exactly. Previously this form only checked `!name.trim()` /
@@ -44,6 +131,21 @@ function sanitizeAmountInput(raw) {
   return stripped;
 }
 
+// WhatsApp number (required here -- the receipt is sent to it) and PAN
+// (optional, printed on the 80G receipt). Kept separate from validateDonor
+// so the name/email rules above stay byte-identical to the sibling forms.
+const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+
+function validateContact({ phone, pan }) {
+  const errors = {};
+  const digits = phone.replace(/\D/g, '');
+  if (!phone.trim()) errors.phone = 'WhatsApp number is required.';
+  else if (digits.length < 10 || digits.length > 15) errors.phone = 'Enter a valid WhatsApp number (with country code if outside India).';
+  const cleanPan = pan.toUpperCase().replace(/\s/g, '');
+  if (cleanPan && !PAN_RE.test(cleanPan)) errors.pan = 'PAN should look like ABCDE1234F (or leave it blank).';
+  return errors;
+}
+
 // Week 4 Decision W4-3: this component only ever attempts a real checkout
 // when it's given a real `schemeSlug` (i.e. rendered on
 // /donate/[schemeSlug], which always has one — see that page). Rendered on
@@ -57,7 +159,9 @@ function sanitizeAmountInput(raw) {
 // app/(public)/donate/[schemeSlug]/page.js (reads it back out and passes
 // it in here) -- instead of every fresh mount silently resetting to the
 // 2500 default and discarding whatever the donor had already chosen.
-export function QuickDonate({ schemeSlug = null, initialAmount = null }) {
+// (Exported QuickDonate above passes all props through, so initialAmount
+// still reaches this on-site checkout when NEXT_PUBLIC_DONATE_MODE=checkout.)
+function QuickDonateCheckout({ schemeSlug = null, initialAmount = null }) {
   const router = useRouter();
   const [path, setPath] = useState('india');
   const [amountInput, setAmountInput] = useState(
@@ -66,6 +170,8 @@ export function QuickDonate({ schemeSlug = null, initialAmount = null }) {
   const amount = Number(amountInput) || 0;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [pan, setPan] = useState('');
   const [stage, setStage] = useState('idle'); // idle | creating_order | awaiting_checkout | verifying | verified | error | cancelled
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -104,7 +210,7 @@ export function QuickDonate({ schemeSlug = null, initialAmount = null }) {
       router.push('/donate#bank-transfer');
       return;
     }
-    const donorErrors = validateDonor({ name, email });
+    const donorErrors = { ...validateDonor({ name, email }), ...validateContact({ phone, pan }) };
     if (Object.keys(donorErrors).length > 0) {
       setFieldErrors(donorErrors);
       return;
@@ -117,7 +223,12 @@ export function QuickDonate({ schemeSlug = null, initialAmount = null }) {
     setStage('creating_order');
     let order;
     try {
-      order = await createDonationOrder({ schemeSlug, amount, currency: 'INR', donor: { name: name.trim(), email: email.trim() } });
+      order = await createDonationOrder({
+        schemeSlug,
+        amount,
+        currency: 'INR',
+        donor: { name: name.trim(), email: email.trim(), phone: phone.trim(), pan: pan.toUpperCase().replace(/\s/g, '') || undefined },
+      });
     } catch (err) {
       setStage('error');
       setError(
@@ -151,7 +262,7 @@ export function QuickDonate({ schemeSlug = null, initialAmount = null }) {
       currency: order.currency,
       name: 'Vyoma Linguistic Labs Foundation',
       description: schemeSlug,
-      prefill: { name: name.trim(), email: email.trim() },
+      prefill: { name: name.trim(), email: email.trim(), contact: phone.trim() },
       handler: async (response) => {
         setStage('verifying');
         try {
@@ -188,7 +299,7 @@ export function QuickDonate({ schemeSlug = null, initialAmount = null }) {
           <div className="mb-2 font-sans text-lg font-bold text-green-700">Namaste — thank you.</div>
           <p className="font-sans text-sm text-charcoal">
             Your {sym}
-            {amount.toLocaleString('en-IN')} donation has been verified. A receipt will be emailed to {email}.
+            {amount.toLocaleString('en-IN')} donation has been verified. Your receipt is on its way to {email} and to your WhatsApp.
           </p>
         </div>
       </section>
@@ -283,6 +394,33 @@ export function QuickDonate({ schemeSlug = null, initialAmount = null }) {
                   className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 font-sans text-sm text-charcoal"
                 />
                 {fieldErrors.email && <p className="mt-1 font-sans text-[13px] text-red-600">{fieldErrors.email}</p>}
+              </div>
+              <div>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  aria-label="WhatsApp number"
+                  placeholder="WhatsApp number (receipt is sent here)"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  aria-invalid={!!fieldErrors.phone}
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 font-sans text-sm text-charcoal"
+                />
+                {fieldErrors.phone && <p className="mt-1 font-sans text-[13px] text-red-600">{fieldErrors.phone}</p>}
+              </div>
+              <div>
+                <input
+                  type="text"
+                  aria-label="PAN (optional)"
+                  placeholder="PAN (optional, for 80G)"
+                  maxLength={10}
+                  value={pan}
+                  onChange={(e) => setPan(e.target.value.toUpperCase())}
+                  aria-invalid={!!fieldErrors.pan}
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 font-sans text-sm uppercase text-charcoal"
+                />
+                {fieldErrors.pan && <p className="mt-1 font-sans text-[13px] text-red-600">{fieldErrors.pan}</p>}
               </div>
             </div>
           )}

@@ -25,6 +25,38 @@ Running it for real, for the first time, against a real staging/production
 database is itself part of go-live readiness, not something this task
 performs.
 
+### Automatic deploys (added 2026-12-04 — manager approval requested)
+
+Merges to `main` are deployed automatically to the Lightsail server — staging
+or production — once CI passes (`.github/workflows/deploy-lightsail.yml` →
+`deploy/lightsail/ci-deploy.sh` → `deploy/lightsail/deploy.sh`). The
+"fresh backup immediately before deploying" rule above still applies, and is
+met automatically:
+
+- `deploy.sh` (with `BACKUP_REF=auto`) runs
+  `Backend/scripts/backup/backupDatabase.mjs --commit` on the server **after
+  the new release is built and immediately before the live release is
+  switched**. If the backup fails for any reason, the deploy stops and the
+  live site is left unchanged.
+- The backup lands in a fresh timestamped folder under `~/vyoma/backups/` on
+  the server (newest 10 kept); its path is recorded with the SHA, the
+  previous SHA and the GitHub Actions run in `~/vyoma/deploys.log` (§2).
+- The same guards as a manual backup apply: the protected database is
+  refused, only the allow-listed database is backed up, the dump is
+  verified, and the connection string is never printed.
+
+Limits of this exception:
+
+- These backups live **on the server itself**, so they are not the
+  independent backup copy required by §10 / `Backend/STAGING.md`. Keep
+  Lightsail automatic snapshots on, and copy a recent backup off the server
+  (to `E:\vyoma-migration-backups\`) on a regular schedule and before any
+  risky release.
+- Deploys (automatic or manual) **never run data migration scripts** (§6).
+  When a release needs one, run it manually, with a fresh, independently
+  copied backup, per `Backend/STAGING.md` — and consider pausing the deploy
+  workflow until it has run.
+
 ## 2. Release / version identification
 
 Before deploying, record:

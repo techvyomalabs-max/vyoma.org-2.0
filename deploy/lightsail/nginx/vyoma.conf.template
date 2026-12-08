@@ -1,0 +1,76 @@
+# nginx site for vyoma.org 2.0 on Lightsail (deploy/lightsail/README.md).
+# setup-server.sh renders this into /etc/nginx/sites-available/vyoma by
+# replacing __FRONTEND_DOMAIN__ and __API_DOMAIN__. HTTPS is added afterwards
+# by `certbot --nginx`, which edits the rendered file in place.
+#
+# Both apps listen only on the instance itself; only ports 22/80/443 are open
+# in the Lightsail firewall.
+
+upstream vyoma_frontend {
+    server 127.0.0.1:3000;
+    keepalive 16;
+}
+
+upstream vyoma_backend {
+    server 127.0.0.1:4000;
+    keepalive 16;
+}
+
+# --- Frontend (Next.js) -----------------------------------------------------
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __FRONTEND_DOMAIN__;
+
+    # Never serve dotfiles (.env, .git ...) even if one ends up under a path
+    # nginx could reach. Keeps /.well-known for certbot's HTTP challenge.
+    location ~ /\.(?!well-known) { deny all; }
+
+    location / {
+        proxy_pass http://vyoma_frontend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_read_timeout 60s;
+    }
+
+    # Next's hashed build assets never change for a given URL.
+    location /_next/static/ {
+        proxy_pass http://vyoma_frontend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Connection "";
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+}
+
+# --- Backend API (Express) --------------------------------------------------
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __API_DOMAIN__;
+
+    location ~ /\.(?!well-known) { deny all; }
+
+    # Media uploads are capped at 15 MB in media.admin.controller.js; allow a
+    # little over that so the API (not nginx) returns the friendly error.
+    client_max_body_size 16m;
+
+    location / {
+        proxy_pass http://vyoma_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        # One proxy hop -> Backend/.env must set TRUST_PROXY=1 so rate limits
+        # and audit logs see the visitor's IP, not 127.0.0.1.
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        # Photo background removal can take a while on a small instance.
+        proxy_read_timeout 180s;
+        proxy_send_timeout 180s;
+    }
+}

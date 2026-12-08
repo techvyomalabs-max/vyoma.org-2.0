@@ -61,36 +61,17 @@ export default async function CoreTeamPage() {
             {toActiveContentArray(t.people).map((p, i) => (
               <div key={p.name} className="w-[260px] max-w-full text-center">
                 <div className="mx-auto mb-2.5 h-[170px] w-[170px]">
-                  {/* IMG-01 (reopened): fit="flat" always -- the exact
-                      photo at its real aspect ratio via object-contain
-                      (never cropped, never stretched). Previously the
-                      leftover-space fill alternated between white and
-                      sky-mist to match this section's own alternating
-                      background, but that meant Core Team and the
-                      Leadership page (whose own photo cards are always
-                      white, section background notwithstanding) used two
-                      DIFFERENT backdrop treatments -- confirmed, via fresh
-                      screenshots, to be the actual remaining
-                      inconsistency, not a leftover per-group mismatch.
-                      Always white here now matches Leadership's own
-                      treatment exactly, giving both pages one single,
-                      consistent photo-container treatment regardless of
-                      which section/group a person is in. This is strictly
-                      a CSS container fix: it cannot repaint a background
-                      that is baked into a specific photo's own real pixels
-                      (an outdoor backdrop, an office wall, a different
-                      studio colour, etc.) -- those remain genuinely
-                      different per-photo, and are listed as a manual
-                      photo-editing dependency in this cycle's report where
-                      a photo's own real background would otherwise still
-                      look inconsistent against a plain white card. */}
+                  {/* IMG-01: preserve the full photo without cropping or stretching.
+                      A transparent backdrop lets each section's own white
+                      or sky-mist background show through. Opaque backgrounds
+                      baked into original photos require separate image editing. */}
                   <ImagePlaceholder
                     src={p.image?.url}
                     alt={p.image?.alt || p.name}
                     shape="rounded"
                     caption="Photo"
                     fit="flat"
-                    backdropColor="#ffffff"
+                    backdropColor="transparent"
                   />
                 </div>
                 <div className="font-sans text-base font-bold text-vyoma-blue">{p.name}</div>

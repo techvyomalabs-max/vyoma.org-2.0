@@ -17,6 +17,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const css = fs.readFileSync(path.join(__dirname, 'globals.css'), 'utf8');
 const privacySource = fs.readFileSync(path.join(__dirname, '(public)', 'privacy', 'page.js'), 'utf8');
 const termsSource = fs.readFileSync(path.join(__dirname, '(public)', 'terms', 'page.js'), 'utf8');
+const layoutSource = fs.readFileSync(
+  path.join(__dirname, '..', 'components', 'sections', 'legal', 'LegalPageLayout.jsx'),
+  'utf8'
+);
 
 // Matches the selector only at the start of a line (plus its leading
 // indentation), so a comment that merely *mentions* a selector as prose
@@ -34,31 +38,28 @@ function ruleBodyFor(selector, source) {
 // --- Both pages apply the identical legal-content class, alongside the
 // existing prose-blog class (never replacing it) --------------------------
 
-// QA Bug 15 (second reopening): the wrapper div's class attribute is
-// unchanged, but the rendering line now reads BODY through the approved
-// render-only stripBlankLegalParagraphs() normalization (see
-// Frontend/lib/stripBlankLegalParagraphs.mjs and its own dedicated test
-// file for that function's full coverage) rather than BODY directly --
-// the div itself is also now written across multiple lines rather than
-// one. Both assertions below are updated to match exactly, confirming
-// both pages still use the SAME rendering mechanism (dangerouslySetInnerHTML),
-// the same shared normalization utility, and the same unchanged wrapper
-// classes -- no unrelated rendering or layout change was introduced.
-test('Privacy applies legal-content alongside the existing prose-blog class, with every other existing wrapper class unchanged, and renders BODY through the approved stripBlankLegalParagraphs normalization', () => {
-  assert.match(
-    privacySource,
-    /<div\s*\n\s*className="prose-blog legal-content font-sans text-\[17px\] leading-normal text-charcoal"\s*\n\s*dangerouslySetInnerHTML=\{\{ __html: stripBlankLegalParagraphs\(BODY\) \}\}\s*\n\s*\/>/
-  );
+// UI-11 (reopened): both page.js files now delegate their rendering to one
+// shared LegalPageLayout component (components/sections/legal/
+// LegalPageLayout.jsx) -- extracted because they were byte-for-byte
+// identical past their own content-fetch call. Each page.js keeps its own
+// independent route, its own getPrivacyContent()/getTermsContent() call,
+// and its own generateMetadata() -- only the shared SHELL moved, never the
+// routes or the rendered content. stripBlankLegalParagraphs is applied
+// inside the shared layout now, not per-page, but is still the exact same
+// render-only normalization (see Frontend/lib/stripBlankLegalParagraphs.mjs).
+test('Privacy delegates to the shared LegalPageLayout, passing its own TITLE/EFFECTIVE_DATE/BODY -- no inline rendering duplicated from Terms', () => {
+  assert.match(privacySource, /import \{ LegalPageLayout \} from '@\/components\/sections\/legal\/LegalPageLayout';/);
+  assert.match(privacySource, /return <LegalPageLayout title=\{TITLE\} effectiveDate=\{EFFECTIVE_DATE\} body=\{BODY\} \/>;/);
+  assert.doesNotMatch(privacySource, /dangerouslySetInnerHTML/, 'rendering must live in the shared layout only, not duplicated here');
 });
 
-test('Terms applies legal-content alongside the existing prose-blog class, with every other existing wrapper class unchanged, and renders BODY through the approved stripBlankLegalParagraphs normalization', () => {
-  assert.match(
-    termsSource,
-    /<div\s*\n\s*className="prose-blog legal-content font-sans text-\[17px\] leading-normal text-charcoal"\s*\n\s*dangerouslySetInnerHTML=\{\{ __html: stripBlankLegalParagraphs\(BODY\) \}\}\s*\n\s*\/>/
-  );
+test('Terms delegates to the shared LegalPageLayout, passing its own TITLE/EFFECTIVE_DATE/BODY -- no inline rendering duplicated from Privacy', () => {
+  assert.match(termsSource, /import \{ LegalPageLayout \} from '@\/components\/sections\/legal\/LegalPageLayout';/);
+  assert.match(termsSource, /return <LegalPageLayout title=\{TITLE\} effectiveDate=\{EFFECTIVE_DATE\} body=\{BODY\} \/>;/);
+  assert.doesNotMatch(termsSource, /dangerouslySetInnerHTML/, 'rendering must live in the shared layout only, not duplicated here');
 });
 
-test('Privacy and Terms apply the exact same wrapper div markup -- byte-identical except for the content-fetch call and component name (already true before this fix, confirmed unaffected by it)', () => {
+test('Privacy and Terms apply the exact same page-level markup -- byte-identical except for the content-fetch call, component name, and metadata path (confirms neither page silently re-implements its own rendering)', () => {
   const stripIdentity = (src) =>
     src
       .replace(/getPrivacyContent|getTermsContent/g, 'getLegalContent')
@@ -67,35 +68,53 @@ test('Privacy and Terms apply the exact same wrapper div markup -- byte-identica
   assert.equal(stripIdentity(privacySource), stripIdentity(termsSource));
 });
 
-test('existing content fetch functions, SEO metadata construction, and effective-date rendering are unchanged on both pages', () => {
+test('existing content fetch functions, SEO metadata construction, and each page\'s OWN independent route path are unchanged', () => {
   for (const src of [privacySource, termsSource]) {
     assert.match(src, /const \{ TITLE, EFFECTIVE_DATE, BODY \} = await get(?:Privacy|Terms)Content\(\);/);
-    assert.match(src, /\{EFFECTIVE_DATE && \(/);
-    assert.match(src, /Effective date: \{EFFECTIVE_DATE\}/);
     assert.match(src, /export async function generateMetadata\(\) \{/);
     assert.match(src, /const \{ SEO, TITLE \} = await get(?:Privacy|Terms)Content\(\);/);
   }
+  assert.match(privacySource, /path: '\/privacy'/);
+  assert.match(termsSource, /path: '\/terms'/);
 });
 
-test('the existing 820px max-width container is unchanged on both pages, with the sitewide standardized section padding (UI-05: py-12, down from py-16)', () => {
-  assert.match(privacySource, /<section className="bg-white px-8 py-12">/);
-  assert.match(privacySource, /<div className="mx-auto max-w-\[820px\]">/);
-  assert.match(termsSource, /<section className="bg-white px-8 py-12">/);
-  assert.match(termsSource, /<div className="mx-auto max-w-\[820px\]">/);
+test('UI-11: the shared layout\'s content container is now max-w-[900px] (widened from 820px, per the approved Option B spec) with responsive horizontal padding (16px mobile / 24px tablet / 32px desktop, via px-4 sm:px-6 lg:px-8 -- replacing the previous flat px-8)', () => {
+  assert.match(layoutSource, /<section className="bg-white px-4 py-12 sm:px-6 lg:px-8">/);
+  assert.match(layoutSource, /<div className="mx-auto max-w-\[900px\]">/);
 });
 
-test('the shared PageHero is used identically on both pages, unchanged', () => {
-  assert.match(privacySource, /<PageHero eyebrow="Legal" eyebrowSize="text-\[16px\]" title=\{TITLE\} \/>/);
-  assert.match(termsSource, /<PageHero eyebrow="Legal" eyebrowSize="text-\[16px\]" title=\{TITLE\} \/>/);
+test('the shared PageHero (eyebrow="Legal") is used in the shared layout -- both pages still get the Vyoma blue hero with their own page-specific title', () => {
+  assert.match(layoutSource, /<PageHero eyebrow="Legal" eyebrowSize="text-\[16px\]" title=\{title\} \/>/);
 });
 
-test('dangerouslySetInnerHTML is still the only HTML-rendering mechanism on both pages, now fed BODY through the approved render-only stripBlankLegalParagraphs normalization rather than directly', () => {
-  assert.match(privacySource, /dangerouslySetInnerHTML=\{\{ __html: stripBlankLegalParagraphs\(BODY\) \}\}/);
-  assert.match(termsSource, /dangerouslySetInnerHTML=\{\{ __html: stripBlankLegalParagraphs\(BODY\) \}\}/);
-  // Confirms both pages import the SAME shared utility -- never a
-  // per-page duplicate -- so they can never drift apart from each other.
-  assert.match(privacySource, /import \{ stripBlankLegalParagraphs \} from '@\/lib\/stripBlankLegalParagraphs\.mjs';/);
-  assert.match(termsSource, /import \{ stripBlankLegalParagraphs \} from '@\/lib\/stripBlankLegalParagraphs\.mjs';/);
+test('dangerouslySetInnerHTML (fed through the approved stripBlankLegalParagraphs normalization) is the only HTML-rendering mechanism, now defined once in the shared layout', () => {
+  assert.match(layoutSource, /dangerouslySetInnerHTML=\{\{ __html: stripBlankLegalParagraphs\(body\) \}\}/);
+  assert.match(layoutSource, /import \{ stripBlankLegalParagraphs \} from '@\/lib\/stripBlankLegalParagraphs\.mjs';/);
+});
+
+test('UI-11: body text is now text-base leading-[1.8] (16px/1.8, the approved Option B spec), replacing the previous text-[17px] leading-normal (17px/1.6) -- scoped to this one shared component, not a global prose-blog/typography change', () => {
+  assert.match(layoutSource, /className="prose-blog legal-content font-sans text-base leading-\[1\.8\] text-charcoal"/);
+  assert.doesNotMatch(layoutSource, /text-\[17px\] leading-normal/);
+});
+
+test('effective date is mb-8 (32px, the approved Option B section-spacing minimum) and still 14px (text-sm) muted grey (text-charcoal\\/60)', () => {
+  assert.match(layoutSource, /<p className="mb-8 font-sans text-sm text-charcoal\/60">Effective date: \{effectiveDate\}<\/p>/);
+});
+
+test('mandatory design clarification: the shared layout renders NO Privacy/Terms cross-navigation, no tabs, and no link to the other legal page -- each route shows only its own content', () => {
+  assert.doesNotMatch(layoutSource, /href="\/privacy"/);
+  assert.doesNotMatch(layoutSource, /href="\/terms"/);
+  // No <Link>/<a> element of any kind in the shared layout at all -- the
+  // only way a cross-page nav link could exist, so this rules it out
+  // entirely rather than guessing at its exact wording.
+  assert.doesNotMatch(layoutSource, /<Link\b|<a\b/);
+  assert.doesNotMatch(layoutSource, /<nav\b/);
+  assert.doesNotMatch(layoutSource, /role="tablist"|<Tabs\b/);
+});
+
+test('neither privacy/page.js nor terms/page.js references the other page\'s route, confirming no cross-page navigation was added at the route level either', () => {
+  assert.doesNotMatch(privacySource, /\/terms/);
+  assert.doesNotMatch(termsSource, /\/privacy/);
 });
 
 // --- Heading typography and spacing -----------------------------------
@@ -130,6 +149,59 @@ test('h3 is 20px, font-weight 600 (overriding the shared 700), with a readable l
 test('the first heading has its margin-top trimmed, so it does not sit unbalanced below the effective-date line', () => {
   const body = ruleBodyFor('.legal-content > :where(h1, h2, h3):first-child {', css);
   assert.match(body, /margin-top:\s*0/);
+});
+
+// --- UI-11 (reopened): the REAL root-cause fix -- section titles are
+// actual <strong><u>N. Title</u></strong> runs inside a <p>/<li>, never a
+// genuine <h1-3> tag (confirmed directly against Backend/scripts/seedData/
+// privacy.js and terms.js: 14 and 26 such runs respectively, zero real
+// heading tags in either). The h1/h2/h3 rules above were therefore
+// completely inert on the live content; this is what actually fixes the
+// reported "insufficient visual hierarchy". ------------------------------
+
+test('a <p> or <li> whose direct child <strong> itself directly contains a <u> is styled as a real section heading (21px/600/32px top margin/the site heading colour), with the underline itself removed (a presentation choice, never touching the stored <u> tag or content)', () => {
+  const body = ruleBodyFor('.legal-content :where(p, li):has(> strong > u) {', css);
+  assert.match(body, /font-size:\s*21px/);
+  assert.match(body, /font-weight:\s*600/);
+  assert.match(body, /margin-top:\s*32px/);
+  assert.match(body, /margin-bottom:\s*12px/);
+  assert.match(body, /color:\s*var\(--text-heading\)/);
+  const underlineBody = ruleBodyFor('.legal-content :where(p, li):has(> strong > u) u {', css);
+  assert.match(underlineBody, /text-decoration:\s*none/);
+});
+
+test('this heading-pattern selector never matches ordinary inline emphasis -- it requires a direct <strong> > <u> nesting, not just any <strong> anywhere', () => {
+  const body = ruleBodyFor('.legal-content :where(p, li):has(> strong > u) {', css);
+  // The selector string itself (captured via a wider slice, since
+  // ruleBodyFor only returns the declaration body) is checked separately:
+  const selectorLine = css.slice(css.indexOf('.legal-content :where(p, li):has(> strong > u) {'));
+  assert.match(selectorLine, /^\.legal-content :where\(p, li\):has\(> strong > u\) \{/);
+  void body; // declaration body already covered by the previous test
+});
+
+test('the heading-pattern first-child margin-top is trimmed, same as the h1/h2/h3 first-child rule above', () => {
+  const body = ruleBodyFor('.legal-content > :where(p, li):has(> strong > u):first-child {', css);
+  assert.match(body, /margin-top:\s*0/);
+});
+
+test('the heading-pattern last-child margin-bottom is explicitly trimmed too (a deliberate, redundant safeguard independent of exact CSS specificity)', () => {
+  const body = ruleBodyFor('.legal-content > :where(p, li):has(> strong > u):last-child {', css);
+  assert.match(body, /margin-bottom:\s*0/);
+});
+
+test('confirmed against the real seed content: both files use <strong><u> exclusively for section titles (14 in Privacy, 26 in Terms) -- never for ordinary mid-sentence emphasis like defined terms in quotes', () => {
+  const privacyBody = fs.readFileSync(
+    path.join(__dirname, '..', '..', 'Backend', 'scripts', 'seedData', 'privacy.js'),
+    'utf8'
+  );
+  const termsBody = fs.readFileSync(
+    path.join(__dirname, '..', '..', 'Backend', 'scripts', 'seedData', 'terms.js'),
+    'utf8'
+  );
+  const privacyHeadingCount = (privacyBody.match(/<strong><u>/g) || []).length;
+  const termsHeadingCount = (termsBody.match(/<strong><u>/g) || []).length;
+  assert.equal(privacyHeadingCount, 14);
+  assert.equal(termsHeadingCount, 26);
 });
 
 // --- Paragraph spacing ---------------------------------------------------

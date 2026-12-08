@@ -410,6 +410,49 @@
     line-height: 1.4;
   }
 
+  /*
+   * UI-11 (reopened) — root cause of "insufficient visual hierarchy":
+   * confirmed directly against Backend/scripts/seedData/privacy.js and
+   * terms.js that neither page's real stored content contains a single
+   * genuine <h1>/<h2>/<h3> tag -- every numbered section title (14 in
+   * Privacy, 26 in Terms) is actually a plain <p> or single-item-<ol>'s
+   * <li> whose content is wrapped in <strong><u>...</u></strong> (a
+   * WordPress-era "fake heading" convention: bold + underline standing in
+   * for a real heading tag). The h1/h2/h3 rules above were therefore
+   * completely inert on the live content -- this is the actual fix.
+   * :has(> strong > u) matches a <p>/<li> with a direct <strong> child
+   * that itself has a direct <u> child -- regardless of an extra empty
+   * <strong></strong> sibling some sections also carry (a confirmed,
+   * harmless content quirk; :has() only needs ONE matching descendant
+   * shape, other siblings don't prevent it). This never matches ordinary
+   * inline emphasis like <p>(“<strong>Terms</strong>”)</p>, since those
+   * <strong> tags never contain a nested <u>. The inner <u> itself gets
+   * text-decoration: none -- a real heading doesn't need the underline
+   * that was only ever faking the missing heading tag; removing it here
+   * is a presentation choice, not a content change (the underlying <u>
+   * tag, and therefore the stored HTML, is completely untouched).
+   * Deliberately scoped to <p>/<li> + this exact nested shape only -- not
+   * every <strong> everywhere -- so no other bold text (mid-sentence
+   * emphasis, defined-term quotes) is affected.
+   */
+  .legal-content :where(p, li):has(> strong > u) {
+    display: block;
+    margin-top: 32px;
+    margin-bottom: 12px;
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-heading);
+  }
+
+  .legal-content > :where(p, li):has(> strong > u):first-child {
+    margin-top: 0;
+  }
+
+  .legal-content :where(p, li):has(> strong > u) u {
+    text-decoration: none;
+  }
+
   .legal-content p {
     margin-bottom: 16px;
   }
@@ -440,6 +483,17 @@
      below the legal body (before the section/page ends) doesn't look
      larger than the rhythm between every other block above it. */
   .legal-content > :where(h1, h2, h3, p, ol, ul):last-child {
+    margin-bottom: 0;
+  }
+
+  /* Explicit, deliberately redundant with the rule above -- declared
+     after it so it wins regardless of exactly how :has()'s own
+     specificity compares, guaranteeing the same last-child trim applies
+     if the final content block ever happens to be a heading-pattern
+     paragraph (unlikely in practice -- a heading is always followed by
+     body text in the real content -- but this makes it correct either
+     way rather than relying on an untested specificity calculation). */
+  .legal-content > :where(p, li):has(> strong > u):last-child {
     margin-bottom: 0;
   }
 

@@ -17,8 +17,27 @@ const donationSchema = new mongoose.Schema(
     donor: {
       name: String,
       email: String,
+      phone: String, // digits incl. country code, e.g. 919876543210 -- for the WhatsApp receipt
+      pan: String, // printed on the 80G receipt / needed for Form 10BD; optional
+      address: String,
     },
-    schemeId: { type: mongoose.Schema.Types.ObjectId, ref: 'DonationScheme', required: true },
+    // 'checkout' = the site's own Razorpay Checkout (orders created by this
+    // server). 'payment_page' = a hosted Razorpay Payment Page
+    // (pages.razorpay.com links), recorded from the webhook because this
+    // server never sees that order being created.
+    source: { type: String, enum: ['checkout', 'payment_page'], default: 'checkout' },
+    razorpayPaymentPageId: { type: String, default: null },
+    fcra: { type: Boolean, default: false }, // foreign contribution -- receipt has no 80G line
+    // Raw form fields a Payment Page collected (Razorpay sends them as payment notes).
+    paymentNotes: { type: mongoose.Schema.Types.Mixed, default: null },
+    paidAt: { type: Date, default: null },
+    schemeId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'DonationScheme',
+      required: function schemeRequired() {
+        return this.source !== 'payment_page';
+      },
+    },
     schemeSlug: { type: String, required: true },
     amount: { type: Number, required: true },
     currency: { type: String, default: 'INR' },
@@ -36,6 +55,20 @@ const donationSchema = new mongoose.Schema(
       sentAt: { type: Date, default: null },
       lastAttemptAt: { type: Date, default: null },
       failureReason: { type: String, default: null }, // sanitized message only — never an error object, never credentials
+      // Per-channel delivery, so a retry after a partial failure only re-sends
+      // the channel that failed (the donor never gets the same email twice).
+      // `receipt.status` above stays the overall claim/summary.
+      email: {
+        status: { type: String, enum: ['pending', 'sent', 'failed', 'skipped'], default: 'pending' },
+        sentAt: { type: Date, default: null },
+        failureReason: { type: String, default: null },
+      },
+      whatsapp: {
+        status: { type: String, enum: ['pending', 'sent', 'failed', 'skipped'], default: 'pending' },
+        sentAt: { type: Date, default: null },
+        messageId: { type: String, default: null },
+        failureReason: { type: String, default: null },
+      },
     },
   },
   { timestamps: true }

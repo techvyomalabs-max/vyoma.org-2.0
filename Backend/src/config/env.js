@@ -150,6 +150,43 @@ export const env = {
     keyId: process.env.RAZORPAY_KEY_ID || null,
     keySecret: process.env.RAZORPAY_KEY_SECRET || null,
     webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || null,
+    // Hosted Payment Pages (pages.razorpay.com/pl_.../view) whose payments are
+    // donations. The webhook is account-wide, so a payment from any other page
+    // or product on the same Razorpay account never gets a donation receipt.
+    donationPageIds: (process.env.RAZORPAY_DONATION_PAGE_IDS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+    // Subset of the above that are FCRA (foreign / NRI) pages -- their
+    // receipts never carry the 80G line, whatever currency was charged.
+    fcraPageIds: (process.env.RAZORPAY_FCRA_PAGE_IDS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  },
+  // WhatsApp Cloud API (Meta). Unset = the WhatsApp receipt is not sent and
+  // is recorded as failed (retryable via the admin "Resend receipt" action);
+  // the email receipt is unaffected.
+  whatsapp: {
+    phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || null,
+    accessToken: process.env.WHATSAPP_ACCESS_TOKEN || null,
+    graphVersion: process.env.WHATSAPP_GRAPH_VERSION || 'v23.0',
+    templateName: process.env.WHATSAPP_DONATION_TEMPLATE || 'donation_receipt',
+    templateLanguage: process.env.WHATSAPP_TEMPLATE_LANGUAGE || 'en',
+    defaultCountryCode: process.env.WHATSAPP_DEFAULT_COUNTRY_CODE || '91',
+  },
+  // Printed on the donation receipt PDF. Any unset line is left off the PDF
+  // (never a placeholder) -- fill these from the 80G/12A certificates.
+  org: {
+    name: process.env.ORG_LEGAL_NAME || 'Vyoma Linguistic Labs Foundation',
+    address: process.env.ORG_ADDRESS || null,
+    pan: process.env.ORG_PAN || null,
+    reg80G: process.env.ORG_80G_REG_NO || null,
+    reg80GDate: process.env.ORG_80G_REG_DATE || null,
+    email: process.env.ORG_CONTACT_EMAIL || null,
+    website: process.env.ORG_WEBSITE || 'https://vyoma.org',
+    receiptPrefix: process.env.RECEIPT_PREFIX || 'VLLF',
+    signatory: process.env.RECEIPT_SIGNATORY || null,
   },
   // Shared with the Frontend's DRAFT_MODE_SECRET (same value) — gates
   // draftData exposure on the public content route for CMS "Preview draft"
@@ -230,6 +267,7 @@ export const isBackgroundRemovalEnabled = () => env.backgroundRemovalEnabled;
 // with host/port/user/pass but no "from" address would attempt to send with
 // a null From header, which real SMTP servers/providers typically reject.
 export const isSmtpConfigured = () => !!(env.smtp.host && env.smtp.port && env.smtp.user && env.smtp.pass && env.smtp.from);
+export const isWhatsAppConfigured = () => !!(env.whatsapp.phoneNumberId && env.whatsapp.accessToken);
 export const isAuthSecretConfigured = () => !!(process.env.JWT_ACCESS_SECRET && process.env.JWT_REFRESH_SECRET);
 
 // Guards server.js's auto-seed-on-empty-Content startup behavior. Defaults

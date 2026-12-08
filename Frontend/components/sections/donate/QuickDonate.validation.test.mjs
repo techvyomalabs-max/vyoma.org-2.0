@@ -73,14 +73,28 @@ test('the name and email inputs render an accessible, per-field error with aria-
   assert.match(source, /\{fieldErrors\.email && <p className="mt-1 font-sans text-\[13px\] text-red-600">\{fieldErrors\.email\}<\/p>\}/);
 });
 
-test('the existing amount validation, donation payload, and Razorpay prefill are unchanged', () => {
+test('the existing amount validation is unchanged, and the payload/prefill keep name and email as before', () => {
   assert.match(source, /if \(!Number\.isFinite\(amount\) \|\| amount <= 0\) \{/);
-  assert.match(source, /donor: \{ name: name\.trim\(\), email: email\.trim\(\) \}/);
-  assert.match(source, /prefill: \{ name: name\.trim\(\), email: email\.trim\(\) \}/);
+  // Donation receipts on WhatsApp: the payload and prefill now also carry
+  // the donor's WhatsApp number (and optional PAN); name/email are unchanged.
+  assert.match(source, /donor: \{ name: name\.trim\(\), email: email\.trim\(\), phone: phone\.trim\(\), pan: /);
+  assert.match(source, /prefill: \{ name: name\.trim\(\), email: email\.trim\(\), contact: phone\.trim\(\) \}/);
 });
 
 test('the foreign/NRI bank-transfer path and the Razorpay-not-configured messages are unchanged', () => {
   assert.match(source, /router\.push\('\/donate#bank-transfer'\);/);
   assert.match(source, /'Online payment is not yet enabled for this site\. Please try again later or use a bank transfer\.'/);
   assert.match(source, /'Online payment is not yet fully configured\. Please try again later\.'/);
+});
+
+test('WhatsApp number is required and validated, PAN is optional but must be well-formed, both with per-field errors', () => {
+  const body = functionBody(source, 'function validateContact({ phone, pan }) {', '\n}');
+  assert.match(body, /if \(!phone\.trim\(\)\) errors\.phone = 'WhatsApp number is required\.';/);
+  assert.match(body, /digits\.length < 10 \|\| digits\.length > 15/);
+  assert.match(body, /if \(cleanPan && !PAN_RE\.test\(cleanPan\)\) errors\.pan = /);
+  assert.ok(source.includes('const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;'));
+  const handle = functionBody(source, 'const handleDonate = async () => {', '\n  };');
+  assert.match(handle, /validateDonor\(\{ name, email \}\), \.\.\.validateContact\(\{ phone, pan \}\)/);
+  assert.match(source, /aria-invalid=\{!!fieldErrors\.phone\}/);
+  assert.match(source, /aria-invalid=\{!!fieldErrors\.pan\}/);
 });

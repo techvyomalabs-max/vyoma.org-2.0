@@ -66,7 +66,11 @@ test('DON-06: the amount field is a sanitized text input (inputMode="numeric"), 
 });
 
 test('DON-06: initialAmount (from the URL) seeds the starting amount, falling back to the existing 2500 default when absent/invalid', () => {
-  assert.match(source, /export function QuickDonate\(\{ schemeSlug = null, initialAmount = null \}\)/);
+  // The on-site checkout lives in QuickDonateCheckout (used when
+  // NEXT_PUBLIC_DONATE_MODE=checkout); the exported QuickDonate passes all
+  // props through to it, so initialAmount still arrives.
+  assert.match(source, /function QuickDonateCheckout\(\{ schemeSlug = null, initialAmount = null \}\)/);
+  assert.match(source, /<QuickDonateCheckout \{\.\.\.props\} \/>/);
   assert.match(source, /Number\.isFinite\(initialAmount\) && initialAmount > 0 \? String\(initialAmount\) : '2500'/);
 });
 

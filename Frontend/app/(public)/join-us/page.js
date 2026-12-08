@@ -39,16 +39,22 @@ export default async function JoinUsPage() {
         maxWidth="max-w-[720px]"
       />
 
-      <section className="bg-white px-8 py-12">
-        <div className="mx-auto grid max-w-[1100px] gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }}>
+      <section className="bg-white px-6 py-12 sm:px-8">
+        <div className="mx-auto grid max-w-[1240px] gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {TRACKS.map((t) => (
             <Link
               key={t.title}
               href={t.href}
-              className="block rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white p-6 text-left"
+              className="group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white p-6 text-left shadow-card transition-all duration-[var(--duration-normal)] hover:-translate-y-0.5 hover:border-vyoma-blue/40 hover:shadow-hover"
             >
-              <div className="mb-2 font-sans text-h3 font-bold text-vyoma-blue">{t.title}</div>
-              <div className="font-sans text-base leading-normal text-charcoal">{t.body}</div>
+              <div>
+                <div className="mb-2 font-display text-xl font-semibold text-vyoma-blue-deep">{t.title}</div>
+                <div className="font-sans text-[15px] leading-relaxed text-charcoal/80">{t.body}</div>
+              </div>
+              <span className="mt-5 inline-flex items-center gap-1.5 border-t border-[var(--border-subtle)] pt-3.5 font-sans text-sm font-semibold text-vyoma-blue">
+                <span>Explore pathway</span>
+                <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
+              </span>
             </Link>
           ))}
         </div>

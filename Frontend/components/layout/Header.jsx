@@ -96,133 +96,110 @@ export function Header() {
   }, [openItem]);
 
   return (
-    <nav className="relative z-40 flex items-center gap-3 bg-vyoma-blue px-8 py-3 border-b border-white/25">
-      {/* Manual-retest root cause (Gallery page): `nav` was only
-          `position: relative` with no z-index of its own, so it never
-          established a stacking context -- every one of its descendants'
-          z-index values (the dropdown's z-30 included) bubbled up and were
-          compared directly against whatever the rest of that specific
-          page's content happened to use, with no guarantee nav would always
-          win. That is inherently page-by-page fragile: it depends on no
-          page content ever using an equal-or-higher z-index, which this
-          investigation could not rule out for every current and future
-          page. An explicit z-40 here makes `nav` itself establish its own
-          stacking context, so the ENTIRE header -- logo, links, and every
-          dropdown it renders (all of which share this one NavItem
-          component, not just Media's) -- is now guaranteed, structurally,
-          to paint as one layer above all normal page content, regardless of
-          what z-index (if any) a given page's own content uses. z-40 is
-          chosen deliberately: it sits above the dropdown's own z-30 and
-          nav's z-10 logo/links layer (so nothing inside nav changes
-          relative to each other), equal to the existing full-screen mobile
-          nav panel below (correct -- that panel is meant to cover the rest
-          of nav's own content, same as before), and below the one
-          deliberately higher z-50 full-screen overlay in the app (the
-          Gallery lightbox modal and the focus-only skip-link), so an actual
-          modal still correctly covers the header when open. */}
-      {/* Decorative cloud watermark — three layered puffs, matching the exact
-          position/size/opacity of the approved design reference (see
-          vyoma-org-design-system Vercel preview). The clipping wrapper is
-          scoped to ONLY this layer (not `nav` itself) — the NavItem
-          dropdowns below are also descendants of `nav` and are meant to
-          extend past its bottom edge; clipping `nav` as a whole hid them.
-          `alt=""` on each image already removes them from the accessibility
-          tree (the standard WCAG technique for a purely decorative image);
-          `aria-hidden` on the wrapper is redundant-but-conventional extra
-          robustness, matching the same alt="" + aria-hidden pairing already
-          used for the other purely decorative image in this codebase (the
-          ActivityCard background icon, app/(public)/page.js) — one
-          attribute here covers all three images at once rather than
-          repeating it on each. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-        <Image src="/images/cloud-1.png" alt="" width={676} height={213} className="absolute" style={{ top: '-43px', left: '696px', opacity: 0.3 }} />
-        <Image src="/images/cloud-2.png" alt="" width={726} height={166} className="absolute" style={{ top: '72px', left: '-147px', opacity: 0.32 }} />
-        <Image src="/images/cloud-3.png" alt="" width={654} height={167} className="absolute" style={{ top: '0px', left: '66px', opacity: 0.28 }} />
-      </div>
-      {/* UI-06: the logo is now a direct flex child of `nav` itself (a flex
-          row via `items-center`), not nested inside the top stacked row --
-          `nav`'s own cross-axis height is set by its tallest child (the
-          two-row column beside it), so plain flexbox centering (no
-          margins/absolute positioning/transforms) centers the logo across
-          the COMPLETE navbar height, including the second nav-links row,
-          instead of only within the first row's own shorter height (the
-          actual cause of the "logo stuck near the top" bug: `nav` used to
-          be `flex-col justify-center`, which centers the two stacked rows
-          as a block, leaving the logo -- only ever present in row one --
-          sitting above center). `shrink-0` keeps its width fixed regardless
-          of how much the sibling column below needs to shrink. */}
-      <Link href="/" className="relative z-10 shrink-0">
-        <Image src="/images/logo-white.png" alt="Vyoma" width={208} height={101} className="h-16 w-auto" />
-      </Link>
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center gap-2.5">
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          {/* Desktop-only: unchanged from before Task 7K — same markup, same
-              classes, now just explicitly hidden below the md breakpoint
-              (matching the breakpoint components/admin/AdminShell.jsx already
-              uses for its own desktop-sidebar/mobile-drawer split) instead of
-              always rendering alongside the new mobile toggle below. */}
-          <div className="hidden md:flex flex-wrap items-center justify-end gap-5">
-            <SearchBox />
-            <NavLink href={CONTACT_LINK.href} active={isActive(CONTACT_LINK.href)}>
-              {CONTACT_LINK.label}
-            </NavLink>
-            <button
-              onClick={openDonate}
-              className="font-sans font-semibold text-base px-5 py-2 rounded-md border-[1.5px] border-donation-gold bg-donation-gold text-donation-ink cursor-pointer
-                transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)]
-                hover:-translate-y-0.5 hover:bg-donation-gold-hover hover:border-donation-gold-hover hover:shadow-hover
-                motion-reduce:transition-none motion-reduce:hover:translate-y-0
-                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
-            >
-              Donate
-            </button>
+    <header className="sticky top-0 z-40">
+      <div className="hidden border-b border-vyoma-blue-deep/80 bg-vyoma-blue-darker text-white/90 md:block">
+        <div className="mx-auto flex h-8 w-full max-w-[1240px] items-center justify-between px-4 font-sans text-xs sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <span className="font-medium text-white">Vyoma Linguistic Labs Foundation</span>
+            <span aria-hidden="true" className="text-white/30">|</span>
+            <span className="text-white/80">80G &amp; FCRA Registered Non-Profit</span>
           </div>
-          {/* Task 7K: mobile/tablet menu toggle — the only new element in the
-              top row. Hidden at md and up, where the full desktop cluster
-              above and the nav row below take over. */}
-          <button
-            ref={mobileToggleRef}
-            type="button"
-            onClick={toggleMobileMenu}
-            aria-expanded={mobileOpen}
-            aria-controls={MOBILE_NAV_PANEL_ID}
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="flex items-center justify-center rounded-md p-2.5 text-white hover:bg-white/10 md:hidden"
-          >
-            {mobileOpen ? <CloseIcon className="h-6 w-6" /> : <MenuIcon className="h-6 w-6" />}
-          </button>
-        </div>
-        {/* Desktop-only nav row — unchanged except for the added `hidden
-            md:flex` (it was unconditional `flex` before). */}
-        <div ref={navRowRef} className="hidden md:flex items-center justify-end gap-7 flex-wrap">
-          {NAV.map((item) => (
-            <NavItem
-              key={item.label}
-              item={item}
-              isActive={isActive}
-              activeSubmenuHref={activeSubmenuHref}
-              openItem={openItem}
-              setOpenItem={setOpenItem}
-            />
-          ))}
+          <div className="flex items-center gap-4">
+            <Link href="/credibility/annual-reports" className="transition-colors hover:text-white">
+              Annual Reports
+            </Link>
+            <span aria-hidden="true" className="text-white/25">|</span>
+            <a
+              href="https://www.sanskritfromhome.org/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 transition-colors hover:text-white"
+            >
+              <span>Sanskrit From Home</span>
+              <span aria-hidden="true" className="text-[10px] opacity-75">↗</span>
+            </a>
+            <span aria-hidden="true" className="text-white/25">|</span>
+            <a
+              href="https://vyomausa.org/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 transition-colors hover:text-white"
+            >
+              <span>Vyoma USA</span>
+              <span aria-hidden="true" className="text-[10px] opacity-75">↗</span>
+            </a>
+          </div>
         </div>
       </div>
 
-      {mobileOpen && (
-        <MobileNavPanel
-          panelId={MOBILE_NAV_PANEL_ID}
-          isActive={isActive}
-          activeSubmenuHref={activeSubmenuHref}
-          openGroup={mobileOpenGroup}
-          setOpenGroup={setMobileOpenGroup}
-          onNavigate={closeMobileMenu}
-          onClose={closeMobileMenu}
-          closeButtonRef={mobileCloseRef}
-          panelRef={mobilePanelRef}
-          openDonate={openDonate}
-        />
-      )}
-    </nav>
+      <nav className="border-b border-[var(--border-subtle)] bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-[68px] w-full max-w-[1240px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Link
+            href="/"
+            className="relative z-10 shrink-0 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
+          >
+            <Image src="/images/Vyoma_logo.png" alt="Vyoma" width={1552} height={754} priority className="h-10 w-auto sm:h-11" />
+          </Link>
+
+          <div ref={navRowRef} className="hidden md:flex items-center gap-5 lg:gap-6">
+            {NAV.map((item) => (
+              <NavItem
+                key={item.label}
+                item={item}
+                isActive={isActive}
+                activeSubmenuHref={activeSubmenuHref}
+                openItem={openItem}
+                setOpenItem={setOpenItem}
+              />
+            ))}
+            <NavLink href={CONTACT_LINK.href} active={isActive(CONTACT_LINK.href)}>
+              {CONTACT_LINK.label}
+            </NavLink>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="hidden md:flex items-center gap-3 border-l border-[var(--border-subtle)] pl-4">
+              <SearchBox tone="light" />
+              <button
+                onClick={openDonate}
+                className="cursor-pointer rounded-lg bg-vyoma-blue px-4.5 py-2 font-sans text-sm font-semibold text-white shadow-sm
+                  transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)]
+                  hover:bg-vyoma-blue-deep
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
+              >
+                Donate
+              </button>
+            </div>
+            <button
+              ref={mobileToggleRef}
+              type="button"
+              onClick={toggleMobileMenu}
+              aria-expanded={mobileOpen}
+              aria-controls={MOBILE_NAV_PANEL_ID}
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="flex items-center justify-center rounded-lg p-2 text-vyoma-blue-deep hover:bg-sky-mist md:hidden"
+            >
+              {mobileOpen ? <CloseIcon className="h-6 w-6" /> : <MenuIcon className="h-6 w-6" />}
+            </button>
+          </div>
+        </div>
+
+        {mobileOpen && (
+          <MobileNavPanel
+            panelId={MOBILE_NAV_PANEL_ID}
+            isActive={isActive}
+            activeSubmenuHref={activeSubmenuHref}
+            openGroup={mobileOpenGroup}
+            setOpenGroup={setMobileOpenGroup}
+            onNavigate={closeMobileMenu}
+            onClose={closeMobileMenu}
+            closeButtonRef={mobileCloseRef}
+            panelRef={mobilePanelRef}
+            openDonate={openDonate}
+          />
+        )}
+      </nav>
+    </header>
   );
 }
 
@@ -240,7 +217,7 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
   return (
     <div ref={panelRef} id={panelId} role="dialog" aria-modal="true" aria-label="Site navigation" className="fixed inset-0 z-40 md:hidden">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
-      <div className="absolute inset-x-0 top-0 max-h-screen overflow-y-auto bg-vyoma-blue px-6 pb-8 pt-4 shadow-hover">
+      <div className="absolute inset-x-0 top-0 max-h-screen overflow-y-auto bg-gradient-to-b from-vyoma-blue-darker to-vyoma-blue-deep px-6 pb-8 pt-4 shadow-hover">
         <div className="mb-4 flex items-center justify-between">
           <Link href="/" onClick={onNavigate}>
             <Image src="/images/logo-white.png" alt="Vyoma" width={208} height={101} className="h-[64px] w-auto" />
@@ -294,7 +271,7 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
         </ul>
 
         <div className="mt-6">
-          <SearchBox onNavigate={onNavigate} />
+          <SearchBox tone="dark" onNavigate={onNavigate} />
         </div>
       </div>
     </div>
@@ -444,15 +421,13 @@ function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
         aria-expanded={isOpen}
         aria-controls={dropdownId}
         onClick={() => setOpenItem(isOpen ? null : item.label)}
-        className="inline-flex cursor-pointer items-center border-0 bg-transparent p-0"
+        className={`inline-flex cursor-pointer items-center border-b-2 bg-transparent px-1 py-1.5 font-sans text-[15px] transition-colors duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+          active || isOpen
+            ? 'border-vyoma-blue font-semibold text-vyoma-blue-deep'
+            : 'border-transparent font-medium text-charcoal hover:border-vyoma-blue/30 hover:text-vyoma-blue-deep'
+        }`}
       >
-        <span
-          className={`font-sans text-[17px] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] ${
-            active ? 'font-bold text-white' : 'font-normal text-white/90 hover:text-white'
-          }`}
-        >
-          {item.label}
-        </span>
+        <span>{item.label}</span>
       </button>
       {/* NAV-01: originally no height cap at all, then capped at max-h-[70vh]
           (viewport-relative, so the exact number of visible rows varied by
@@ -481,8 +456,8 @@ function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
         id={dropdownId}
         className={
           isOpen
-            ? 'absolute right-0 top-[calc(100%+10px)] z-30 max-h-[280px] min-w-[220px] overflow-y-auto rounded-sm border border-[var(--border-subtle)] bg-white py-2 shadow-hover transition-opacity duration-[var(--duration-fast)]'
-            : 'invisible absolute right-0 top-[calc(100%+10px)] z-30 max-h-[280px] min-w-[220px] overflow-y-auto rounded-sm border border-[var(--border-subtle)] bg-white py-2 shadow-hover opacity-0 transition-opacity duration-[var(--duration-fast)]'
+            ? 'absolute right-0 top-[calc(100%+10px)] z-30 max-h-[280px] min-w-[220px] overflow-y-auto rounded-lg border border-[var(--border-subtle)] bg-white py-2 shadow-hover transition-opacity duration-[var(--duration-fast)]'
+            : 'invisible absolute right-0 top-[calc(100%+10px)] z-30 max-h-[280px] min-w-[220px] overflow-y-auto rounded-lg border border-[var(--border-subtle)] bg-white py-2 opacity-0 shadow-hover transition-opacity duration-[var(--duration-fast)]'
         }
       >
         {/* UI-10 — Dropdown Option A (soft blue hover). border-l-[3px]
@@ -531,12 +506,10 @@ function NavLink({ href, active, children }) {
   return (
     <Link
       href={href}
-      className={`font-sans text-[17px] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] ${
-        // Task 7D.12 (A11Y-01/A11Y-02): text-white/70 measured 3.86:1 against
-        // the header's solid vyoma-blue background (axe-core, WCAG AA
-        // requires 4.5:1 for this font size/weight) -- /90 clears it with
-        // margin while staying visibly "muted" relative to the active link.
-        active ? 'font-bold text-white' : 'font-normal text-white/90 hover:text-white'
+      className={`border-b-2 px-1 py-1.5 font-sans text-[15px] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+        active
+          ? 'border-vyoma-blue font-semibold text-vyoma-blue-deep'
+          : 'border-transparent font-medium text-charcoal hover:border-vyoma-blue/30 hover:text-vyoma-blue-deep'
       }`}
     >
       {children}
@@ -558,16 +531,10 @@ function NavLink({ href, active, children }) {
 // link, the Donate button) to close the menu explicitly and synchronously
 // on its own action, rather than relying solely on useMobileNav.js's
 // indirect, pathname-change-triggered close effect.
-function SearchBox({ onNavigate } = {}) {
+function SearchBox({ onNavigate, tone = 'light' } = {}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
-  // A ref, not state -- tracking the last-submitted value/time causes no
-  // re-render and leaves no visible "stale" UI of its own. Only absorbs an
-  // accidental, near-instant repeat (held-Enter key-repeat, a rapid double
-  // click) within a short window; a deliberate repeat search of the exact
-  // same keyword a moment later is never permanently blocked, since the
-  // window expires on its own.
   const lastSubmitRef = useRef({ value: '', time: 0 });
 
   const submit = () => {
@@ -578,13 +545,12 @@ function SearchBox({ onNavigate } = {}) {
     if (trimmed === last.value && now - last.time < 1000) return;
     lastSubmitRef.current = { value: trimmed, time: now };
     router.push(`/search?q=${encodeURIComponent(trimmed)}`);
-    // Only reached on an actual navigation -- both early returns above
-    // (empty, and the near-instant duplicate) skip this, so neither ever
-    // clears or closes the input unexpectedly.
     setValue('');
     setOpen(false);
     onNavigate?.();
   };
+
+  const isDark = tone === 'dark';
 
   return (
     <div className="flex items-center">
@@ -599,7 +565,11 @@ function SearchBox({ onNavigate } = {}) {
           onBlur={() => !value && setOpen(false)}
           aria-label="Search the site"
           placeholder="Search the site…"
-          className="mr-2 w-[200px] rounded-md border border-white/40 bg-white/12 px-3 py-1.5 font-sans text-sm text-white outline-none placeholder:text-white/75 transition-colors duration-[var(--duration-fast)] focus:border-white/80 focus:bg-white/20"
+          className={
+            isDark
+              ? 'mr-2 w-[200px] rounded-lg border border-white/40 bg-white/12 px-3 py-1.5 font-sans text-sm text-white outline-none placeholder:text-white/75 transition-colors duration-[var(--duration-fast)] focus:border-white/80 focus:bg-white/20'
+              : 'mr-2 w-[180px] rounded-lg border border-[var(--border-subtle)] bg-sky-tint px-3 py-1.5 font-sans text-sm text-charcoal outline-none placeholder:text-charcoal/60 transition-colors duration-[var(--duration-fast)] focus:border-vyoma-blue focus:bg-white'
+          }
         />
       )}
       <button
@@ -608,13 +578,12 @@ function SearchBox({ onNavigate } = {}) {
           else setOpen((o) => !o);
         }}
         aria-label="Search"
-        className="flex items-center rounded-full p-1 text-white transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-white/10 hover:text-sky-mist focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className={
+          isDark
+            ? 'flex cursor-pointer items-center rounded-full p-2 text-white transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-white/10 hover:text-sky-mist focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+            : 'flex cursor-pointer items-center rounded-full p-2 text-vyoma-blue-deep transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-sky-mist hover:text-vyoma-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue'
+        }
       >
-        {/* UI-10: stroke="currentColor" (was a hardcoded "#fff") so this
-            icon follows the button's own text colour -- default white
-            (this navbar's dark background), a soft sky-mist tint on
-            hover/focus, matching the approved icon-colour-transition
-            behaviour for an icon that sits on a dark surface. */}
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <circle cx="11" cy="11" r="7" />
           <line x1="21" y1="21" x2="16.65" y2="16.65" />

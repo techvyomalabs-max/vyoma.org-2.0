@@ -23,27 +23,35 @@
 // shared text-eyebrow token itself, which every other caller still uses
 // unchanged by default. Only the specific pages whose eyebrow is one of the
 // 18 headings this task was scoped to pass it.
-export function PageHero({ eyebrow, eyebrowSize, pill, title, body, children, maxWidth = 'max-w-[720px]' }) {
+export function PageHero({ eyebrow, eyebrowSize, pill, title, body, children, maxWidth = 'max-w-[820px]' }) {
   const paragraphs = Array.isArray(body) ? body : body ? [body] : [];
   return (
-    <section className="bg-sky-mist px-8 py-12 text-center">
-      {eyebrow && (
-        <div className={`mb-3 font-sans ${eyebrowSize || 'text-eyebrow'} font-bold uppercase tracking-eyebrow text-teal`}>
-          {eyebrow}
-        </div>
-      )}
-      {pill && (
-        <div className="mb-4 inline-block rounded-pill bg-amber-gold px-4 py-1.5 font-sans text-[13px] font-bold text-white">
-          {pill}
-        </div>
-      )}
-      <h1 className={`mx-auto font-sans text-h1 font-bold leading-tight text-vyoma-blue ${maxWidth}`}>{title}</h1>
-      {paragraphs.map((p, i) => (
-        <p key={i} className="mx-auto mt-4 max-w-[640px] font-sans text-lg leading-normal text-charcoal">
-          {p}
-        </p>
-      ))}
-      {children}
+    <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-sky-tint px-6 py-12 text-center sm:px-8 sm:py-14">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--color-sky-mist),transparent_70%)]"
+      />
+      <div className="relative mx-auto max-w-[1240px]">
+        {eyebrow && (
+          <div className={`mb-3 font-sans ${eyebrowSize || 'text-xs'} font-bold uppercase tracking-eyebrow text-teal`}>
+            {eyebrow}
+          </div>
+        )}
+        {pill && (
+          <div className="mb-4 inline-block rounded-lg border border-amber-gold/30 bg-amber-gold/15 px-3.5 py-1 font-sans text-xs font-semibold text-charcoal">
+            {pill}
+          </div>
+        )}
+        <h1 className={`mx-auto font-display text-3xl font-semibold leading-[1.12] tracking-tight text-vyoma-blue-deep sm:text-h1 ${maxWidth}`}>
+          {title}
+        </h1>
+        {paragraphs.map((p, i) => (
+          <p key={i} className="mx-auto mt-4 max-w-[680px] font-sans text-lg leading-relaxed text-charcoal/80">
+            {p}
+          </p>
+        ))}
+        {children}
+      </div>
     </section>
   );
 }

@@ -15,31 +15,28 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ctaStripSource = fs.readFileSync(path.join(__dirname, 'CtaStrip.jsx'), 'utf8');
 
-test('the shared CtaStrip (26 call sites) uses the further-reduced py-4 outer padding and gap-4 grid gap, not the previous py-9/gap-6', () => {
-  assert.match(ctaStripSource, /<section className="grid grid-cols-1 items-center gap-4 bg-vyoma-blue px-8 py-4 sm:grid-cols-\[1fr_auto\]">/);
-  const sectionClassName = ctaStripSource.match(/<section className="([^"]*)">/)[1];
-  assert.doesNotMatch(sectionClassName, /py-12|py-9|gap-6/);
+test('the shared CtaStrip is contained inside max-w-[1240px] on bg-vyoma-blue-deep', () => {
+  assert.match(ctaStripSource, /<section className="bg-vyoma-blue-deep px-6 py-9 text-white sm:px-8">\s*\n\s*<div className="mx-auto grid max-w-\[1240px\]/);
 });
 
-test('the heading now uses the existing leading-tight token (the same convention already used for other headings sitewide, e.g. HeroCarousel.jsx), and the badge/heading and heading/subtext gaps are trimmed (mt-2 / mt-1.5)', () => {
-  assert.match(ctaStripSource, /text-\[26px\] font-bold leading-tight text-white \$\{badge \? 'mt-2' : ''\}/);
-  assert.match(ctaStripSource, /<p className="mt-1\.5 max-w-\[480px\]/);
+test('the heading uses display leading-tight typography and clean spacing', () => {
+  assert.match(ctaStripSource, /font-display[\s\S]*?leading-tight[\s\S]*?text-white/);
+  assert.match(ctaStripSource, /<p className="mt-2 max-w-\[560px\]/);
 });
 
-test('content-driven height is preserved: no fixed/min height was introduced, and the existing responsive grid-cols-[1fr_auto] (desktop) / grid-cols-1 (mobile) split is unchanged', () => {
+test('content-driven height is preserved: no fixed/min height was introduced, and the responsive grid-cols-[1fr_auto] (desktop) / grid-cols-1 (mobile) split is unchanged', () => {
   assert.doesNotMatch(ctaStripSource, /\bh-\[|\bmin-h-/);
-  assert.match(ctaStripSource, /grid grid-cols-1 items-center gap-4/);
+  assert.match(ctaStripSource, /grid-cols-1 items-center gap-6/);
   assert.match(ctaStripSource, /sm:grid-cols-\[1fr_auto\]/);
 });
 
-test('the shared Badge component (its own established "inverse" tone, unchanged) and the subtext paragraph\'s line-height (left at the default, for readability on a 2-line sentence) were deliberately not touched', () => {
+test('the shared Badge component (its own established "inverse" tone) is preserved', () => {
   assert.match(ctaStripSource, /\{badge && <Badge tone="inverse">\{badge\}<\/Badge>\}/);
-  assert.doesNotMatch(ctaStripSource, /text-\[17px\][^"]*leading-tight|leading-tight[^"]*text-\[17px\]/);
 });
 
-test('background colour, text colour, heading/subtext content, and the buttons slot (children) are all unchanged -- this is a spacing-only fix', () => {
-  assert.match(ctaStripSource, /bg-vyoma-blue/);
-  assert.match(ctaStripSource, /text-white \$\{badge/);
+test('brand deep-blue background, text colour, heading/subtext content, and the buttons slot (children) are preserved', () => {
+  assert.match(ctaStripSource, /bg-vyoma-blue-deep/);
+  assert.match(ctaStripSource, /text-white/);
   assert.match(ctaStripSource, /\{subtext && /);
   assert.match(ctaStripSource, /<div className="flex flex-wrap gap-3">\{children\}<\/div>/);
 });

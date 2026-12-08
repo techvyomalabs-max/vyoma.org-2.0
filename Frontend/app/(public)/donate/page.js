@@ -83,100 +83,94 @@ export default async function DonatePage({ searchParams }) {
 
   return (
     <div className="font-sans">
-      {/* UI-07A: brought in line with the approved Sky Mist/Vyoma
-          Blue/Charcoal combination (was solid Vyoma Blue with white text).
-          The CTA button's variant is switched from outline-inverse
-          (white-on-dark) to outline (Vyoma Blue-on-light) to match. */}
-      <section className="bg-sky-mist px-8 py-12 text-center">
-        <div className="mb-1.5 font-sans text-xl text-charcoal">{HERO.verse}</div>
-        <h1 className="mx-auto max-w-[760px] font-sans text-h1 font-bold leading-tight text-vyoma-blue">{HERO.title}</h1>
-        <div className="mt-2.5 font-sans text-sm italic text-charcoal">{HERO.citation}</div>
-        <p className="mx-auto mt-[18px] max-w-[620px] font-sans text-lg leading-normal text-charcoal">
-          {HERO.body}
-        </p>
-        <div className="mt-[26px]">
-          {/* QA Bug 3 fix: this CTA lives on /donate itself, so it must jump
-              to the Donation Schemes section (#schemes, SchemesGrid.jsx)
-              below -- not reuse the site-wide DonateCta/openDonate handler
-              (ModalProvider.jsx), which only router.push('/donate')s and is
-              a same-page no-op here. A real <a href="#schemes"> (via
-              Button's href prop) gives a native, keyboard-accessible anchor
-              jump with no JS dependency, unlike QuickDonate.jsx's
-              scrollIntoView() equivalent used elsewhere on this page. */}
-          {/* UI-10A: the approved donation gold treatment -- this is the
-              page's own primary "Donate Now" CTA, same category as the
-              header's Donate button, QuickDonate's submit button, and
-              HeroCarousel's "Support Vyoma". The href/anchor-jump
-              behaviour (#schemes) is unchanged -- only the variant. */}
-          <Button variant="donation" size="lg" href="#schemes">
-            {HERO.ctaLabel}
-          </Button>
+      <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-sky-tint px-6 py-12 text-center sm:px-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--color-sky-mist),transparent_70%)]"
+        />
+        <div className="relative mx-auto max-w-[1240px]">
+          <div className="mb-2 font-sans text-xl font-medium text-charcoal/85">{HERO.verse}</div>
+          <h1 className="mx-auto max-w-[780px] font-display text-3xl font-semibold leading-[1.12] tracking-tight text-vyoma-blue-deep sm:text-h1">
+            {HERO.title}
+          </h1>
+          <div className="mt-2.5 font-sans text-sm italic text-charcoal/75">{HERO.citation}</div>
+          <p className="mx-auto mt-4 max-w-[640px] font-sans text-lg leading-relaxed text-charcoal/80">
+            {HERO.body}
+          </p>
+          <div className="mt-6">
+            <Button variant="donation" size="lg" href="#schemes">
+              {HERO.ctaLabel}
+            </Button>
+          </div>
         </div>
       </section>
 
       <QuickDonate initialAmount={initialAmount} />
       <SchemesGrid schemes={schemes} amount={initialAmount} />
 
-      <section className="bg-white px-8 py-12">
-        <div className="mx-auto max-w-[1100px]">
-          <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Other ways to give</h2>
-          <div className="mb-8 grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
-            <div className="rounded-md border border-[var(--border-subtle)] px-[22px] py-6">
-              <div className="mb-2 font-sans text-lg font-bold text-vyoma-blue">{OTHER_WAYS.subscriptionHeading}</div>
-              <p className="mb-[18px] font-sans text-[15px] leading-normal text-charcoal">{OTHER_WAYS.subscriptionBody}</p>
-              {OTHER_WAYS.subscriptionCtaHref ? (
-                <Button variant="outline" href={OTHER_WAYS.subscriptionCtaHref} target="_blank" rel="noopener noreferrer">
-                  {OTHER_WAYS.subscriptionCtaLabel}
-                </Button>
-              ) : (
-                <Button variant="outline" disabled>
-                  {OTHER_WAYS.subscriptionCtaLabel}
-                </Button>
-              )}
+      <section className="bg-white px-6 py-12 sm:px-8">
+        <div className="mx-auto max-w-[1240px]">
+          <div className="mb-2 font-sans text-xs font-bold uppercase tracking-eyebrow text-teal">Stewardship Options</div>
+          <h2 className="mb-6 font-display text-2xl font-semibold tracking-tight text-vyoma-blue-deep sm:text-h2">Other ways to give</h2>
+          <div className="mb-8 grid gap-6 md:grid-cols-2">
+            <div className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-white p-6 shadow-card">
+              <div>
+                <div className="mb-2 font-display text-lg font-semibold text-vyoma-blue-deep">{OTHER_WAYS.subscriptionHeading}</div>
+                <p className="mb-5 font-sans text-[15px] leading-relaxed text-charcoal/80">{OTHER_WAYS.subscriptionBody}</p>
+              </div>
+              <div>
+                {OTHER_WAYS.subscriptionCtaHref ? (
+                  <Button variant="outline" href={OTHER_WAYS.subscriptionCtaHref} target="_blank" rel="noopener noreferrer">
+                    {OTHER_WAYS.subscriptionCtaLabel}
+                  </Button>
+                ) : (
+                  <Button variant="outline" disabled>
+                    {OTHER_WAYS.subscriptionCtaLabel}
+                  </Button>
+                )}
+              </div>
             </div>
-            <div className="rounded-md border border-[var(--border-subtle)] px-[22px] py-6">
-              <div className="mb-2 font-sans text-lg font-bold text-vyoma-blue">{OTHER_WAYS.csrHeading}</div>
-              <p className="mb-[18px] font-sans text-[15px] leading-normal text-charcoal">{OTHER_WAYS.csrBody}</p>
+            <div className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-white p-6 shadow-card">
+              <div>
+                <div className="mb-2 font-display text-lg font-semibold text-vyoma-blue-deep">{OTHER_WAYS.csrHeading}</div>
+                <p className="mb-5 font-sans text-[15px] leading-relaxed text-charcoal/80">{OTHER_WAYS.csrBody}</p>
+              </div>
               <div className="flex flex-wrap gap-2.5">
-                <Link href="/join-us/csr-projects" className="inline-flex items-center justify-center rounded-md border border-vyoma-blue px-[18px] py-2 font-sans text-sm font-semibold text-vyoma-blue hover:bg-vyoma-blue hover:text-white">
-                  CSR Projects
-                </Link>
-                <Link href="/join-us/corpus-fund" className="inline-flex items-center justify-center rounded-md border border-vyoma-blue px-[18px] py-2 font-sans text-sm font-semibold text-vyoma-blue hover:bg-vyoma-blue hover:text-white">
-                  Corpus Fund
-                </Link>
+                <Button variant="outline" href="/join-us/csr-projects">CSR Projects</Button>
+                <Button variant="outline" href="/join-us/corpus-fund">Corpus Fund</Button>
               </div>
             </div>
           </div>
-          <div id="bank-transfer" className="rounded-md bg-sky-mist px-[26px] py-7">
-            <div className="mb-4 font-sans text-lg font-bold text-vyoma-blue">{BANK_TRANSFER.heading}</div>
-            <div className="mb-4 grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
-              <div>
-                <div className="mb-1.5 font-sans text-sm font-bold text-charcoal">Indian account{bank.indiaBankName ? ` — ${bank.indiaBankName}` : ''}</div>
-                <div className="font-sans text-sm leading-[1.7] text-charcoal">
+          <div id="bank-transfer" className="rounded-2xl border border-[var(--border-subtle)] bg-sky-tint p-6 shadow-sm sm:p-8">
+            <div className="mb-4 font-display text-xl font-semibold text-vyoma-blue-deep">{BANK_TRANSFER.heading}</div>
+            <div className="mb-5 grid gap-5 sm:grid-cols-2">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-5">
+                <div className="mb-1.5 font-sans text-sm font-bold text-vyoma-blue-deep">Indian account{bank.indiaBankName ? ` — ${bank.indiaBankName}` : ''}</div>
+                <div className="font-sans text-sm leading-relaxed text-charcoal/85">
                   Account name: {bank.indiaAccountName || 'Provided on request'}
                   <br />
                   Bank: {bank.indiaBankName || 'Provided on request'}
                   <br />
-                  Branch & IFSC: provided on request
+                  Branch &amp; IFSC: provided on request
                 </div>
               </div>
-              <div>
-                <div className="mb-1.5 font-sans text-sm font-bold text-charcoal">FCRA account{bank.fcraBankName ? ` — ${bank.fcraBankName}` : ''}</div>
-                <div className="font-sans text-sm leading-[1.7] text-charcoal">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-5">
+                <div className="mb-1.5 font-sans text-sm font-bold text-vyoma-blue-deep">FCRA account{bank.fcraBankName ? ` — ${bank.fcraBankName}` : ''}</div>
+                <div className="font-sans text-sm leading-relaxed text-charcoal/85">
                   Account name: {bank.fcraAccountName || 'Provided on request'}
                   <br />
                   Bank: {bank.fcraBankName || 'Provided on request'}
                   <br />
-                  Branch & SWIFT: provided on request
+                  Branch &amp; SWIFT: provided on request
                 </div>
               </div>
             </div>
-            <p className="font-sans text-sm text-charcoal">
+            <p className="font-sans text-sm text-charcoal/80">
               {BANK_TRANSFER.foreignNote}
               {settings.financeContactEmail && (
                 <>
                   {' '}
-                  <a href={`mailto:${settings.financeContactEmail}`} className="font-bold text-vyoma-blue">
+                  <a href={`mailto:${settings.financeContactEmail}`} className="font-semibold text-vyoma-blue underline-offset-2 hover:underline">
                     {settings.financeContactEmail}
                   </a>
                 </>
@@ -186,25 +180,25 @@ export default async function DonatePage({ searchParams }) {
         </div>
       </section>
 
-      <section className="bg-vyoma-blue px-8 py-6">
-        <div className="mx-auto flex max-w-[1100px] flex-wrap items-center justify-center gap-5 font-sans text-lg text-white">
+      <section className="bg-vyoma-blue-deep px-6 py-6 sm:px-8">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-center gap-5 font-sans text-base text-white">
           {COMPLIANCE_STRIP.items.map((item, i) => (
             <span key={item}>
               {item}
-              {i < COMPLIANCE_STRIP.items.length - 1 && <span className="ml-5 opacity-50">·</span>}
+              {i < COMPLIANCE_STRIP.items.length - 1 && <span className="ml-5 opacity-45">·</span>}
             </span>
           ))}
           <Link
             href="/credibility/compliances-registrations"
-            className="inline-flex items-center justify-center rounded-md border-[1.5px] border-white px-4 py-1.5 font-sans text-xs font-semibold text-white hover:bg-white hover:text-vyoma-blue"
+            className="inline-flex items-center justify-center rounded-lg border border-white/60 px-4 py-1.5 font-sans text-xs font-semibold text-white transition-colors hover:bg-white hover:text-vyoma-blue-deep"
           >
             {COMPLIANCE_STRIP.ctaLabel}
           </Link>
         </div>
       </section>
 
-      <section className="bg-white px-8 py-10 text-center">
-        <div className="font-sans text-[22px] font-bold text-vyoma-blue">{CLOSING_TAGLINE}</div>
+      <section className="bg-white px-6 py-10 text-center sm:px-8">
+        <div className="font-display text-xl font-semibold text-vyoma-blue-deep sm:text-2xl">{CLOSING_TAGLINE}</div>
       </section>
     </div>
   );

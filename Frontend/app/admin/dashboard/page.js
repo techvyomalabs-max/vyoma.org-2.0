@@ -27,7 +27,7 @@ function MetricTile({ label, value, loading, href, hint }) {
       {loading ? (
         <div className="mt-2 h-8 w-20 animate-pulse rounded bg-sky-mist motion-reduce:animate-none" aria-label="Loading" />
       ) : (
-        <div className="mt-1 font-sans text-3xl font-bold text-vyoma-blue">{value}</div>
+        <div className="mt-1 font-display text-3xl font-extrabold tracking-tight text-vyoma-blue-darker tabular-nums">{value}</div>
       )}
       {hint && <div className="mt-1.5 font-sans text-xs text-charcoal/70">{hint}</div>}
     </div>
@@ -118,7 +118,7 @@ function DashboardContent() {
               {getInitials(user?.name, user?.email)}
             </div>
             <div>
-              <h1 className="font-sans text-h2 font-bold leading-tight text-vyoma-blue">Admin dashboard</h1>
+              <h1 className="font-display text-h2 font-bold leading-tight text-vyoma-blue-deep">Admin dashboard</h1>
               <p className="mt-1 flex flex-wrap items-center gap-2 font-sans text-sm text-charcoal/75">
                 <span>
                   Signed in as <strong className="text-charcoal">{user?.name}</strong> ({user?.email})
@@ -137,7 +137,7 @@ function DashboardContent() {
           <div className="flex flex-wrap gap-2">
             <Link
               href="/admin/profile"
-              className="rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-2 font-sans text-xs font-semibold text-charcoal transition-colors hover:bg-sky-mist/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
+              className="rounded-lg border border-[var(--border-subtle)] bg-white px-4 py-2 font-sans text-xs font-semibold text-charcoal transition-colors hover:bg-sky-mist/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
             >
               My Profile
             </Link>
@@ -145,7 +145,7 @@ function DashboardContent() {
               href="/"
               target="_blank"
               rel="noreferrer"
-              className="rounded-md bg-vyoma-blue px-3.5 py-2 font-sans text-xs font-semibold text-white transition-colors hover:bg-vyoma-blue-darker focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
+              className="rounded-lg bg-vyoma-blue px-4 py-2 font-sans text-xs font-semibold text-white shadow-sm transition-colors hover:bg-vyoma-blue-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
             >
               View live site ↗
             </Link>

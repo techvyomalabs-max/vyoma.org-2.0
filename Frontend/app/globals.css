@@ -420,23 +420,28 @@
    * WordPress-era "fake heading" convention: bold + underline standing in
    * for a real heading tag). The h1/h2/h3 rules above were therefore
    * completely inert on the live content -- this is the actual fix.
-   * :has(> strong > u) matches a <p>/<li> with a direct <strong> child
-   * that itself has a direct <u> child -- regardless of an extra empty
-   * <strong></strong> sibling some sections also carry (a confirmed,
-   * harmless content quirk; :has() only needs ONE matching descendant
-   * shape, other siblings don't prevent it). This never matches ordinary
-   * inline emphasis like <p>(“<strong>Terms</strong>”)</p>, since those
-   * <strong> tags never contain a nested <u>. The inner <u> itself gets
-   * text-decoration: none -- a real heading doesn't need the underline
-   * that was only ever faking the missing heading tag; removing it here
-   * is a presentation choice, not a content change (the underlying <u>
-   * tag, and therefore the stored HTML, is completely untouched).
-   * Deliberately scoped to <p>/<li> + this exact nested shape only -- not
-   * every <strong> everywhere -- so no other bold text (mid-sentence
-   * emphasis, defined-term quotes) is affected.
+   *
+   * UI-11 (final corrections) — that first pass used a structural
+   * `:has(> strong > u)` selector, which can only match element SHAPE, not
+   * TEXT CONTENT. Confirmed against the real deployed HTML (not just the
+   * seed files) that this missed Privacy's own very first heading, "1.
+   * General Principles" (a bare <strong>, no <u> at all), and had no way to
+   * distinguish an un-numbered MAIN heading from a genuine SUBSECTION label
+   * -- both are structurally just a bare <p> wrapping only a <strong>. It
+   * also forced `display: block` on every matching <li>, which silently
+   * stripped the native list-counter number from every one of Terms &
+   * Conditions' 26 sections (all single-item <ol>/<ol start="N"> lists) and
+   * 2 Privacy sections -- a real, confirmed regression from that earlier
+   * change, not a pre-existing issue. Heading detection now happens
+   * server-side and text-content-aware instead, in
+   * lib/annotateLegalHeadings.mjs (see its own header comment for the full
+   * classification rules); this CSS only targets the `legal-heading-main` /
+   * `legal-heading-sub` classes that utility adds. `display` is left unset
+   * here deliberately -- `<p>` and `<li>` keep their own default display
+   * (block / list-item), which is exactly what restores each <ol>'s native
+   * section-number marker.
    */
-  .legal-content :where(p, li):has(> strong > u) {
-    display: block;
+  .legal-content .legal-heading-main {
     margin-top: 32px;
     margin-bottom: 12px;
     font-size: 21px;
@@ -445,18 +450,61 @@
     color: var(--text-heading);
   }
 
-  .legal-content > :where(p, li):has(> strong > u):first-child {
+  /* The smaller subsection labels (e.g. Privacy's "Personal Information" /
+     "Usage Data" under its "What kind of information do we collect"
+     section, or "Google Analytics" under its "Analytics" section) --
+     genuinely subordinate to a numbered main heading, never a numbered
+     section in their own right. */
+  .legal-content .legal-heading-sub {
+    margin-top: 24px;
+    margin-bottom: 8px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text-heading);
+  }
+
+  .legal-content > .legal-heading-main:first-child,
+  .legal-content > .legal-heading-sub:first-child {
     margin-top: 0;
   }
 
-  .legal-content :where(p, li):has(> strong > u) u {
+  .legal-content .legal-heading-main u,
+  .legal-content .legal-heading-sub u {
     text-decoration: none;
+  }
+
+  /* The <ol> wrapping a heading-only <li> (every Terms & Conditions
+     section; 2 Privacy sections) is a WordPress-era "fake heading"
+     container, not a genuine list -- its default left indentation (see
+     `.legal-content :where(ol, ul)` below) otherwise sits the heading's
+     own number+text noticeably right of the surrounding body paragraphs.
+     Scoped via :has() to exactly this shape, so a genuine multi-item list
+     (e.g. Privacy's own "Email address / First name... / Phone number"
+     list) keeps its normal indentation completely untouched.
+     `list-style-position: inside` keeps the native counter visible flush
+     against the heading text, instead of hanging it in the now-removed
+     padding. */
+  .legal-content ol:has(> li.legal-heading-main) {
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-left: 0;
+    list-style-position: inside;
   }
 
   .legal-content p {
     margin-bottom: 16px;
   }
 
+  /*
+   * Uses `list-style: decimal`/`disc` (never a CSS `counter`/`::marker`
+   * override) specifically because real migrated content relies on native
+   * <ol>/<ol start="N"> numbering for its own legal section numbers (e.g.
+   * Terms & Conditions has 25 separate `<ol start="N">` single-item lists,
+   * one per numbered section) -- a generated-counter approach would risk
+   * producing a second, conflicting number alongside each list's own
+   * browser-rendered one.
+   */
   .legal-content ol {
     list-style: decimal;
   }
@@ -487,13 +535,14 @@
   }
 
   /* Explicit, deliberately redundant with the rule above -- declared
-     after it so it wins regardless of exactly how :has()'s own
-     specificity compares, guaranteeing the same last-child trim applies
-     if the final content block ever happens to be a heading-pattern
-     paragraph (unlikely in practice -- a heading is always followed by
-     body text in the real content -- but this makes it correct either
-     way rather than relying on an untested specificity calculation). */
-  .legal-content > :where(p, li):has(> strong > u):last-child {
+     after it so it wins regardless of exactly how the cascade otherwise
+     resolves, guaranteeing the same last-child trim applies if the final
+     content block ever happens to be a heading-pattern paragraph (unlikely
+     in practice -- a heading is always followed by body text in the real
+     content -- but this makes it correct either way rather than relying on
+     an untested specificity calculation). */
+  .legal-content > .legal-heading-main:last-child,
+  .legal-content > .legal-heading-sub:last-child {
     margin-bottom: 0;
   }
 

@@ -28,9 +28,10 @@ test('effectiveDate is only rendered when present (unchanged conditional), label
   assert.match(source, /Effective date: \{effectiveDate\}/);
 });
 
-test('body is rendered via dangerouslySetInnerHTML, the only HTML-rendering mechanism, fed through the approved render-only stripBlankLegalParagraphs normalization -- never re-serialized, summarised, or otherwise transformed', () => {
+test('body is rendered via dangerouslySetInnerHTML, the only HTML-rendering mechanism, fed through the approved render-only stripBlankLegalParagraphs and annotateLegalHeadings normalizations (in that order) -- never re-serialized, summarised, or otherwise transformed', () => {
   assert.match(source, /import \{ stripBlankLegalParagraphs \} from '@\/lib\/stripBlankLegalParagraphs\.mjs';/);
-  assert.match(source, /dangerouslySetInnerHTML=\{\{ __html: stripBlankLegalParagraphs\(body\) \}\}/);
+  assert.match(source, /import \{ annotateLegalHeadings \} from '@\/lib\/annotateLegalHeadings\.mjs';/);
+  assert.match(source, /dangerouslySetInnerHTML=\{\{ __html: annotateLegalHeadings\(stripBlankLegalParagraphs\(body\)\) \}\}/);
   const dangerousCount = (source.match(/dangerouslySetInnerHTML/g) || []).length;
   assert.equal(dangerousCount, 1, 'body must be rendered exactly once, never duplicated');
 });

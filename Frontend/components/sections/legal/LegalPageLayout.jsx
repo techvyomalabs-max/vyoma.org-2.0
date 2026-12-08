@@ -1,5 +1,6 @@
 import { PageHero } from '@/components/sections/PageHero';
 import { stripBlankLegalParagraphs } from '@/lib/stripBlankLegalParagraphs.mjs';
+import { annotateLegalHeadings } from '@/lib/annotateLegalHeadings.mjs';
 
 // UI-11 — shared shell for the Privacy Policy and Terms & Conditions pages.
 // Extracted because both page.js files were byte-for-byte identical past
@@ -31,13 +32,13 @@ export function LegalPageLayout({ title, effectiveDate, body }) {
               normal 1.6 rhythm -- scoped to ONLY this element in ONLY these two
               pages (the public blog post page and both admin rich-text
               editors each have their own separate JSX using prose-blog
-              alone, untouched by this). stripBlankLegalParagraphs is a
-              render-only normalization -- it never touches the stored body
-              value or the Content document itself, only the copy rendered
-              here. */}
+              alone, untouched by this). stripBlankLegalParagraphs and
+              annotateLegalHeadings are both render-only normalizations --
+              neither ever touches the stored body value or the Content
+              document itself, only the copy rendered here. */}
           <div
             className="prose-blog legal-content font-sans text-base leading-[1.8] text-charcoal"
-            dangerouslySetInnerHTML={{ __html: stripBlankLegalParagraphs(body) }}
+            dangerouslySetInnerHTML={{ __html: annotateLegalHeadings(stripBlankLegalParagraphs(body)) }}
           />
         </div>
       </section>

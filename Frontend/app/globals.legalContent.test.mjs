@@ -87,9 +87,13 @@ test('the shared PageHero (eyebrow="Legal") is used in the shared layout -- both
   assert.match(layoutSource, /<PageHero eyebrow="Legal" eyebrowSize="text-\[16px\]" title=\{title\} \/>/);
 });
 
-test('dangerouslySetInnerHTML (fed through the approved stripBlankLegalParagraphs normalization) is the only HTML-rendering mechanism, now defined once in the shared layout', () => {
-  assert.match(layoutSource, /dangerouslySetInnerHTML=\{\{ __html: stripBlankLegalParagraphs\(body\) \}\}/);
+test('dangerouslySetInnerHTML (fed through the approved stripBlankLegalParagraphs, then annotateLegalHeadings, normalizations) is the only HTML-rendering mechanism, now defined once in the shared layout', () => {
+  assert.match(
+    layoutSource,
+    /dangerouslySetInnerHTML=\{\{ __html: annotateLegalHeadings\(stripBlankLegalParagraphs\(body\)\) \}\}/
+  );
   assert.match(layoutSource, /import \{ stripBlankLegalParagraphs \} from '@\/lib\/stripBlankLegalParagraphs\.mjs';/);
+  assert.match(layoutSource, /import \{ annotateLegalHeadings \} from '@\/lib\/annotateLegalHeadings\.mjs';/);
 });
 
 test('UI-11: body text is now text-base leading-[1.8] (16px/1.8, the approved Option B spec), replacing the previous text-[17px] leading-normal (17px/1.6) -- scoped to this one shared component, not a global prose-blog/typography change', () => {
@@ -159,37 +163,7 @@ test('the first heading has its margin-top trimmed, so it does not sit unbalance
 // completely inert on the live content; this is what actually fixes the
 // reported "insufficient visual hierarchy". ------------------------------
 
-test('a <p> or <li> whose direct child <strong> itself directly contains a <u> is styled as a real section heading (21px/600/32px top margin/the site heading colour), with the underline itself removed (a presentation choice, never touching the stored <u> tag or content)', () => {
-  const body = ruleBodyFor('.legal-content :where(p, li):has(> strong > u) {', css);
-  assert.match(body, /font-size:\s*21px/);
-  assert.match(body, /font-weight:\s*600/);
-  assert.match(body, /margin-top:\s*32px/);
-  assert.match(body, /margin-bottom:\s*12px/);
-  assert.match(body, /color:\s*var\(--text-heading\)/);
-  const underlineBody = ruleBodyFor('.legal-content :where(p, li):has(> strong > u) u {', css);
-  assert.match(underlineBody, /text-decoration:\s*none/);
-});
-
-test('this heading-pattern selector never matches ordinary inline emphasis -- it requires a direct <strong> > <u> nesting, not just any <strong> anywhere', () => {
-  const body = ruleBodyFor('.legal-content :where(p, li):has(> strong > u) {', css);
-  // The selector string itself (captured via a wider slice, since
-  // ruleBodyFor only returns the declaration body) is checked separately:
-  const selectorLine = css.slice(css.indexOf('.legal-content :where(p, li):has(> strong > u) {'));
-  assert.match(selectorLine, /^\.legal-content :where\(p, li\):has\(> strong > u\) \{/);
-  void body; // declaration body already covered by the previous test
-});
-
-test('the heading-pattern first-child margin-top is trimmed, same as the h1/h2/h3 first-child rule above', () => {
-  const body = ruleBodyFor('.legal-content > :where(p, li):has(> strong > u):first-child {', css);
-  assert.match(body, /margin-top:\s*0/);
-});
-
-test('the heading-pattern last-child margin-bottom is explicitly trimmed too (a deliberate, redundant safeguard independent of exact CSS specificity)', () => {
-  const body = ruleBodyFor('.legal-content > :where(p, li):has(> strong > u):last-child {', css);
-  assert.match(body, /margin-bottom:\s*0/);
-});
-
-test('confirmed against the real seed content: both files use <strong><u> exclusively for section titles (14 in Privacy, 26 in Terms) -- never for ordinary mid-sentence emphasis like defined terms in quotes', () => {
+test('confirmed against the real seed content: both files use <strong><u> exclusively for section titles (14 in Privacy, 26 in Terms) -- never for ordinary mid-sentence emphasis like defined terms in quotes (a narrower, literal substring count; see annotateLegalHeadings.test.mjs for the full main/sub classification, which also covers headings that use <strong> alone, with no <u>)', () => {
   const privacyBody = fs.readFileSync(
     path.join(__dirname, '..', '..', 'Backend', 'scripts', 'seedData', 'privacy.js'),
     'utf8'
@@ -202,6 +176,81 @@ test('confirmed against the real seed content: both files use <strong><u> exclus
   const termsHeadingCount = (termsBody.match(/<strong><u>/g) || []).length;
   assert.equal(privacyHeadingCount, 14);
   assert.equal(termsHeadingCount, 26);
+});
+
+// --- UI-11 (final corrections): heading detection moved server-side -----
+// The structural `:has(> strong > u)` selector this section used to test
+// could only match element SHAPE, not TEXT CONTENT -- confirmed against the
+// real deployed HTML that this missed Privacy's own first heading ("1.
+// General Principles", a bare <strong>, no <u>), and had no way to tell an
+// un-numbered MAIN heading apart from a genuine SUBSECTION label (both are
+// just a bare <p> wrapping only a <strong>). It also forced `display: block`
+// on every matching <li>, silently stripping the native list-counter number
+// from all 26 Terms & Conditions sections and 2 Privacy sections (every one
+// of them a single-item <ol>/<ol start="N">) -- a real, confirmed
+// regression, not a pre-existing issue. See lib/annotateLegalHeadings.mjs
+// and lib/annotateLegalHeadings.test.mjs for the full classification logic
+// and its own exhaustive regression coverage; this file only re-confirms
+// the CSS side (the `legal-heading-main` / `legal-heading-sub` classes that
+// utility adds) plus the ol-indentation fix.
+
+test('a .legal-heading-main element (a genuine numbered main section) is 21px/600/32px top margin/the site heading colour', () => {
+  const body = ruleBodyFor('.legal-content .legal-heading-main {', css);
+  assert.match(body, /font-size:\s*21px/);
+  assert.match(body, /font-weight:\s*600/);
+  assert.match(body, /margin-top:\s*32px/);
+  assert.match(body, /margin-bottom:\s*12px/);
+  assert.match(body, /color:\s*var\(--text-heading\)/);
+});
+
+test('a .legal-heading-sub element (a genuine subsection label, e.g. Privacy\'s "Personal Information" / "Google Analytics") is smaller than a main heading -- 17-18px/600 -- and uses the same heading colour', () => {
+  const body = ruleBodyFor('.legal-content .legal-heading-sub {', css);
+  const fontSizeMatch = /font-size:\s*(\d+)px/.exec(body);
+  assert.notEqual(fontSizeMatch, null, 'expected an explicit font-size on .legal-heading-sub');
+  const fontSize = Number(fontSizeMatch[1]);
+  assert.ok(fontSize >= 17 && fontSize <= 18, `expected 17-18px, got ${fontSize}px`);
+  assert.match(body, /font-weight:\s*600/);
+  assert.match(body, /color:\s*var\(--text-heading\)/);
+});
+
+test('neither heading class forces a `display` override -- <p> and <li> keep their own default display (block / list-item), which is exactly what restores a heading <li>\'s native <ol>/<ol start="N"> section number instead of silently stripping it', () => {
+  const mainBody = ruleBodyFor('.legal-content .legal-heading-main {', css);
+  const subBody = ruleBodyFor('.legal-content .legal-heading-sub {', css);
+  assert.doesNotMatch(mainBody, /display:/);
+  assert.doesNotMatch(subBody, /display:/);
+});
+
+test('both heading classes remove the underline on their inner <u> (a presentation choice, never touching the stored <u> tag or content)', () => {
+  const body = ruleBodyFor('.legal-content .legal-heading-main u,', css);
+  assert.match(body, /text-decoration:\s*none/);
+});
+
+test('both heading classes trim their own first-child margin-top, same as the h1/h2/h3 first-child rule above', () => {
+  const body = ruleBodyFor('.legal-content > .legal-heading-main:first-child,', css);
+  assert.match(body, /margin-top:\s*0/);
+});
+
+test('both heading classes trim their own last-child margin-bottom too (a deliberate, redundant safeguard independent of exact CSS specificity)', () => {
+  const body = ruleBodyFor('.legal-content > .legal-heading-main:last-child,', css);
+  assert.match(body, /margin-bottom:\s*0/);
+});
+
+test('an <ol> wrapping a .legal-heading-main <li> (the WordPress-era "fake heading" single-item list every Terms & Conditions section, and 2 Privacy sections, use) has its left padding and margin removed and its native counter moved inside, so the section number sits flush with surrounding body paragraphs instead of indented', () => {
+  const body = ruleBodyFor('.legal-content ol:has(> li.legal-heading-main) {', css);
+  assert.match(body, /padding-left:\s*0/);
+  assert.match(body, /margin-top:\s*0/);
+  assert.match(body, /margin-bottom:\s*0/);
+  assert.match(body, /list-style-position:\s*inside/);
+});
+
+test('a genuine multi-item list (e.g. Privacy\'s own "Email address / First name... / Phone number" list) is NOT matched by the heading-ol exception -- it keeps its normal 24px indentation', () => {
+  // The exception selector (.legal-content ol:has(> li.legal-heading-main))
+  // requires a direct .legal-heading-main child -- an <ol> with ordinary
+  // <li> children (no such class) can never match it, so the general
+  // `.legal-content :where(ol, ul)` 24px rule (asserted below) remains the
+  // only one that applies to it.
+  const generalBody = ruleBodyFor('.legal-content :where(ol, ul) {', css);
+  assert.match(generalBody, /padding-left:\s*24px/);
 });
 
 // --- Paragraph spacing ---------------------------------------------------

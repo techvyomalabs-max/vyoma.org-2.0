@@ -396,7 +396,14 @@ test('UI-11: both Privacy and Terms pages delegate to the shared LegalPageLayout
     'utf8'
   );
   assert.match(layoutSource, /import \{ stripBlankLegalParagraphs \} from '@\/lib\/stripBlankLegalParagraphs\.mjs';/);
-  assert.match(layoutSource, /dangerouslySetInnerHTML=\{\{ __html: stripBlankLegalParagraphs\(body\) \}\}/);
+  // UI-11 (final corrections): stripBlankLegalParagraphs still runs first,
+  // feeding straight into the new annotateLegalHeadings (see
+  // lib/annotateLegalHeadings.test.mjs for that utility's own full
+  // coverage) -- never the other way around, and never in place of it.
+  assert.match(
+    layoutSource,
+    /dangerouslySetInnerHTML=\{\{ __html: annotateLegalHeadings\(stripBlankLegalParagraphs\(body\)\) \}\}/
+  );
 });
 
 test('no unrelated page or component (other than the shared LegalPageLayout both legal pages now delegate to) imports stripBlankLegalParagraphs', () => {

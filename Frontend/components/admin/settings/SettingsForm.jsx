@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Button } from '@/components/common/Button';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SOCIAL_FIELDS = ['linkedin', 'x', 'youtube', 'instagram', 'facebook'];
@@ -148,13 +149,13 @@ export function SettingsForm({ initial, onSave, saving }) {
         </label>
       </div>
 
-      <button
-        type="submit"
-        disabled={saving}
-        className="self-start rounded-md bg-vyoma-blue px-5 py-2.5 font-sans text-sm font-semibold text-white disabled:opacity-60"
-      >
+      {/* UI-10: converted to the shared Button component; `loading` reuses
+          the existing `saving` prop this component already received --
+          no new async state. The exact existing dynamic label is
+          preserved. */}
+      <Button type="submit" variant="solid" disabled={saving} loading={saving} className="self-start">
         {saving ? 'Saving…' : 'Save settings'}
-      </button>
+      </Button>
     </form>
   );
 }

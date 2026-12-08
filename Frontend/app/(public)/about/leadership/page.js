@@ -17,13 +17,6 @@ export const metadata = pageMetadata({
   description: 'Vyoma is led by a team of scholars, technologists, and institution-builders, guided by an experienced advisory board.',
 });
 
-// Detects a background-removed photo purely from its URL (local-dev
-// processed-photo storage), never by name — so this automatically covers
-// every processed photo, present or future, and automatically excludes
-// anyone still on their original source URL (Sri Ranga, both logos)
-// without needing a maintained exclusion list.
-const isProcessedPhoto = (url) => typeof url === 'string' && url.includes('/local-media/processed/');
-
 function PeopleGroup({ heading, people, bg }) {
   return (
     <section className={`px-8 py-12 ${bg}`}>
@@ -32,32 +25,48 @@ function PeopleGroup({ heading, people, bg }) {
         {people.filter((p) => p.active !== false).map((p) => (
           <div key={p.name} className="rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white px-[22px] py-6 text-center">
             <div className="mx-auto mb-4 h-[170px] w-[170px]">
-              {(p.name === 'Sudhir Patavardhan' || p.name === 'Dr. Balaji Srinivasan') && p.image?.url ? (
-                // Scoped local test (Option 3, approved for these two people
-                // only): their source photos are portrait enough that the
-                // shared fit="auto" logic correctly keeps them in
-                // contain+blur to avoid any crop. This bypasses that for
-                // just these two, trading the visible side blur for a
-                // top-anchored edge-to-edge crop -- cropping only ever
-                // comes from the BOTTOM of the photo (object-position: top
-                // means the top of the frame is always fully kept), never
-                // the top/head. Not a change to SmartImage/ImagePlaceholder
-                // or to any other person's photo.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={p.image.url}
-                  alt={p.image?.alt || p.name}
-                  className="h-full w-full rounded-md object-cover object-top"
-                />
-              ) : (
-                <ImagePlaceholder
-                  src={p.image?.url}
-                  alt={p.image?.alt || p.name}
-                  shape="rounded"
-                  caption="Photo"
-                  fit={isProcessedPhoto(p.image?.url) ? 'flat' : 'auto'}
-                />
-              )}
+              {/* IMG-01: every photo here uses fit="flat" -- the exact
+                  photo at its real aspect ratio via object-contain (never
+                  cropped, never stretched), with any leftover space filled
+                  by the card's own real white background instead of the
+                  previous fit="auto" fallback's blurred/darkened copy of
+                  the photo. This also removes the former Sudhir
+                  Patavardhan/Dr. Balaji Srinivasan special case, which
+                  existed only to trade that same blur for a
+                  bottom-anchored crop -- no longer needed once nothing is
+                  ever cropped to begin with.
+                  Manual-retest follow-up: an already-background-removed
+                  photo was previously left at backdropColor=undefined
+                  specifically so it would fall through to SmartImage's own
+                  default (#F1F5F9) -- reasoned, at the time, to match "the
+                  pipeline's own compositing colour". That reasoning solved
+                  the wrong problem: the pipeline's removal step bakes the
+                  subject onto an OPAQUE #F1F5F9 canvas (see
+                  Backend/src/modules/photoProcessing/
+                  backgroundRemoval.service.js's BG_COLOR, flattened in
+                  processImageBuffer) rather than preserving true alpha
+                  transparency, so the visible grey comes from the photo's
+                  own pixels, not from this component's CSS leftover-margin
+                  fill -- leaving that margin at its own mismatched default
+                  only ever added a second, avoidable mismatch on TOP of
+                  that (every pre-existing processed photo on this always-
+                  white-card group showed a grey box with no relation at
+                  all to this card's actual white background). Always
+                  matching the card's real colour here removes that
+                  avoidable second mismatch; a photo whose own baked matte
+                  doesn't match white would still need re-processing with
+                  true transparency preserved (background removal stays
+                  disabled -- see env.js's BACKGROUND_REMOVAL_ENABLED) or a
+                  manual edit -- see this cycle's report for which specific
+                  images that affects. */}
+              <ImagePlaceholder
+                src={p.image?.url}
+                alt={p.image?.alt || p.name}
+                shape="rounded"
+                caption="Photo"
+                fit="flat"
+                backdropColor="#ffffff"
+              />
             </div>
             <div className="mb-1 font-sans text-[17px] font-bold text-vyoma-blue">{p.name}</div>
             <div className={`font-sans text-sm font-bold uppercase tracking-[0.4px] text-charcoal ${p.bio ? 'mb-2.5' : ''}`}>

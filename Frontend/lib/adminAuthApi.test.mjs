@@ -97,6 +97,34 @@ test('valid production API configuration with an unreachable backend: admin logi
   });
 });
 
+// --- AUTH-01/SET-01: a request that never settles must still terminate,
+// via an AbortController timeout, never leaving a caller's own `loading`
+// state stuck forever. ---------------------------------------------------
+
+test('refreshSession on a connection that never settles at all (no success, no rejection) still eventually fails with the exact same clear networkError -- never hangs forever', { timeout: 20000 }, async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' });
+  const { refreshSession } = await freshImport();
+  let capturedSignal;
+  global.fetch = (url, options) => {
+    capturedSignal = options.signal;
+    // A fetch that never resolves or rejects on its own -- the only way
+    // it can ever settle is via the AbortController's own abort signal.
+    return new Promise((resolve, reject) => {
+      options.signal.addEventListener('abort', () => {
+        const err = new Error('The operation was aborted.');
+        err.name = 'AbortError';
+        reject(err);
+      });
+    });
+  };
+  await assert.rejects(() => refreshSession(), (err) => {
+    assert.equal(err.message, 'Unable to reach the server. Please try again.');
+    assert.equal(err.networkError, true);
+    return true;
+  });
+  assert.ok(capturedSignal instanceof AbortSignal, 'fetch must actually receive an abort signal, not just a bare options object');
+});
+
 // --- Task 7D.6: changePassword() -------------------------------------------
 
 test('changePassword sends the exact Backend contract: POST /auth/password/change, Bearer token, {currentPassword, newPassword} body', async () => {

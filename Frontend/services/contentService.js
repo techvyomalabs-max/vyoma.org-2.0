@@ -32,6 +32,19 @@ export async function getPublicContent(type, mockLoader) {
   }
 
   const secret = process.env.DRAFT_MODE_SECRET;
+  // CMS-02: previously, an admin with Draft Mode genuinely enabled
+  // (isEnabled true) but a missing/unset DRAFT_MODE_SECRET silently fell
+  // through to a normal published-content request -- the admin would see
+  // the live site with no error or indication that preview never actually
+  // engaged. Logged loudly here (server-side only, never exposed to the
+  // browser) so this exact misconfiguration is immediately diagnosable
+  // from the Frontend's own server logs instead of looking like a content
+  // bug.
+  if (isEnabled && !secret) {
+    console.warn(
+      `[contentService] Draft Mode is enabled but DRAFT_MODE_SECRET is not set -- "${type}" will be served as published content, not the saved draft, until this is configured.`
+    );
+  }
   const suffix = isEnabled && secret ? `?previewSecret=${encodeURIComponent(secret)}` : '';
   return apiRequest(`/public/${type}${suffix}`);
 }

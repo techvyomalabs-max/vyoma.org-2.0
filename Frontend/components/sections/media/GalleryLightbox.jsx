@@ -52,8 +52,15 @@ export function GalleryLightbox({ albums, videos = [] }) {
               className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white text-left"
             >
               <div className="aspect-[4/3] border-b-[3px] border-b-amber-gold">
+                {/* GAL-02: fit="flat" shows the authentic photo via
+                    object-contain (never cropped/stretched), filling any
+                    leftover space with this card's own real white
+                    background instead of the previous default fit
+                    ("contain")'s blurred/darkened copy of the photo --
+                    the actual source of the reported grey/blurred side
+                    and top/bottom extensions. */}
                 {images?.length ? (
-                  <SmartImage src={images[0].url} alt={images[0].alt || album.title} />
+                  <SmartImage src={images[0].url} alt={images[0].alt || album.title} fit="flat" backdropColor="#ffffff" />
                 ) : (
                   <ImagePlaceholder shape="rect" caption="Cover" />
                 )}
@@ -124,7 +131,13 @@ export function GalleryLightbox({ albums, videos = [] }) {
               openAlbum.images.map((img, i) => (
                 <div key={img.attachmentId ?? i}>
                   <div className="aspect-[4/3]">
-                    <SmartImage src={img.url} alt={img.alt || openAlbum.title} />
+                    {/* GAL-02: same fit="flat" fix as the album cover above,
+                        matching THIS modal's own real background colour
+                        (#0b1420, the same value the modal's own
+                        bg-[rgba(11,20,32,0.92)] is built from) instead of a
+                        white card backdrop, which would be a jarring
+                        mismatch against this dark lightbox. */}
+                    <SmartImage src={img.url} alt={img.alt || openAlbum.title} fit="flat" backdropColor="#0b1420" />
                   </div>
                   {img.caption && (
                     <div className="mt-1.5 font-sans text-xs text-[var(--text-inverse-muted)]">{img.caption}</div>

@@ -287,7 +287,7 @@ export function AdminShell({ children }) {
   const authed = status === 'authenticated';
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex h-screen flex-col overflow-hidden">
       {authed && (
         <header className="flex h-11 shrink-0 items-center justify-between bg-charcoal px-4">
           <div className="flex items-center gap-2">
@@ -314,7 +314,15 @@ export function AdminShell({ children }) {
           </div>
         </header>
       )}
-      <div className="flex flex-1">
+      {/* ADM-02/03: the shell is now locked to the viewport height (h-screen
+          on the outer container, min-h-0 here) instead of growing with
+          content (the previous min-h-screen) -- that let the whole page,
+          sidebar included, scroll away together once `main` was taller
+          than the viewport. With a capped height, `aside` and `main` each
+          scroll independently within their own fixed box: the sidebar
+          stays visible and in place no matter how far the admin scrolls
+          the page content. */}
+      <div className="flex min-h-0 flex-1">
         {/* Desktop sidebar */}
         {authed && (
           <aside className="hidden w-56 shrink-0 overflow-y-auto bg-charcoal py-3 md:block">
@@ -332,7 +340,7 @@ export function AdminShell({ children }) {
           </div>
         )}
 
-        <main className="min-w-0 flex-1 bg-white">{children}</main>
+        <main className="min-w-0 flex-1 overflow-y-auto bg-white">{children}</main>
       </div>
     </div>
   );

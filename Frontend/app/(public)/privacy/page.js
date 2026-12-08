@@ -1,7 +1,6 @@
 import { getPrivacyContent } from '@/services/pageService';
-import { PageHero } from '@/components/sections/PageHero';
+import { LegalPageLayout } from '@/components/sections/legal/LegalPageLayout';
 import { pageMetadata } from '@/lib/seo';
-import { stripBlankLegalParagraphs } from '@/lib/stripBlankLegalParagraphs.mjs';
 
 // Task 7R.1: deferred to request time so a build-time-unreachable backend
 // (DNS failure, transient outage) cannot fail `next build` — see
@@ -23,28 +22,5 @@ export async function generateMetadata() {
 export default async function PrivacyPage() {
   const { TITLE, EFFECTIVE_DATE, BODY } = await getPrivacyContent();
 
-  return (
-    <div className="font-sans">
-      <PageHero eyebrow="Legal" eyebrowSize="text-[16px]" title={TITLE} />
-
-      <section className="bg-white px-8 py-12">
-        <div className="mx-auto max-w-[820px]">
-          {EFFECTIVE_DATE && (
-            <p className="mb-6 font-sans text-sm text-charcoal/60">Effective date: {EFFECTIVE_DATE}</p>
-          )}
-          {/* BODY is sanitized server-side (Backend sanitizeLegalBody.js)
-              before it is ever stored — same trust boundary as the blog
-              post body field. Migrated verbatim from the WordPress source,
-              including its own numbering/formatting quirks.
-              QA Bug 15: stripBlankLegalParagraphs is a render-only
-              normalization -- it never touches the stored BODY value or
-              the Content document itself, only the copy rendered here. */}
-          <div
-            className="prose-blog legal-content font-sans text-[17px] leading-normal text-charcoal"
-            dangerouslySetInnerHTML={{ __html: stripBlankLegalParagraphs(BODY) }}
-          />
-        </div>
-      </section>
-    </div>
-  );
+  return <LegalPageLayout title={TITLE} effectiveDate={EFFECTIVE_DATE} body={BODY} />;
 }

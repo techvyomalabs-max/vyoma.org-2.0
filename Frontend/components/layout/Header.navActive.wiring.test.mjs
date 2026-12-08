@@ -54,8 +54,11 @@ test('desktop NavItem computes one activeHref from the real rendered submenu can
     /const submenuCandidates = \[\.\.\.\(parentAlreadyLinked \? \[\] : \[item\.href\]\), \.\.\.item\.children\.map\(\(c\) => c\.href\)\];/
   );
   assert.match(navItemBody, /const activeHref = activeSubmenuHref\(submenuCandidates\);/);
-  assert.match(navItemBody, /activeHref === item\.href \? 'font-bold' : 'font-normal'/);
-  assert.match(navItemBody, /activeHref === c\.href \? 'font-bold' : 'font-normal'/);
+  // UI-10: the plain 'font-bold' : 'font-normal' ternary now also carries
+  // the border-l-vyoma-blue/border-l-transparent indicator state, but the
+  // same activeHref-driven active/inactive distinction is unchanged.
+  assert.match(navItemBody, /activeHref === item\.href\s*\n?\s*\? 'border-l-vyoma-blue font-bold text-vyoma-blue'\s*\n?\s*: 'border-l-transparent font-normal text-vyoma-blue'/);
+  assert.match(navItemBody, /activeHref === c\.href\s*\n?\s*\? 'border-l-vyoma-blue font-bold text-vyoma-blue'\s*\n?\s*: 'border-l-transparent font-normal text-vyoma-blue'/);
   // Regression guard: the old per-link raw check must be gone from this
   // component entirely -- it's exactly what caused the duplicate highlight.
   assert.doesNotMatch(navItemBody, /isActive\(item\.href\) \? 'font-bold'/);

@@ -21,13 +21,14 @@ import { isUsableImageUrl } from '@/lib/testimonialImage';
 // extractYouTubeId() helper -- rather than inventing a new, inconsistent
 // video UX for this one section.
 //
-// When item.url is missing (true today for the only two seeded video
-// testimonials, Ravi Menon and Lakshmi Narayanan -- confirmed directly in
-// Backend/scripts/seedData/media.js: TESTIMONIALS_ALL's video entries carry
-// only {type, name, role}, no url field at all), this intentionally renders
-// the exact same static, non-clickable placeholder as before -- never a
-// functional-looking play button with nothing behind it, and never an
-// invented URL.
+// When item.url is missing, this intentionally renders the exact same
+// static, non-clickable placeholder as before -- never a functional-
+// looking play button with nothing behind it, and never an invented URL.
+// (BUG-04 reconciliation, 2026-12: the content has since been updated --
+// both of today's two real video entries, "Dr Jaya Tyagi" and "Mrs.
+// Meenakshi", now have a real url and videoThumbnail. This is a live path,
+// not a dormant one; the no-url case above is still reachable by any
+// future video entry the CMS doesn't yet have a link for.)
 //
 // QA Bug 19 follow-up: the play-icon overlay previously rendered
 // unconditionally, so a testimonial with no video URL still showed a
@@ -84,7 +85,7 @@ export function TestimonialCard({ item, featured = false }) {
     );
 
     return (
-      <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white">
+      <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:-translate-y-1 hover:border-vyoma-blue hover:shadow-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0">
         {hasPlayableVideo ? (
           <a href={url} target="_blank" rel="noopener noreferrer" className="block" aria-label={`Watch ${item.name}'s video testimonial`}>
             {media}
@@ -133,7 +134,7 @@ export function TestimonialCard({ item, featured = false }) {
       </div>
     );
     return (
-      <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white">
+      <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:-translate-y-1 hover:border-vyoma-blue hover:shadow-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0">
         {/* QA Bug 19 Stage 5C final correction — a minimal, safe "view
             full size" affordance, reusing the exact same external-link
             convention the video branch above already uses (target=_blank,

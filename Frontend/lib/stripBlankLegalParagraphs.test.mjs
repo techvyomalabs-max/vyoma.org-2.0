@@ -384,16 +384,29 @@ test('an empty string input is handled without throwing', () => {
 
 // --- Both pages use the same utility; no unrelated file does --------------
 
-test('both Privacy and Terms pages import stripBlankLegalParagraphs from the same shared module and apply it to BODY before dangerouslySetInnerHTML', () => {
+test('UI-11: both Privacy and Terms pages delegate to the shared LegalPageLayout, which imports stripBlankLegalParagraphs from the same shared module and applies it to body before dangerouslySetInnerHTML -- the two page.js files no longer call it directly, since rendering itself moved into the shared layout', () => {
   const privacySource = fs.readFileSync(path.join(__dirname, '..', 'app', '(public)', 'privacy', 'page.js'), 'utf8');
   const termsSource = fs.readFileSync(path.join(__dirname, '..', 'app', '(public)', 'terms', 'page.js'), 'utf8');
   for (const source of [privacySource, termsSource]) {
-    assert.match(source, /import \{ stripBlankLegalParagraphs \} from '@\/lib\/stripBlankLegalParagraphs\.mjs';/);
-    assert.match(source, /dangerouslySetInnerHTML=\{\{ __html: stripBlankLegalParagraphs\(BODY\) \}\}/);
+    assert.doesNotMatch(source, /stripBlankLegalParagraphs/);
+    assert.match(source, /import \{ LegalPageLayout \} from '@\/components\/sections\/legal\/LegalPageLayout';/);
   }
+  const layoutSource = fs.readFileSync(
+    path.join(__dirname, '..', 'components', 'sections', 'legal', 'LegalPageLayout.jsx'),
+    'utf8'
+  );
+  assert.match(layoutSource, /import \{ stripBlankLegalParagraphs \} from '@\/lib\/stripBlankLegalParagraphs\.mjs';/);
+  // UI-11 (final corrections): stripBlankLegalParagraphs still runs first,
+  // feeding straight into the new annotateLegalHeadings (see
+  // lib/annotateLegalHeadings.test.mjs for that utility's own full
+  // coverage) -- never the other way around, and never in place of it.
+  assert.match(
+    layoutSource,
+    /dangerouslySetInnerHTML=\{\{ __html: annotateLegalHeadings\(stripBlankLegalParagraphs\(body\)\) \}\}/
+  );
 });
 
-test('no unrelated page or component imports stripBlankLegalParagraphs', () => {
+test('no unrelated page or component (other than the shared LegalPageLayout both legal pages now delegate to) imports stripBlankLegalParagraphs', () => {
   const searchRoots = [path.join(__dirname, '..', 'app', '(public)'), path.join(__dirname, '..', 'components')];
   const offenders = [];
   function walk(dir) {
@@ -402,7 +415,13 @@ test('no unrelated page or component imports stripBlankLegalParagraphs', () => {
       if (entry.isDirectory()) {
         if (entry.name === 'node_modules' || entry.name === '.next') continue;
         walk(full);
-      } else if (/\.(js|jsx|mjs)$/.test(entry.name) && !full.includes(`privacy${path.sep}page.js`) && !full.includes(`terms${path.sep}page.js`)) {
+      } else if (
+        /\.(js|jsx|mjs)$/.test(entry.name) &&
+        !entry.name.endsWith('.test.mjs') && // test files legitimately reference the name in assertions/strings -- never an "import" in the sense this check cares about
+        !full.includes(`privacy${path.sep}page.js`) &&
+        !full.includes(`terms${path.sep}page.js`) &&
+        !full.includes(path.join('legal', 'LegalPageLayout.jsx'))
+      ) {
         if (fs.readFileSync(full, 'utf8').includes('stripBlankLegalParagraphs')) offenders.push(full);
       }
     }

@@ -84,11 +84,17 @@ test('the real 1100px container width, 260px card width and 20px (gap-5) gap gua
   }
 });
 
-test('section headings, the per-section alternating white/sky-mist background, and member data (name/role/bio/image) are unchanged -- this is a layout-only fix', () => {
+test('section headings, the per-section alternating white/sky-mist SECTION background, and member data (name/role/bio/image) are unchanged -- this is a photo-backdrop-only fix', () => {
   assert.match(source, /<h2 className="mb-8 text-center font-sans text-h2 font-bold text-vyoma-blue">\{t\.heading\}<\/h2>/);
   assert.match(source, /className=\{`px-8 py-12 \$\{gi % 2 === 0 \? 'bg-white' : 'bg-sky-mist'\}`\}/);
   assert.match(source, /\{p\.name\}/);
   assert.match(source, /\{p\.role\}/);
   assert.match(source, /p\.bio && /);
-  assert.match(source, /fit=\{isProcessedPhoto\(p\.image\?\.url\) \? 'flat' : 'auto'\}/);
+  assert.match(source, /fit="flat"/);
+  // IMG-01 reopened: the PHOTO's own backdrop no longer alternates with
+  // its section -- it is always white now, matching the Leadership page's
+  // own always-white photo cards, for one consistent treatment across
+  // both pages regardless of which section/group a person is in.
+  assert.match(source, /backdropColor="#ffffff"/);
+  assert.doesNotMatch(source, /backdropColor=\{gi % 2/);
 });

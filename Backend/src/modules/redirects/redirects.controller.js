@@ -1,4 +1,5 @@
 import { RedirectModel } from './redirect.model.js';
+import { resolveRedirect } from './resolveRedirect.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { recordAudit } from '../audit/audit.service.js';
 
@@ -136,6 +137,41 @@ export async function updateRedirect(req, res, next) {
 
     await recordAudit({ actor: actorOf(req), action: 'redirects.updated', targetType: 'Redirect', targetId: doc._id, req });
     return sendSuccess(res, doc);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// GET /api/v1/public/redirects/resolve?path=/old-page — RED-01. The real
+// root cause of the reported 404: this app had an admin-only CRUD API and
+// an Express `redirectMiddleware` (see its own header comment) that is
+// unreachable in the current TEST topology (Vercel Frontend + Render
+// Backend as two separate processes, no reverse proxy, no CloudFront) --
+// a real browser request for an undefined path never reaches either one.
+// This public, read-only endpoint gives the Frontend (Next.js Edge
+// Middleware, which the Vercel TEST topology CAN actually run) something
+// to call per-request, reusing the exact same RedirectModel query +
+// resolveRedirect() matching function the Express middleware and the
+// generated CloudFront Function both already use -- a third consumer of
+// the same single source of truth, never a fourth, divergent
+// implementation. Deliberately public and unauthenticated (a legacy-path
+// lookup carries no sensitive data), and deliberately only ever returns a
+// toPath/statusCode pair or null -- never performs the redirect itself,
+// since only the Frontend knows the real external hostname to redirect to.
+export async function resolvePublicRedirect(req, res, next) {
+  try {
+    const uri = typeof req.query.path === 'string' ? req.query.path.trim() : '';
+    if (!uri || !uri.startsWith('/')) {
+      throw new ApiError(422, 'VALIDATION_ERROR', 'path must be a site-relative path starting with "/".', { path: 'Must start with "/".' });
+    }
+
+    const altUri = uri.charAt(uri.length - 1) === '/' ? uri.slice(0, -1) : `${uri}/`;
+    const docs = await RedirectModel.find({ fromPath: { $in: [uri, altUri] } }).lean();
+    const map = {};
+    for (const d of docs) map[d.fromPath] = { toPath: d.toPath, statusCode: d.statusCode };
+
+    const rule = resolveRedirect(uri, map);
+    return sendSuccess(res, rule ? { toPath: rule.toPath, statusCode: rule.statusCode } : null);
   } catch (err) {
     next(err);
   }

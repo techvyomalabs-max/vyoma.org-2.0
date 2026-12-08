@@ -96,7 +96,30 @@ export function Header() {
   }, [openItem]);
 
   return (
-    <nav className="relative flex items-center gap-3 bg-vyoma-blue px-8 py-3 border-b border-white/25">
+    <nav className="relative z-40 flex items-center gap-3 bg-vyoma-blue px-8 py-3 border-b border-white/25">
+      {/* Manual-retest root cause (Gallery page): `nav` was only
+          `position: relative` with no z-index of its own, so it never
+          established a stacking context -- every one of its descendants'
+          z-index values (the dropdown's z-30 included) bubbled up and were
+          compared directly against whatever the rest of that specific
+          page's content happened to use, with no guarantee nav would always
+          win. That is inherently page-by-page fragile: it depends on no
+          page content ever using an equal-or-higher z-index, which this
+          investigation could not rule out for every current and future
+          page. An explicit z-40 here makes `nav` itself establish its own
+          stacking context, so the ENTIRE header -- logo, links, and every
+          dropdown it renders (all of which share this one NavItem
+          component, not just Media's) -- is now guaranteed, structurally,
+          to paint as one layer above all normal page content, regardless of
+          what z-index (if any) a given page's own content uses. z-40 is
+          chosen deliberately: it sits above the dropdown's own z-30 and
+          nav's z-10 logo/links layer (so nothing inside nav changes
+          relative to each other), equal to the existing full-screen mobile
+          nav panel below (correct -- that panel is meant to cover the rest
+          of nav's own content, same as before), and below the one
+          deliberately higher z-50 full-screen overlay in the app (the
+          Gallery lightbox modal and the focus-only skip-link), so an actual
+          modal still correctly covers the header when open. */}
       {/* Decorative cloud watermark — three layered puffs, matching the exact
           position/size/opacity of the approved design reference (see
           vyoma-org-design-system Vercel preview). The clipping wrapper is
@@ -145,9 +168,11 @@ export function Header() {
             </NavLink>
             <button
               onClick={openDonate}
-              className="font-sans font-semibold text-base px-5 py-2 rounded-md border-[1.5px] border-white bg-transparent text-white cursor-pointer
+              className="font-sans font-semibold text-base px-5 py-2 rounded-md border-[1.5px] border-donation-gold bg-donation-gold text-donation-ink cursor-pointer
                 transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)]
-                hover:bg-white hover:text-vyoma-blue"
+                hover:-translate-y-0.5 hover:bg-donation-gold-hover hover:border-donation-gold-hover hover:shadow-hover
+                motion-reduce:transition-none motion-reduce:hover:translate-y-0
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
             >
               Donate
             </button>
@@ -261,7 +286,7 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
                 onNavigate();
                 openDonate();
               }}
-              className="w-full rounded-md border-[1.5px] border-white bg-transparent px-5 py-3 text-center font-sans text-base font-semibold text-white"
+              className="w-full rounded-md border-[1.5px] border-donation-gold bg-donation-gold px-5 py-3 text-center font-sans text-base font-semibold text-donation-ink transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] active:bg-donation-gold-hover active:border-donation-gold-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
             >
               Donate
             </button>
@@ -429,20 +454,55 @@ function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
           {item.label}
         </span>
       </button>
+      {/* NAV-01: originally no height cap at all, then capped at max-h-[70vh]
+          (viewport-relative, so the exact number of visible rows varied by
+          screen height). Operator follow-up: cap it to exactly 6 complete
+          rows, computed from this component's own real, unchanged row
+          markup -- not an arbitrary guess. Each row
+          (`px-4.5 py-2.5 font-sans text-base`, no gap/margin between rows)
+          is py-2.5 (10px top + 10px bottom = 20px) plus text-base's
+          unoverridden Tailwind line-height (1.5rem = 24px) = 44px. The
+          panel's own outer py-2 (8px top + 8px bottom = 16px) is inside
+          this same max-height box (Tailwind's global border-box
+          preflight), so 6 full rows + that padding = 6*44 + 16 = 280px.
+          Applied uniformly to every dropdown using this one shared
+          component: a short dropdown's real content never reaches 280px,
+          so max-h-[280px] is simply never triggered there -- it keeps its
+          natural height with no scrollbar, exactly as Media's own 10 rows
+          (1 Overview + 9 children) now show only the first 6, with the
+          rest reachable via the same overflow-y-auto scrolling (mouse
+          wheel, drag, touch, and keyboard, since this is the browser's own
+          native scroll on a focusable-children list, not a custom
+          scroll implementation). Scrolling inside it never triggers the
+          existing outside-click-close handler above, since this whole
+          panel sits inside the same desktop nav row that handler already
+          scopes its "outside" check to -- unchanged. */}
       <div
         id={dropdownId}
         className={
           isOpen
-            ? 'absolute right-0 top-[calc(100%+10px)] z-30 min-w-[220px] rounded-sm bg-white py-2 shadow-hover transition-opacity duration-[var(--duration-fast)]'
-            : 'invisible absolute right-0 top-[calc(100%+10px)] z-30 min-w-[220px] rounded-sm bg-white py-2 shadow-hover opacity-0 transition-opacity duration-[var(--duration-fast)]'
+            ? 'absolute right-0 top-[calc(100%+10px)] z-30 max-h-[280px] min-w-[220px] overflow-y-auto rounded-sm border border-[var(--border-subtle)] bg-white py-2 shadow-hover transition-opacity duration-[var(--duration-fast)]'
+            : 'invisible absolute right-0 top-[calc(100%+10px)] z-30 max-h-[280px] min-w-[220px] overflow-y-auto rounded-sm border border-[var(--border-subtle)] bg-white py-2 shadow-hover opacity-0 transition-opacity duration-[var(--duration-fast)]'
         }
       >
+        {/* UI-10 — Dropdown Option A (soft blue hover). border-l-[3px]
+            border-l-transparent is present on EVERY row, always -- the 3px
+            indicator space is reserved from the start, so turning it blue
+            on hover/focus/active never shifts any text (the classic
+            "border appears, content jumps" bug this avoids). px-4.5 stays
+            the horizontal padding for the LABEL text itself; the indicator
+            occupies its own reserved 3px, it doesn't eat into the existing
+            padding box. Height (44px, the exact value NAV-01's own cap
+            math depends on) is untouched -- only left border/background/
+            text-colour change, never padding-block or line-height. */}
         {!parentAlreadyLinked && (
           <Link
             href={item.href}
             onClick={() => setOpenItem(null)}
-            className={`block whitespace-nowrap px-4.5 py-2.5 font-sans text-base text-vyoma-blue ${
-              activeHref === item.href ? 'font-bold' : 'font-normal'
+            className={`block whitespace-nowrap border-l-[3px] px-4.5 py-2.5 font-sans text-base transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-dropdown-hover hover:text-dropdown-hover-text hover:border-l-vyoma-blue focus-visible:bg-dropdown-hover focus-visible:text-dropdown-hover-text focus-visible:border-l-vyoma-blue ${
+              activeHref === item.href
+                ? 'border-l-vyoma-blue font-bold text-vyoma-blue'
+                : 'border-l-transparent font-normal text-vyoma-blue'
             }`}
           >
             {item.label} Overview
@@ -453,8 +513,10 @@ function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
             key={c.href}
             href={c.href}
             onClick={() => setOpenItem(null)}
-            className={`block whitespace-nowrap px-4.5 py-2.5 font-sans text-base text-vyoma-blue ${
-              activeHref === c.href ? 'font-bold' : 'font-normal'
+            className={`block whitespace-nowrap border-l-[3px] px-4.5 py-2.5 font-sans text-base transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-dropdown-hover hover:text-dropdown-hover-text hover:border-l-vyoma-blue focus-visible:bg-dropdown-hover focus-visible:text-dropdown-hover-text focus-visible:border-l-vyoma-blue ${
+              activeHref === c.href
+                ? 'border-l-vyoma-blue font-bold text-vyoma-blue'
+                : 'border-l-transparent font-normal text-vyoma-blue'
             }`}
           >
             {c.label}
@@ -546,9 +608,14 @@ function SearchBox({ onNavigate } = {}) {
           else setOpen((o) => !o);
         }}
         aria-label="Search"
-        className="flex items-center p-1"
+        className="flex items-center rounded-full p-1 text-white transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-white/10 hover:text-sky-mist focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
+        {/* UI-10: stroke="currentColor" (was a hardcoded "#fff") so this
+            icon follows the button's own text colour -- default white
+            (this navbar's dark background), a soft sky-mist tint on
+            hover/focus, matching the approved icon-colour-transition
+            behaviour for an icon that sits on a dark surface. */}
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <circle cx="11" cy="11" r="7" />
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
         </svg>

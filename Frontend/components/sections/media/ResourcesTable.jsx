@@ -112,7 +112,18 @@ function ResourcesTableInner({ categories, rows }) {
               <th className="p-3 font-bold text-charcoal">Sl.No</th>
               <th className="p-3 font-bold text-charcoal">Title</th>
               <th className="p-3 font-bold text-charcoal">Description</th>
-              <th className="p-3 font-bold text-charcoal">Link</th>
+              {/* RESP-01: Visit was wrapping mid-word ("Visi"/"t →") on
+                  narrow mobile widths (360-440px) because this column had
+                  no minimum width and could get squeezed down by the
+                  wider Title/Description columns next to it, combined
+                  with the sitewide `a { overflow-wrap: anywhere }` base
+                  rule (needed elsewhere for long unbroken URLs) breaking
+                  this short link text too once its column got that
+                  narrow. min-w-[90px] keeps the column from shrinking
+                  past a safe width; whitespace-nowrap on the link itself
+                  (below) is the actual guarantee it never wraps. Sl.No/
+                  Title/Description/table layout are untouched. */}
+              <th className="min-w-[90px] p-3 font-bold text-charcoal">Link</th>
             </tr>
           </thead>
           <tbody>
@@ -122,7 +133,7 @@ function ResourcesTableInner({ categories, rows }) {
                 <td className="p-3 font-semibold text-vyoma-blue">{r.title}</td>
                 <td className="p-3 text-charcoal">{r.desc}</td>
                 <td className="p-3">
-                  <a href={r.link} target="_blank" rel="noopener noreferrer" className="font-bold text-vyoma-blue">
+                  <a href={r.link} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap font-bold text-vyoma-blue">
                     Visit →
                   </a>
                 </td>

@@ -192,6 +192,21 @@ export const env = {
   // draftData exposure on the public content route for CMS "Preview draft"
   // links only. Not a third-party credential.
   previewSecret: process.env.PREVIEW_SECRET || null,
+  // BUG-06 Stage B incident: Render confirmed an out-of-memory restart
+  // during a real background-removal run on the TEST tier. This is a
+  // server-enforced kill switch, default OFF everywhere (TEST, staging,
+  // production) until an operator explicitly sets this to 'true' -- e.g.
+  // once AWS hosting with adequate memory heads is available. Checked in
+  // enqueuePhotoProcessing() (photoProcessing.admin.controller.js), the
+  // single entry point both the admin UI's manual "Remove Background"
+  // button AND the automatic post-upload trigger (ImageField.jsx) call --
+  // disabling it here disables both at once, server-side, regardless of
+  // what the Frontend does or doesn't show. Normal photo uploads/selection
+  // (ImageField.jsx's handleSelect/onChange) are a completely separate
+  // code path and are never affected. The processing pipeline itself
+  // (backgroundRemoval.service.js) is untouched -- re-enabling this one
+  // flag is the only step needed to restore it later.
+  backgroundRemovalEnabled: process.env.BACKGROUND_REMOVAL_ENABLED === 'true',
   s3: {
     region: process.env.AWS_REGION || null,
     bucket: process.env.AWS_S3_BUCKET || null,
@@ -247,6 +262,7 @@ if (!env.frontendPublicUrl && env.nodeEnv !== 'development') {
 
 export const isRazorpayConfigured = () => !!(env.razorpay.keyId && env.razorpay.keySecret);
 export const isS3Configured = () => !!(env.s3.region && env.s3.bucket && env.s3.accessKeyId && env.s3.secretAccessKey);
+export const isBackgroundRemovalEnabled = () => env.backgroundRemovalEnabled;
 // SMTP_FROM is required alongside the connection settings -- a transporter
 // with host/port/user/pass but no "from" address would attempt to send with
 // a null From header, which real SMTP servers/providers typically reject.

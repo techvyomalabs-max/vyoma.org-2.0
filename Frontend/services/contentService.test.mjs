@@ -31,6 +31,8 @@ afterEach(() => {
 });
 
 const { getPublicContent } = await import('./contentService.js');
+const { setMockDraftModeEnabled } = await import('../lib/testSupport/mockNextHeaders.mjs');
+afterEach(() => setMockDraftModeEnabled(false));
 
 // A real mockLoader using the real mock dataset -- exactly the shape every
 // real caller (pageService.js) passes.
@@ -119,4 +121,50 @@ test('ordinary (non-preview) request: never appends previewSecret, so draft cont
 
   assert.equal(calls[0], 'https://api.vyoma.org/api/v1/public/pages/about');
   assert.ok(!calls[0].includes('previewSecret'), 'a normal public request must never ask the backend for draft/preview content');
+});
+
+// CMS-02 — a real preview request (Draft Mode genuinely enabled) correctly
+// appends previewSecret when DRAFT_MODE_SECRET is configured.
+test('real preview request: Draft Mode enabled and DRAFT_MODE_SECRET set -- appends previewSecret so the backend returns draftData', async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1', DRAFT_MODE_SECRET: 'test-preview-secret' });
+  setMockDraftModeEnabled(true);
+  const calls = [];
+  global.fetch = async (url) => {
+    calls.push(url);
+    return { ok: true, status: 200, json: async () => ({ success: true, data: { SEO: { title: 'Draft About' } } }) };
+  };
+
+  await getPublicContent('pages/about', aboutMockLoader);
+
+  assert.equal(calls[0], 'https://api.vyoma.org/api/v1/public/pages/about?previewSecret=test-preview-secret');
+});
+
+// CMS-02 — the actual bug this regression targets: Draft Mode is genuinely
+// enabled (the admin really did click "Preview draft"), but
+// DRAFT_MODE_SECRET is missing/unset on the Frontend -- previously this
+// silently fell through to a normal published-content request with zero
+// indication to the admin that preview never engaged. Now it must warn
+// loudly (server-side only) instead of failing silently.
+test('misconfigured preview: Draft Mode enabled but DRAFT_MODE_SECRET unset -- warns loudly instead of silently serving published content', async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1', DRAFT_MODE_SECRET: undefined });
+  setMockDraftModeEnabled(true);
+  const calls = [];
+  global.fetch = async (url) => {
+    calls.push(url);
+    return { ok: true, status: 200, json: async () => ({ success: true, data: { SEO: { title: 'Published About' } } }) };
+  };
+  const warnings = [];
+  const originalWarn = console.warn;
+  console.warn = (msg) => warnings.push(msg);
+
+  try {
+    await getPublicContent('pages/about', aboutMockLoader);
+  } finally {
+    console.warn = originalWarn;
+  }
+
+  assert.ok(!calls[0].includes('previewSecret'), 'still cannot ask for draft data without the shared secret');
+  assert.equal(warnings.length, 1, 'expected exactly one loud warning identifying this exact misconfiguration');
+  assert.match(warnings[0], /DRAFT_MODE_SECRET is not set/);
+  assert.match(warnings[0], /pages\/about/);
 });

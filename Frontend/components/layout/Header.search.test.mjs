@@ -256,6 +256,13 @@ test('the mobile SearchBox instance receives the existing closeMobileMenu callba
   assert.match(source, /onNavigate=\{closeMobileMenu\}/);
 });
 
+test('UI-10: the search icon follows a smooth colour transition (white default, sky-mist on hover/focus, matching this dark navbar) via stroke="currentColor", never a hardcoded hex stroke', () => {
+  const searchFn = source.slice(source.indexOf('function SearchBox('));
+  assert.match(searchFn, /stroke="currentColor"/);
+  assert.doesNotMatch(searchFn, /stroke="#fff"/);
+  assert.match(searchFn, /text-white transition-colors duration-\[var\(--duration-fast\)\][^"]*hover:text-sky-mist/);
+});
+
 test('the existing onBlur-closes-when-empty behavior is preserved unchanged', () => {
   assert.match(source, /onBlur=\{\(\) => !value && setOpen\(false\)\}/);
 });

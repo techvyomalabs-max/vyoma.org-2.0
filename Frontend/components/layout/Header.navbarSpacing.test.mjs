@@ -24,7 +24,7 @@ test('the logo\'s real intrinsic width/height props (208x101) are unchanged -- o
 });
 
 test('the nav row\'s own vertical padding was tightened (py-3, not the previous py-4) to reduce excess navbar height', () => {
-  assert.match(source, /<nav className="relative flex items-center gap-3 bg-vyoma-blue px-8 py-3 border-b border-white\/25">/);
+  assert.match(source, /<nav className="relative z-40 flex items-center gap-3 bg-vyoma-blue px-8 py-3 border-b border-white\/25">/);
 });
 
 test('nav-link spacing (gap-7), the search box, Contact Us link and Donate button are unchanged (UI-06 moved their wrapping rows into a column beside the logo, but did not change this row\'s own classes)', () => {

@@ -24,12 +24,24 @@ const PRESETS = [2500, 5000, 10000, 25000];
 
 const TRUST_BADGES = ['Online payment', 'Scan & pay', "Int'l gateway", 'Instant 80G receipt', 'SSL secured'];
 
+// DON-01: PRESETS (2500/5000/10000/25000) are approved INR amounts only --
+// there is no approved conversion rate or currency-specific preset for the
+// other 13 selectable currencies, and none may be invented here. Switching
+// currency previously left the amount numerically unchanged, so "₹5,000"
+// silently became "$5,000" / "£5,000" / "¥5,000" etc. -- a materially
+// different, misleading donation value, not a real conversion. Only INR
+// now drives a real, numeric Total; every other currency shows a clear
+// "not yet available" state instead of a fabricated amount (same honest
+// pattern QuickDonate.jsx already uses for foreign/NRI donations).
+const isAmountCurrencySupported = (code) => code === 'INR';
+
 export function CorpusDonateWidget() {
   const [cur, setCur] = useState(CURRENCIES[0]);
   const [curOpen, setCurOpen] = useState(false);
   const [mode, setMode] = useState('once');
   const [amount, setAmount] = useState(5000);
   const [gift, setGift] = useState(false);
+  const amountSupported = isAmountCurrencySupported(cur.code);
 
   const fmt = (n) => `${cur.sym} ${n.toLocaleString('en-IN')}`;
   const step = (d) => setAmount((a) => Math.max(0, a + d));
@@ -102,69 +114,83 @@ export function CorpusDonateWidget() {
           </div>
         </div>
 
-        <div className="mb-4 grid grid-cols-2 gap-2.5">
-          {PRESETS.map((p) => (
-            <button
-              key={p}
-              onClick={() => setAmount(p)}
-              className={`rounded-md py-3 font-sans text-base font-bold text-vyoma-blue ${
-                amount === p ? 'border-2 border-vyoma-blue bg-vyoma-blue/[0.08]' : 'border border-[var(--border-subtle)] bg-white'
-              }`}
-            >
-              {fmt(p)}
-            </button>
-          ))}
-        </div>
+        {amountSupported ? (
+          <>
+            <div className="mb-4 grid grid-cols-2 gap-2.5">
+              {PRESETS.map((p) => (
+                <button
+                  key={p}
+                  onClick={() => setAmount(p)}
+                  className={`rounded-md py-3 font-sans text-base font-bold text-vyoma-blue ${
+                    amount === p ? 'border-2 border-vyoma-blue bg-vyoma-blue/[0.08]' : 'border border-[var(--border-subtle)] bg-white'
+                  }`}
+                >
+                  {fmt(p)}
+                </button>
+              ))}
+            </div>
 
-        <label htmlFor="corpus-amount" className="mb-1.5 block font-sans text-[13px] font-semibold text-charcoal">
-          Enter an amount
-        </label>
-        <div className="mb-[18px] flex items-stretch gap-2">
-          <button
-            onClick={() => step(-500)}
-            className="w-11 rounded-md border border-[var(--border-subtle)] bg-white font-sans text-2xl font-bold text-vyoma-blue"
-          >
-            −
-          </button>
-          <div className="flex flex-1 items-center rounded-md border border-[var(--border-subtle)] bg-white px-3.5">
-            <span className="font-sans text-xl font-bold text-vyoma-blue">{cur.sym}</span>
-            <input
-              id="corpus-amount"
-              type="number"
-              min="0"
-              value={amount}
-              onChange={(e) => setAmount(Math.max(0, parseInt(e.target.value || '0', 10)))}
-              className="flex-1 border-none bg-transparent px-2 py-3 text-center font-sans text-xl font-bold text-vyoma-blue outline-none"
-            />
+            <label htmlFor="corpus-amount" className="mb-1.5 block font-sans text-[13px] font-semibold text-charcoal">
+              Enter an amount
+            </label>
+            <div className="mb-[18px] flex items-stretch gap-2">
+              <button
+                onClick={() => step(-500)}
+                className="w-11 rounded-md border border-[var(--border-subtle)] bg-white font-sans text-2xl font-bold text-vyoma-blue"
+              >
+                −
+              </button>
+              <div className="flex flex-1 items-center rounded-md border border-[var(--border-subtle)] bg-white px-3.5">
+                <span className="font-sans text-xl font-bold text-vyoma-blue">{cur.sym}</span>
+                <input
+                  id="corpus-amount"
+                  type="number"
+                  min="0"
+                  value={amount}
+                  onChange={(e) => setAmount(Math.max(0, parseInt(e.target.value || '0', 10)))}
+                  className="flex-1 border-none bg-transparent px-2 py-3 text-center font-sans text-xl font-bold text-vyoma-blue outline-none"
+                />
+              </div>
+              <button
+                onClick={() => step(500)}
+                className="w-11 rounded-md border border-[var(--border-subtle)] bg-white font-sans text-2xl font-bold text-vyoma-blue"
+              >
+                +
+              </button>
+            </div>
+
+            <div className="mb-4 flex items-baseline justify-between border-y border-[var(--border-subtle)] py-3.5 font-sans">
+              <span className="text-lg font-bold text-charcoal">Total{mode === 'monthly' ? ' / month' : ''}</span>
+              <span className="text-2xl font-bold text-vyoma-blue">{fmt(amount)}</span>
+            </div>
+
+            <label className="mb-4 flex items-center gap-2 font-sans text-[15px] text-charcoal">
+              <input
+                type="checkbox"
+                checked={gift}
+                onChange={(e) => setGift(e.target.checked)}
+                className="h-4 w-4 accent-vyoma-blue"
+              />
+              Gift a Donation
+            </label>
+          </>
+        ) : (
+          // DON-01: no approved conversion/preset exists for this currency --
+          // an honest "not yet available" state, never a fabricated amount.
+          <div className="mb-[18px] rounded-md bg-sky-mist px-3.5 py-3 font-sans text-[13px] text-charcoal">
+            Corpus Fund donations in {cur.label} aren&apos;t available online yet. Please select Indian Rupee (₹), or
+            contact us for other currencies.
           </div>
-          <button
-            onClick={() => step(500)}
-            className="w-11 rounded-md border border-[var(--border-subtle)] bg-white font-sans text-2xl font-bold text-vyoma-blue"
-          >
-            +
-          </button>
-        </div>
+        )}
 
-        <div className="mb-4 flex items-baseline justify-between border-y border-[var(--border-subtle)] py-3.5 font-sans">
-          <span className="text-lg font-bold text-charcoal">Total{mode === 'monthly' ? ' / month' : ''}</span>
-          <span className="text-2xl font-bold text-vyoma-blue">{fmt(amount)}</span>
-        </div>
-
-        <label className="mb-4 flex items-center gap-2 font-sans text-[15px] text-charcoal">
-          <input
-            type="checkbox"
-            checked={gift}
-            onChange={(e) => setGift(e.target.checked)}
-            className="h-4 w-4 accent-vyoma-blue"
-          />
-          Gift a Donation
-        </label>
-
-        {/* No real payment integration yet (Razorpay / international gateway is a
-            future HLD item) — visually complete but inert, matching the source. */}
-        <Button variant="solid" size="lg" className="w-full">
-          Donate Now
+        {/* DON-03/DON-04: no real payment integration exists for Corpus Fund
+            yet (Razorpay / international gateway is a future, unbuilt HLD
+            item) -- the button must not look clickable-but-silently-inert.
+            Disabled with a clear label, never a fake/placeholder submit. */}
+        <Button variant="solid" size="lg" className="w-full" disabled>
+          {amountSupported ? 'Coming soon' : 'Select a supported currency'}
         </Button>
+        <p className="mt-2 text-center font-sans text-xs text-charcoal/60">Online Corpus Fund payment is not yet available.</p>
 
         <div className="mt-[18px] flex flex-wrap justify-center gap-3.5 font-sans text-xs text-charcoal/80">
           {TRUST_BADGES.map((t) => (

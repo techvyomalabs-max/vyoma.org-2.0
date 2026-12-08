@@ -26,14 +26,13 @@ import {
 // absolute index in the full `items` array — pagination/search only change
 // which indices are rendered, never how edits are applied.
 //
-// `cloneLastItem` (default true, Batch 9 fix): "+ Add" normally clones the
-// last item as a starting point (handy for a flat object like a FAQ entry
-// or a board member). That is actively wrong for a list whose items carry
-// their own large nested arrays (e.g. a patron category, which nests up to
-// 963 patron rows) — the "new" item would be a full, visually identical
-// duplicate of the last one (same name, same nested data), which looks
-// exactly like nothing happened. Pass `cloneLastItem={false}` for any such
-// list to always start a new item from `newItemTemplate` instead.
+// `cloneLastItem` (CMS-01: default false, was true) — "+ Add" starts a
+// genuinely blank `newItemTemplate` by default. The previous default
+// (clone the last item as a starting point) was found to silently
+// duplicate the previous item's own content for FAQ Q&A pairs and Gallery
+// album images alike, both confusingly indistinguishable from a no-op.
+// Pass the opt-in `cloneLastItem={true}` for a section where cloning a
+// similar previous item as a starting point is genuinely wanted.
 //
 // `addLabel` (optional, Batch 9 fix): overrides the word after "+ Add " —
 // every pre-existing call site omits it and keeps seeing "+ Add item"
@@ -50,7 +49,7 @@ export function RepeatableList({
   searchable = false,
   searchKeys,
   deleteConfirmMessage,
-  cloneLastItem = true,
+  cloneLastItem = false,
   addLabel,
 }) {
   const [pendingDelete, setPendingDelete] = useState(null); // index or null

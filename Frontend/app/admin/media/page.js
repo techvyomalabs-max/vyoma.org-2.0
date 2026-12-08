@@ -11,6 +11,7 @@ function MediaPageContent() {
   const [state, setState] = useState({ loading: true, error: null, items: [] });
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState(null);
+  const [uploadErrorCode, setUploadErrorCode] = useState(null);
 
   const load = useCallback(() => {
     setState((s) => ({ ...s, loading: true, error: null }));
@@ -26,6 +27,7 @@ function MediaPageContent() {
   const handleUpload = async ({ file, altText }) => {
     setUploading(true);
     setUploadError(null);
+    setUploadErrorCode(null);
     try {
       const body = new FormData();
       body.append('file', file);
@@ -34,6 +36,7 @@ function MediaPageContent() {
       load();
     } catch (err) {
       setUploadError(err.message);
+      setUploadErrorCode(err.code);
     } finally {
       setUploading(false);
     }
@@ -51,7 +54,7 @@ function MediaPageContent() {
   return (
     <div className="mx-auto mt-10 max-w-[900px] px-4 pb-16">
       <h1 className="mb-4 font-sans text-h2 font-bold text-vyoma-blue">Media</h1>
-      <MediaUploadForm onUpload={handleUpload} uploading={uploading} error={uploadError} />
+      <MediaUploadForm onUpload={handleUpload} uploading={uploading} error={uploadError} errorCode={uploadErrorCode} />
       {state.loading && <p className="font-sans text-sm text-charcoal/60">Loading…</p>}
       {state.error && <p className="font-sans text-sm text-red-600">{state.error}</p>}
       {!state.loading && !state.error && <MediaLibrary items={state.items} onDelete={handleDelete} />}

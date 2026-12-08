@@ -7,7 +7,7 @@ import { SmartImage } from '@/components/common/SmartImage';
 // "#" link.
 export function EventCard({ event }) {
   return (
-    <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white">
+    <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-white transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:-translate-y-1 hover:border-vyoma-blue hover:shadow-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="h-[190px] border-b-[3px] border-b-amber-gold">
         {event.imageUrl ? (
           <SmartImage src={event.imageUrl} alt={event.title} />
@@ -25,7 +25,7 @@ export function EventCard({ event }) {
         <h3 className="mt-3 font-sans text-lg font-bold text-vyoma-blue">{event.title}</h3>
         <p className="mt-2 font-sans text-[15px] text-charcoal">{event.note}</p>
         {event.link && (
-          <a href={event.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-sans text-[15px] font-bold text-vyoma-blue">
+          <a href={event.link} target="_blank" rel="noopener noreferrer" className="link-underline mt-3 inline-block font-sans text-[15px] font-bold text-vyoma-blue">
             More Details →
           </a>
         )}

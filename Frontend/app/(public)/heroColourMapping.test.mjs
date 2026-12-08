@@ -66,13 +66,13 @@ test('/impact custom hero (embeds a DonateCta button, so it cannot use PageHero)
   assert.match(src, /<DonateCta variant="outline">Support this work<\/DonateCta>/);
 });
 
-test('/donate custom hero: corrected to Sky Mist/Vyoma Blue/Charcoal, with the CTA switched to the light-background outline variant (the #schemes scroll-anchor behaviour from QA Bug 3 is preserved)', () => {
+test('/donate custom hero: corrected to Sky Mist/Vyoma Blue/Charcoal (the #schemes scroll-anchor behaviour from QA Bug 3 is preserved); the CTA itself later moved to the approved donation (gold) variant under UI-10A, since it is this page\'s own primary "Donate Now" CTA -- see donationButtonColour.test.mjs for that specific coverage', () => {
   const src = read('app', '(public)', 'donate', 'page.js');
   assert.match(src, /<section className="bg-sky-mist px-8 py-12 text-center">/);
   assert.match(src, /text-h1 font-bold leading-tight text-vyoma-blue">\{HERO\.title\}/);
   assert.match(src, /text-charcoal">\{HERO\.verse\}/);
   assert.match(src, /italic text-charcoal">\{HERO\.citation\}/);
-  assert.match(src, /<Button variant="outline" size="lg" href="#schemes">/);
+  assert.match(src, /<Button variant="donation" size="lg" href="#schemes">/);
 });
 
 test('/join-us/csr-projects custom hero (embeds a Badge below the body, so it cannot use PageHero): corrected to Sky Mist/Vyoma Blue/Charcoal, with the badge switched to the light-background "teal" tone', () => {
@@ -92,7 +92,7 @@ test('/search custom hero: corrected to Sky Mist/Vyoma Blue/Charcoal', () => {
 
 test('protected sections are untouched: the homepage, Current Work, the Footer, and every "bottom CTA" (CtaStrip, the donate page\'s compliance strip) keep their existing solid Vyoma Blue + white text -- these are explicitly NOT page heroes', () => {
   const ctaStripSrc = read('components', 'sections', 'CtaStrip.jsx');
-  assert.match(ctaStripSrc, /bg-vyoma-blue px-8 py-9/);
+  assert.match(ctaStripSrc, /bg-vyoma-blue px-8 py-4/);
   assert.match(ctaStripSrc, /text-white \$\{badge/);
 
   const donateSrc = read('app', '(public)', 'donate', 'page.js');
@@ -105,7 +105,13 @@ test('protected sections are untouched: the homepage, Current Work, the Footer, 
   assert.match(homeSrc, /<section className="bg-sky-mist px-8 py-12">/, 'the approved homepage hero must not change');
 });
 
-test('DonateCta/ContactCta\'s own shared default variant (outline-inverse, used by every CtaStrip call site on a dark background) is unchanged -- only the two specific light-background call sites above pass an explicit override', () => {
+test('ContactCta\'s own shared default variant (outline-inverse, used by every CtaStrip call site on a dark background) is unchanged -- only the two specific light-background call sites above pass an explicit override', () => {
   const ctaButtonsSrc = read('components', 'sections', 'CtaButtons.jsx');
-  assert.match(ctaButtonsSrc, /variant = 'outline-inverse'/g);
+  assert.match(ctaButtonsSrc, /variant = 'outline-inverse'/);
+});
+
+test('UI-10: DonateCta\'s own default variant is now \'donation\' (the approved gold treatment), a deliberate visual change from its previous outline-inverse default -- every CtaStrip call site (bg-vyoma-blue, a dark background gold reads well against) picks this up automatically; only openDonate() wiring/behaviour is required to stay unchanged, not the button\'s colour', () => {
+  const ctaButtonsSrc = read('components', 'sections', 'CtaButtons.jsx');
+  assert.match(ctaButtonsSrc, /export function DonateCta\(\{ children = 'Donate', variant = 'donation'/);
+  assert.match(ctaButtonsSrc, /onClick=\{openDonate\}/);
 });

@@ -1,8 +1,12 @@
-import Link from 'next/link';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
+import { Button } from '@/components/common/Button';
 import { getPublicSchemeFields } from './donationSchemePublicFields.mjs';
 
-export function SchemesGrid({ schemes }) {
+// DON-06: `amount` (optional, from the donate page's own `?amount=` query
+// param) is appended to each scheme link so the amount a donor already
+// picked on this page is carried into the scheme page instead of being
+// silently lost on navigation.
+export function SchemesGrid({ schemes, amount = null }) {
   return (
     <section id="schemes" className="bg-sky-mist px-8 py-12">
       <div className="mx-auto max-w-[1100px]">
@@ -11,7 +15,7 @@ export function SchemesGrid({ schemes }) {
           {schemes.map(getPublicSchemeFields).map((s) => (
             <div
               key={s.slug}
-              className="flex flex-col overflow-hidden rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white"
+              className="flex flex-col overflow-hidden rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:-translate-y-1 hover:border-x-vyoma-blue hover:border-b-vyoma-blue hover:shadow-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             >
               <div className="relative aspect-[2/1] w-full">
                 {s.image?.url ? (
@@ -24,12 +28,17 @@ export function SchemesGrid({ schemes }) {
               <div className="flex flex-1 flex-col px-[22px] py-6">
                 <div className="mb-2 font-sans text-lg font-bold text-vyoma-blue">{s.name}</div>
                 <p className="mb-[18px] flex-1 font-sans text-[15px] leading-normal text-charcoal">{s.body}</p>
-                <Link
-                  href={`/donate/${s.slug}`}
-                  className="inline-flex items-center justify-center rounded-md border border-vyoma-blue px-[18px] py-2 font-sans text-sm font-semibold text-vyoma-blue hover:bg-vyoma-blue hover:text-white"
-                >
+                {/* UI-10A: was a hand-rolled <Link> duplicating an
+                    outline-button look with its own inline Tailwind
+                    string -- converted to the shared Button component
+                    (variant="donation", the approved gold treatment for a
+                    primary "Donate now" CTA), reusing the exact same
+                    centralized styling instead of a second, duplicated
+                    definition. The href (and the amount query-param
+                    propagation, DON-06) is unchanged. */}
+                <Button variant="donation" href={amount ? `/donate/${s.slug}?amount=${amount}` : `/donate/${s.slug}`}>
                   Donate now
-                </Link>
+                </Button>
               </div>
             </div>
           ))}

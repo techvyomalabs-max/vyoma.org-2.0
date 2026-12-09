@@ -34,7 +34,9 @@ test('the widget uses DanaMojo\'s own script and container attributes from the d
   assert.match(widget, /ingoid=\{NGO_ID\}/);
   assert.match(widget, /odisplay="product"/);
   assert.match(widget, /odisplaytab="once,monthly"/);
-  assert.match(widget, /oqrcode="YES"/);
+  assert.match(widget, /oqrcode=\{qrCode\}/);
+  assert.match(widget, /olayout=\{layout\}/);
+  assert.match(widget, /iproductid=\{productIds \|\| undefined\}/);
   assert.match(widget, /id="dmScriptContainer"/);
   assert.match(widget, /resolveDanamojoNgoId\(process\.env\.NEXT_PUBLIC_DANAMOJO_NGO_ID\)/);
 });
@@ -49,11 +51,11 @@ test('a widget that never renders shows a fallback with the bank-transfer option
 });
 
 test('danamojo mode: the Donate box links to /donate/online with a full page load (plain <a>, not next/link)', () => {
-  assert.match(quickDonate, /if \(DONATE_MODE === 'danamojo'\) return <QuickDonateDanamojo \/>;/);
-  assert.match(quickDonate, /<a\s+href="\/donate\/online"/);
-  assert.doesNotMatch(quickDonate, /<Link[^>]*href="\/donate\/online"/);
+  assert.match(quickDonate, /if \(DONATE_MODE === 'danamojo'\) return <QuickDonateDanamojo schemeSlug=\{props\.schemeSlug\} \/>;/);
+  assert.match(quickDonate, /<a\s+href=\{danamojoHref\(schemeSlug\)\}/);
+  assert.doesNotMatch(quickDonate, /<Link[^>]*href=\{danamojoHref/);
 });
 
 test('/donate/online hosts exactly one widget', () => {
-  assert.equal((onlinePage.match(/<DanamojoWidget \/>/g) || []).length, 1);
+  assert.equal((onlinePage.match(/<DanamojoWidget[ >]/g) || []).length, 1);
 });

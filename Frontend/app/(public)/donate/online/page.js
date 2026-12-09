@@ -1,5 +1,6 @@
 import { DanamojoWidget } from '@/components/sections/donate/DanamojoWidget';
 import { pageMetadata } from '@/lib/seo';
+import { DANAMOJO_LAYOUT, resolveDanamojoScheme } from '@/components/sections/donate/danamojoProducts.mjs';
 
 // A standalone page for the DanaMojo donation widget, as DanaMojo
 // recommends: one widget per page, on a page of its own that the Donate
@@ -10,19 +11,27 @@ export const metadata = pageMetadata({
   description: 'Donate online to Vyoma Linguistic Labs Foundation — one-time or monthly.',
 });
 
-export default function DonateOnlinePage() {
+// ?scheme=<slug> shows only that scheme's DanaMojo products (as each old
+// vyoma.org scheme page did); no or an unknown scheme shows General Donation.
+export default async function DonateOnlinePage({ searchParams }) {
+  const params = (await searchParams) || {};
+  const scheme = resolveDanamojoScheme(Array.isArray(params.scheme) ? params.scheme[0] : params.scheme);
   return (
     <section className="bg-white px-8 py-12">
       <div className="mx-auto max-w-[1000px]">
-        <h1 className="mb-2 text-center font-sans text-h2 font-bold text-vyoma-blue">Donate Online</h1>
+        <h1 className="mb-2 text-center font-sans text-h2 font-bold text-vyoma-blue">Donate — {scheme.title}</h1>
         <p className="mx-auto mb-8 max-w-[600px] text-center font-sans text-[15px] text-charcoal/75">
-          Choose a cause and give once or every month. Your donation receipt is emailed to you after the payment.
+          Give once or every month. Your donation receipt is emailed to you after the payment.
         </p>
-        <DanamojoWidget />
+        <DanamojoWidget productIds={scheme.productIds} qrCode={scheme.qrCode} layout={DANAMOJO_LAYOUT} />
         <p className="mt-8 text-center font-sans text-[13px] text-charcoal/70">
           Prefer a bank transfer?{' '}
           <a href="/donate#bank-transfer" className="text-vyoma-blue underline">
             View bank details
+          </a>
+          {' · '}
+          <a href="/donate" className="text-vyoma-blue underline">
+            See all causes
           </a>
         </p>
       </div>

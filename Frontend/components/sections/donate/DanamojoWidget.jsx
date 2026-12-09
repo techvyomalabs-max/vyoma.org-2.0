@@ -8,6 +8,9 @@ import { DANAMOJO_WIDGET_SRC, resolveDanamojoNgoId } from './donationPaymentPage
 //   <script src="https://danamojo.org/dm/js/widget.js"></script>
 //   <div id="ngoContentContainer" iNGOId="1142" oDisplay="product"
 //        oDisplayTab="once,monthly" oQRCode="YES">...</div>
+// plus, per scheme, the iProductId list (only those products are shown),
+// oQRCode and oLayout the old vyoma.org scheme pages used -- see
+// danamojoProducts.mjs.
 //
 // How the widget script behaves (checked against widget.js):
 // - It runs once when it loads: waits for the DOM, reads the attributes of
@@ -28,7 +31,7 @@ const LOADED_FLAG = '__vyomaDanamojoLoaded';
 // if the widget has not rendered; same here.
 const FALLBACK_AFTER_MS = 20000;
 
-export function DanamojoWidget() {
+export function DanamojoWidget({ productIds = '', qrCode = 'YES', layout = 'LIST' }) {
   const containerRef = useRef(null);
   const [failed, setFailed] = useState(false);
 
@@ -74,7 +77,9 @@ export function DanamojoWidget() {
           ingoid={NGO_ID}
           odisplay="product"
           odisplaytab="once,monthly"
-          oqrcode="YES"
+          oqrcode={qrCode}
+          olayout={layout}
+          iproductid={productIds || undefined}
           suppressHydrationWarning
         >
           <p data-dm-loading className="py-10 text-center font-sans text-[15px] text-charcoal/70">

@@ -32,9 +32,41 @@ import { resolveApiBase } from '@/lib/apiConfig';
 // can only ever bounce a browser a bounded number of times, never forever.
 const REDIRECT_HOP_COOKIE = 'vyoma_redirect_hops';
 const REDIRECT_LOOP_LIMIT = 5;
+const REDIRECT_CACHE_TTL_MS = 15_000;
+const REDIRECT_CACHE_MAX = 500;
+const STATIC_ASSET_RE = /\.(?:png|jpe?g|gif|webp|avif|svg|ico|css|js|map|woff2?|ttf|eot)$/i;
+const redirectCache = new Map();
+
+function getCachedRedirect(key) {
+  const entry = redirectCache.get(key);
+  if (!entry) return undefined;
+  if (Date.now() > entry.expiresAt) {
+    redirectCache.delete(key);
+    return undefined;
+  }
+  return entry.rule;
+}
+
+function setCachedRedirect(key, rule) {
+  if (redirectCache.size >= REDIRECT_CACHE_MAX) {
+    const oldestKey = redirectCache.keys().next().value;
+    if (oldestKey !== undefined) redirectCache.delete(oldestKey);
+  }
+  redirectCache.set(key, { rule, expiresAt: Date.now() + REDIRECT_CACHE_TTL_MS });
+}
 
 export async function middleware(request) {
   const { pathname, search } = request.nextUrl;
+
+  // Skip API routes, static file extensions (e.g. /icon.png), and router prefetches
+  if (
+    pathname.startsWith('/api/') ||
+    STATIC_ASSET_RE.test(pathname) ||
+    request.headers.get('purpose') === 'prefetch' ||
+    request.headers.get('next-router-prefetch') === '1'
+  ) {
+    return NextResponse.next();
+  }
 
   try {
     const hopCount = Number(request.cookies.get(REDIRECT_HOP_COOKIE)?.value) || 0;
@@ -46,34 +78,17 @@ export async function middleware(request) {
       { NODE_ENV: process.env.NODE_ENV, NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL },
       'http://localhost:4000/api/v1'
     );
-    // Root-cause correction: an earlier review round cut this to 300ms to
-    // protect ordinary page loads from a slow lookup, but that is too tight
-    // to survive a real network round trip -- manual retesting confirmed a
-    // correctly-saved, enabled redirect rule returned a 404 instead of
-    // redirecting, with the Backend endpoint itself verified working
-    // end-to-end (direct HTTP test against an isolated DB: both 301 and 302
-    // rules resolved correctly). 300ms left no margin at all once real
-    // latency (not just a same-machine loopback) was involved, so the fetch
-    // aborted before a response ever arrived and silently fell open to a
-    // normal 404 every time. 3000ms is a deliberate middle ground: generous
-    // enough for a real same-region round trip plus ordinary Backend
-    // processing jitter, while still bounded so a genuinely unreachable
-    // Backend cannot hang a page indefinitely. A full Render free-tier cold
-    // start (which can run tens of seconds) is a separate, infra-level
-    // concern no per-request timeout here can respond to without harming
-    // every ordinary page load during that same window -- see this cycle's
-    // report for that as a flagged external dependency (keeping the TEST
-    // Backend warm, or an always-on tier, is an operator/hosting decision,
-    // not a code fix). This TEST-topology stopgap is explicitly temporary
-    // (see the header comment); the planned CloudFront Function replaces it
-    // in production with an edge-local check that has no origin round trip
-    // at all on a cache hit.
-    const lookupUrl = `${apiBase}/public/redirects/resolve?path=${encodeURIComponent(pathname)}`;
-    const res = await fetch(lookupUrl, { signal: AbortSignal.timeout(3000) });
-    if (!res.ok) return NextResponse.next();
+    const cacheKey = `${apiBase}:${pathname}`;
+    let rule = getCachedRedirect(cacheKey);
+    if (rule === undefined) {
+      const lookupUrl = `${apiBase}/public/redirects/resolve?path=${encodeURIComponent(pathname)}`;
+      const res = await fetch(lookupUrl, { signal: AbortSignal.timeout(3000) });
+      if (!res.ok) return NextResponse.next();
 
-    const body = await res.json();
-    const rule = body?.data;
+      const body = await res.json();
+      rule = body?.data || null;
+      setCachedRedirect(cacheKey, rule);
+    }
     if (!rule?.toPath) return NextResponse.next();
 
     // Absolute http(s) destinations (an off-site redirect) pass through

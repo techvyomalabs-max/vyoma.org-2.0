@@ -31,8 +31,8 @@ test('CSR content, badge, heading and ContactCta button are wired identically', 
   assert.match(source, /<ContactCta subject=\{CSR\.ctaSubject\}>\{CSR\.ctaLabel\}<\/ContactCta>/);
 });
 
-test('the homepage Hero/Stats sections and Co-Sponsors centering are present', () => {
+test('the homepage Hero/Stats sections and Co-Sponsors marquee are present', () => {
   assert.match(source, /<HeroCarousel slides=\{active\(HERO_SLIDES\)\} \/>/);
-  assert.match(source, /mx-auto flex max-w-\[1240px\] flex-col items-center gap-4/);
-  assert.match(source, /flex w-full flex-wrap items-center justify-center gap-5/);
+  assert.match(source, /mx-auto flex max-w-\[1240px\] flex-col items-center gap-5/);
+  assert.match(source, /sponsor-marquee-track/);
 });

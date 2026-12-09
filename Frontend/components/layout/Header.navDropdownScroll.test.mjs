@@ -15,9 +15,9 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'Header.jsx'), 'utf8');
 
-test('the dropdown panel is height-capped to exactly 6 complete rows (280px = 6*44px row height + 16px outer padding) and scrolls internally (overflow-y-auto) in both open and closed states', () => {
-  assert.match(source, /'absolute right-0 top-\[calc\(100%\+10px\)\] z-30 max-h-\[280px\] min-w-\[220px\] overflow-y-auto rounded-lg border border-\[var\(--border-subtle\)\] bg-white py-2 shadow-hover transition-opacity duration-\[var\(--duration-fast\)\]'/);
-  assert.match(source, /'invisible absolute right-0 top-\[calc\(100%\+10px\)\] z-30 max-h-\[280px\] min-w-\[220px\] overflow-y-auto rounded-lg border border-\[var\(--border-subtle\)\] bg-white py-2 opacity-0 shadow-hover transition-opacity duration-\[var\(--duration-fast\)\]'/);
+test('the dropdown panel is height-capped to 6 complete rows (262px) and scrolls internally (overflow-y-auto) in both open and closed states', () => {
+  assert.match(source, /'dropdown-scroll absolute left-0 top-\[calc\(100%\+10px\)\] z-30 max-h-\[262px\] min-w-\[236px\] overflow-y-auto rounded-xl border border-\[var\(--border-subtle\)\] bg-white\/95 py-2 shadow-hover ring-1 ring-vyoma-blue\/5 backdrop-blur-md transition-all duration-\[var\(--duration-fast\)\]'/);
+  assert.match(source, /'dropdown-scroll invisible pointer-events-none absolute left-0 top-\[calc\(100%\+10px\)\] z-30 max-h-\[262px\] min-w-\[236px\] translate-y-1 overflow-y-auto rounded-xl border border-\[var\(--border-subtle\)\] bg-white\/95 py-2 opacity-0 shadow-hover ring-1 ring-vyoma-blue\/5 backdrop-blur-md transition-all duration-\[var\(--duration-fast\)\]'/);
 });
 
 test('the Media dropdown\'s rows 2-6 (in navConfig.js\'s own declared order, row 1 being the synthetic "Media Overview" link NavItem renders from item.href since Media\'s own href isn\'t one of its children\'s hrefs) are exactly Blog/Press/Events/Testimonials/Newsletter, matching the operator\'s required initial-visibility list -- Gallery (the 6th real child = row 7) and everything after it are reachable only by scrolling', () => {
@@ -53,7 +53,7 @@ test('the Media nav item still has all 9 of its children configured -- nothing w
 
 test('UI-10 Dropdown Option A: every row reserves its 3px left-indicator space unconditionally (border-l-[3px], always present -- transparent by default, blue on hover/focus/active) so the indicator appearing never shifts any row\'s text', () => {
   const dropdownSection = source.slice(source.indexOf('function NavItem('), source.indexOf('function NavLink('));
-  const rowMatches = dropdownSection.match(/className=\{`block whitespace-nowrap border-l-\[3px\] px-4\.5 py-2\.5[^`]*`\}/g) || [];
+  const rowMatches = dropdownSection.match(/className=\{`[^`]*border-l-\[3px\] px-4 py-2[^`]*`\}/g) || [];
   assert.equal(rowMatches.length, 2, 'expected both the synthetic Overview row and the real-children row to reserve the indicator space');
   for (const cls of rowMatches) {
     assert.match(cls, /border-l-transparent/);
@@ -68,10 +68,10 @@ test('UI-10 Dropdown Option A: hover and focus-visible both apply the identical 
 });
 
 test('UI-10: the dropdown panel itself has a subtle border in addition to its existing shadow-hover', () => {
-  assert.match(source, /rounded-lg border border-\[var\(--border-subtle\)\] bg-white py-2 shadow-hover/);
+  assert.match(source, /rounded-xl border border-\[var\(--border-subtle\)\] bg-white\/95 py-2 shadow-hover/);
 });
 
 test('UI-10: the active (current-page) row is distinguished by both bold text AND a permanent blue left-indicator, not text weight alone', () => {
   const dropdownSection = source.slice(source.indexOf('function NavItem('), source.indexOf('function NavLink('));
-  assert.match(dropdownSection, /activeHref === item\.href\s*\n?\s*\? 'border-l-vyoma-blue font-bold text-vyoma-blue'/);
+  assert.match(dropdownSection, /activeHref === item\.href\s*\n?\s*\? 'border-l-vyoma-blue bg-sky-tint\/70 font-bold text-vyoma-blue'/);
 });

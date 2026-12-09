@@ -122,6 +122,7 @@ export default async function AboutPage() {
               <Link
                 key={l.label}
                 href={l.href}
+                prefetch={false}
                 className="group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white p-6 shadow-card transition-all duration-[var(--duration-normal)] hover:-translate-y-0.5 hover:border-vyoma-blue/40 hover:shadow-hover"
               >
                 <div>

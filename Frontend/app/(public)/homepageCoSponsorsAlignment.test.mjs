@@ -15,22 +15,24 @@ import { toActiveContentArray } from '../../lib/contentArrays.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'page.js'), 'utf8');
 
-test('the Co-Sponsors heading and logo row are both centered inside the homepage max-w-[1240px] container', () => {
+test('the Co-Sponsors heading and marquee track are centered inside the homepage max-w-[1240px] container', () => {
   const sectionIndex = source.indexOf('Co-Sponsors');
-  const nearby = source.slice(sectionIndex - 300, sectionIndex + 400);
-  assert.match(nearby, /mx-auto flex max-w-\[1240px\] flex-col items-center gap-4/);
+  const nearby = source.slice(sectionIndex - 300, sectionIndex + 900);
+  assert.match(nearby, /mx-auto flex max-w-\[1240px\] flex-col items-center gap-5/);
   assert.doesNotMatch(nearby, /items-start/);
 });
 
-test('the logo row uses flex-wrap + justify-center -- the standard CSS mechanism that keeps every row centered (including a trailing incomplete row) for any number of sponsors, with no per-count logic', () => {
+test('the logo row uses a continuous marquee track with a centered reduced-motion fallback for any number of sponsors', () => {
   const sectionIndex = source.indexOf('Co-Sponsors');
-  const nearby = source.slice(sectionIndex, sectionIndex + 400);
-  assert.match(nearby, /flex w-full flex-wrap items-center justify-center gap-5/);
+  const nearby = source.slice(sectionIndex, sectionIndex + 900);
+  assert.match(nearby, /sponsor-marquee/);
+  assert.match(nearby, /sponsor-marquee-track/);
+  assert.match(nearby, /motion-reduce:flex-wrap motion-reduce:justify-center/);
 });
 
 test('sponsor count is never hardcoded -- rendering is a plain .map() over the CMS-driven, active-filtered sponsors array', () => {
   const sectionIndex = source.indexOf('Co-Sponsors');
-  const nearby = source.slice(sectionIndex, sectionIndex + 400);
+  const nearby = source.slice(sectionIndex, sectionIndex + 900);
   assert.match(nearby, /\{sponsors\.map\(\(s\) => \(/);
   assert.doesNotMatch(nearby, /SPONSORS\[0\]|SPONSORS\.slice|SPONSORS\.length (?:===|==|>|<)/);
 });

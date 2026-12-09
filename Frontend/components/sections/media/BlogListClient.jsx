@@ -40,7 +40,7 @@ export function BlogListClient({ posts, meta, categories, activeCategory, active
             {activeTag && (
               <p className="mb-4 font-sans text-sm text-charcoal">
                 Filtered by tag <strong>#{activeTag}</strong> ·{' '}
-                <Link href={pageHref(activeCategory, null, 1)} className="font-semibold text-vyoma-blue">
+                <Link href={pageHref(activeCategory, null, 1)} prefetch={false} className="font-semibold text-vyoma-blue">
                   Clear
                 </Link>
               </p>
@@ -54,6 +54,7 @@ export function BlogListClient({ posts, meta, categories, activeCategory, active
               <div className="mt-8 flex items-center justify-center gap-3 font-sans text-sm text-charcoal">
                 <Link
                   href={pageHref(activeCategory, activeTag, meta.page - 1)}
+                  prefetch={false}
                   aria-disabled={meta.page <= 1}
                   className={`rounded-md border border-vyoma-blue px-4 py-2 font-semibold text-vyoma-blue ${meta.page <= 1 ? 'pointer-events-none opacity-40' : ''}`}
                 >
@@ -64,6 +65,7 @@ export function BlogListClient({ posts, meta, categories, activeCategory, active
                 </span>
                 <Link
                   href={pageHref(activeCategory, activeTag, meta.page + 1)}
+                  prefetch={false}
                   aria-disabled={meta.page >= totalPages}
                   className={`rounded-md border border-vyoma-blue px-4 py-2 font-semibold text-vyoma-blue ${meta.page >= totalPages ? 'pointer-events-none opacity-40' : ''}`}
                 >
@@ -86,6 +88,7 @@ export function BlogListClient({ posts, meta, categories, activeCategory, active
                 <li>
                   <Link
                     href={pageHref(null, activeTag, 1)}
+                    prefetch={false}
                     className={`font-sans text-[15px] ${!activeCategory ? 'font-bold text-vyoma-blue' : 'text-charcoal'}`}
                   >
                     All
@@ -95,6 +98,7 @@ export function BlogListClient({ posts, meta, categories, activeCategory, active
                   <li key={c}>
                     <Link
                       href={pageHref(c, activeTag, 1)}
+                      prefetch={false}
                       className={`font-sans text-[15px] ${activeCategory === c ? 'font-bold text-vyoma-blue' : 'text-charcoal'}`}
                     >
                       {c}
@@ -109,7 +113,7 @@ export function BlogListClient({ posts, meta, categories, activeCategory, active
               <ul className="flex flex-col gap-2.5">
                 {recentPosts.map((p) => (
                   <li key={p.slug}>
-                    <Link href={`/media/blog/${p.slug}`} className="font-sans text-[14px] text-charcoal">
+                    <Link href={`/media/blog/${p.slug}`} prefetch={false} className="font-sans text-[14px] text-charcoal">
                       {p.title}
                     </Link>
                   </li>

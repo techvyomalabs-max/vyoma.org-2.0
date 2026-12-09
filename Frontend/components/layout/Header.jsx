@@ -97,36 +97,55 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40">
-      <div className="hidden border-b border-vyoma-blue-deep/80 bg-vyoma-blue-darker text-white/90 md:block">
-        <div className="mx-auto flex h-8 w-full max-w-[1240px] items-center justify-between px-4 font-sans text-xs sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <span className="font-medium text-white">Vyoma Linguistic Labs Foundation</span>
-            <span aria-hidden="true" className="text-white/30">|</span>
-            <span className="text-white/80">80G &amp; FCRA Registered Non-Profit</span>
+      <div className="hidden border-b border-white/15 bg-gradient-to-r from-vyoma-blue-darker/95 via-vyoma-blue-darker/88 to-vyoma-blue-deep/92 text-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_1px_2px_rgba(0,18,52,0.18)] backdrop-blur-md backdrop-saturate-150 md:block">
+        <div className="mx-auto flex h-9 w-full max-w-[1240px] items-center justify-between px-4 font-sans text-xs sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2.5">
+            <span className="font-semibold tracking-[0.01em] text-white">
+              Vyoma Linguistic Labs Foundation
+            </span>
+            <span aria-hidden="true" className="h-3 w-px bg-white/20" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-sky-mist shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-sky-accent" />
+              <span>80G &amp; FCRA Registered Non-Profit</span>
+            </span>
           </div>
-          <div className="flex items-center gap-4">
-            <Link href="/credibility/annual-reports" className="transition-colors hover:text-white">
+          <div className="flex items-center gap-1.5">
+            <Link
+              href="/credibility/annual-reports"
+              prefetch={false}
+              className="rounded-md px-2 py-0.5 font-medium text-white/85 transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-white/12 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-accent"
+            >
               Annual Reports
             </Link>
-            <span aria-hidden="true" className="text-white/25">|</span>
+            <span aria-hidden="true" className="h-3 w-px bg-white/20" />
             <a
               href="https://www.sanskritfromhome.org/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 transition-colors hover:text-white"
+              className="group inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium text-white/85 transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-white/12 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-accent"
             >
               <span>Sanskrit From Home</span>
-              <span aria-hidden="true" className="text-[10px] opacity-75">↗</span>
+              <span
+                aria-hidden="true"
+                className="text-[10px] text-sky-accent/90 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white"
+              >
+                ↗
+              </span>
             </a>
-            <span aria-hidden="true" className="text-white/25">|</span>
+            <span aria-hidden="true" className="h-3 w-px bg-white/20" />
             <a
               href="https://vyomausa.org/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 transition-colors hover:text-white"
+              className="group inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium text-white/85 transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-white/12 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-accent"
             >
               <span>Vyoma USA</span>
-              <span aria-hidden="true" className="text-[10px] opacity-75">↗</span>
+              <span
+                aria-hidden="true"
+                className="text-[10px] text-sky-accent/90 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white"
+              >
+                ↗
+              </span>
             </a>
           </div>
         </div>
@@ -136,6 +155,7 @@ export function Header() {
         <div className="mx-auto flex h-[68px] w-full max-w-[1240px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
+            prefetch={false}
             className="relative z-10 shrink-0 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
           >
             <Image src="/images/Vyoma_logo.png" alt="Vyoma" width={1552} height={754} priority className="h-10 w-auto sm:h-11" />
@@ -161,10 +181,11 @@ export function Header() {
             <div className="hidden md:flex items-center gap-3 border-l border-[var(--border-subtle)] pl-4">
               <SearchBox tone="light" />
               <button
+                type="button"
                 onClick={openDonate}
-                className="cursor-pointer rounded-lg bg-vyoma-blue px-4.5 py-2 font-sans text-sm font-semibold text-white shadow-sm
-                  transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)]
-                  hover:bg-vyoma-blue-deep
+                className="cursor-pointer rounded-lg border border-sky-accent/80 bg-vyoma-blue px-4.5 py-2 font-sans text-sm font-semibold text-white ring-2 ring-vyoma-blue/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_2px_8px_rgba(0,113,190,0.28)]
+                  transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)]
+                  hover:border-sky-accent hover:bg-vyoma-blue-deep hover:ring-vyoma-blue/35 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(0,51,136,0.32)]
                   focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
               >
                 Donate
@@ -249,6 +270,7 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
             <Link
               href={CONTACT_LINK.href}
               onClick={onNavigate}
+              prefetch={false}
               className={`block rounded-md px-3 py-3 font-sans text-[17px] transition-colors duration-[var(--duration-fast)] hover:bg-white/10 ${
                 isActive(CONTACT_LINK.href) ? 'font-bold text-white' : 'font-normal text-white/90'
               }`}
@@ -295,6 +317,7 @@ function MobileNavItem({ item, isActive, activeSubmenuHref, openGroup, setOpenGr
         <Link
           href={item.href}
           onClick={onNavigate}
+          prefetch={false}
           className={`block flex-1 rounded-md px-3 py-3 font-sans text-[17px] transition-colors duration-[var(--duration-fast)] hover:bg-white/10 ${
             active ? 'font-bold text-white' : 'font-normal text-white/90'
           }`}
@@ -321,6 +344,7 @@ function MobileNavItem({ item, isActive, activeSubmenuHref, openGroup, setOpenGr
               <Link
                 href={c.href}
                 onClick={onNavigate}
+                prefetch={false}
                 className={`block rounded-md px-3 py-2.5 font-sans text-base transition-colors duration-[var(--duration-fast)] hover:bg-white/10 ${
                   activeChildHref === c.href ? 'font-bold text-white' : 'font-normal text-white/70'
                 }`}
@@ -421,13 +445,19 @@ function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
         aria-expanded={isOpen}
         aria-controls={dropdownId}
         onClick={() => setOpenItem(isOpen ? null : item.label)}
-        className={`inline-flex cursor-pointer items-center border-b-2 bg-transparent px-1 py-1.5 font-sans text-[15px] transition-colors duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+        className={`inline-flex cursor-pointer items-center gap-1.5 border-b-2 bg-transparent px-1 py-1.5 font-sans text-[15px] transition-colors duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
           active || isOpen
             ? 'border-vyoma-blue font-semibold text-vyoma-blue-deep'
             : 'border-transparent font-medium text-charcoal hover:border-vyoma-blue/30 hover:text-vyoma-blue-deep'
         }`}
       >
         <span>{item.label}</span>
+        <ChevronIcon
+          aria-hidden="true"
+          className={`h-3.5 w-3.5 transition-transform duration-[var(--duration-fast)] ease-[var(--ease-standard)] motion-reduce:transition-none ${
+            isOpen ? 'rotate-180 text-vyoma-blue' : 'text-charcoal/55'
+          }`}
+        />
       </button>
       {/* NAV-01: originally no height cap at all, then capped at max-h-[70vh]
           (viewport-relative, so the exact number of visible rows varied by
@@ -456,45 +486,49 @@ function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
         id={dropdownId}
         className={
           isOpen
-            ? 'absolute right-0 top-[calc(100%+10px)] z-30 max-h-[280px] min-w-[220px] overflow-y-auto rounded-lg border border-[var(--border-subtle)] bg-white py-2 shadow-hover transition-opacity duration-[var(--duration-fast)]'
-            : 'invisible absolute right-0 top-[calc(100%+10px)] z-30 max-h-[280px] min-w-[220px] overflow-y-auto rounded-lg border border-[var(--border-subtle)] bg-white py-2 opacity-0 shadow-hover transition-opacity duration-[var(--duration-fast)]'
+            ? 'dropdown-scroll absolute left-0 top-[calc(100%+10px)] z-30 max-h-[262px] min-w-[236px] overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-white/95 py-2 shadow-hover ring-1 ring-vyoma-blue/5 backdrop-blur-md transition-all duration-[var(--duration-fast)]'
+            : 'dropdown-scroll invisible pointer-events-none absolute left-0 top-[calc(100%+10px)] z-30 max-h-[262px] min-w-[236px] translate-y-1 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-white/95 py-2 opacity-0 shadow-hover ring-1 ring-vyoma-blue/5 backdrop-blur-md transition-all duration-[var(--duration-fast)]'
         }
       >
-        {/* UI-10 — Dropdown Option A (soft blue hover). border-l-[3px]
-            border-l-transparent is present on EVERY row, always -- the 3px
-            indicator space is reserved from the start, so turning it blue
-            on hover/focus/active never shifts any text (the classic
-            "border appears, content jumps" bug this avoids). px-4.5 stays
-            the horizontal padding for the LABEL text itself; the indicator
-            occupies its own reserved 3px, it doesn't eat into the existing
-            padding box. Height (44px, the exact value NAV-01's own cap
-            math depends on) is untouched -- only left border/background/
-            text-colour change, never padding-block or line-height. */}
         {!parentAlreadyLinked && (
           <Link
             href={item.href}
+            prefetch={false}
             onClick={() => setOpenItem(null)}
-            className={`block whitespace-nowrap border-l-[3px] px-4.5 py-2.5 font-sans text-base transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-dropdown-hover hover:text-dropdown-hover-text hover:border-l-vyoma-blue focus-visible:bg-dropdown-hover focus-visible:text-dropdown-hover-text focus-visible:border-l-vyoma-blue ${
+            className={`mb-1 flex items-center justify-between gap-3 whitespace-nowrap border-b border-[var(--border-subtle)] border-l-[3px] px-4 py-2 font-sans text-[15px] leading-6 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-dropdown-hover hover:text-dropdown-hover-text hover:border-l-vyoma-blue focus-visible:bg-dropdown-hover focus-visible:text-dropdown-hover-text focus-visible:border-l-vyoma-blue hover:[&>span:last-child]:translate-x-0.5 hover:[&>span:last-child]:opacity-100 focus-visible:[&>span:last-child]:opacity-100 ${
               activeHref === item.href
-                ? 'border-l-vyoma-blue font-bold text-vyoma-blue'
-                : 'border-l-transparent font-normal text-vyoma-blue'
+                ? 'border-l-vyoma-blue bg-sky-tint/70 font-bold text-vyoma-blue'
+                : 'border-l-transparent font-semibold text-vyoma-blue'
             }`}
           >
-            {item.label} Overview
+            <span>{item.label} Overview</span>
+            <span
+              aria-hidden="true"
+              className="text-xs text-vyoma-blue/60 opacity-0 transition-all duration-[var(--duration-fast)]"
+            >
+              →
+            </span>
           </Link>
         )}
         {item.children.map((c) => (
           <Link
             key={c.href}
             href={c.href}
+            prefetch={false}
             onClick={() => setOpenItem(null)}
-            className={`block whitespace-nowrap border-l-[3px] px-4.5 py-2.5 font-sans text-base transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-dropdown-hover hover:text-dropdown-hover-text hover:border-l-vyoma-blue focus-visible:bg-dropdown-hover focus-visible:text-dropdown-hover-text focus-visible:border-l-vyoma-blue ${
+            className={`flex items-center justify-between gap-3 whitespace-nowrap border-l-[3px] px-4 py-2 font-sans text-[15px] leading-6 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-dropdown-hover hover:text-dropdown-hover-text hover:border-l-vyoma-blue focus-visible:bg-dropdown-hover focus-visible:text-dropdown-hover-text focus-visible:border-l-vyoma-blue hover:[&>span:last-child]:translate-x-0.5 hover:[&>span:last-child]:opacity-100 focus-visible:[&>span:last-child]:opacity-100 ${
               activeHref === c.href
-                ? 'border-l-vyoma-blue font-bold text-vyoma-blue'
-                : 'border-l-transparent font-normal text-vyoma-blue'
+                ? 'border-l-vyoma-blue bg-sky-tint/70 font-bold text-vyoma-blue'
+                : 'border-l-transparent font-medium text-vyoma-blue-deep/90'
             }`}
           >
-            {c.label}
+            <span>{c.label}</span>
+            <span
+              aria-hidden="true"
+              className="text-xs text-vyoma-blue/60 opacity-0 transition-all duration-[var(--duration-fast)]"
+            >
+              →
+            </span>
           </Link>
         ))}
       </div>
@@ -506,6 +540,7 @@ function NavLink({ href, active, children }) {
   return (
     <Link
       href={href}
+      prefetch={false}
       className={`border-b-2 px-1 py-1.5 font-sans text-[15px] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
         active
           ? 'border-vyoma-blue font-semibold text-vyoma-blue-deep'
@@ -531,11 +566,16 @@ function NavLink({ href, active, children }) {
 // link, the Donate button) to close the menu explicitly and synchronously
 // on its own action, rather than relying solely on useMobileNav.js's
 // indirect, pathname-change-triggered close effect.
+const QUICK_SEARCH_GUIDE = ['Donate', '80G & FCRA', 'Annual Reports', 'Leadership', 'Volunteer', 'FAQ'];
+
 function SearchBox({ onNavigate, tone = 'light' } = {}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
+  const [suggest, setSuggest] = useState(null);
+  const [loadingSuggest, setLoadingSuggest] = useState(false);
   const lastSubmitRef = useRef({ value: '', time: 0 });
+  const containerRef = useRef(null);
 
   const submit = () => {
     const trimmed = value.trim();
@@ -550,29 +590,115 @@ function SearchBox({ onNavigate, tone = 'light' } = {}) {
     onNavigate?.();
   };
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setSuggest({ results: [], suggestions: QUICK_SEARCH_GUIDE, correctedFrom: null, correctedTo: null });
+      setLoadingSuggest(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setLoadingSuggest(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/search-suggest?q=${encodeURIComponent(trimmed)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!controller.signal.aborted) {
+          setSuggest(data);
+        }
+      } catch {
+        // Ignore aborts or transient errors; Enter still goes to /search
+      } finally {
+        if (!controller.signal.aborted) setLoadingSuggest(false);
+      }
+    }, 180);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, value]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    function handleOutside(e) {
+      if (!containerRef.current?.contains(e.target)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+    };
+  }, [open]);
+
   const isDark = tone === 'dark';
+  const trimmed = value.trim();
+  const hasResults = (suggest?.results?.length || 0) > 0;
+  const quickChips = suggest?.suggestions?.length ? suggest.suggestions : QUICK_SEARCH_GUIDE;
+
+  const navigateDirect = (href) => {
+    setValue('');
+    setOpen(false);
+    onNavigate?.();
+    router.push(href);
+  };
+
+  const runSuggestedQuery = (qStr) => {
+    setValue('');
+    setOpen(false);
+    onNavigate?.();
+    router.push(`/search?q=${encodeURIComponent(qStr)}`);
+  };
 
   return (
-    <div className="flex items-center">
+    <div
+      ref={containerRef}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setOpen(false);
+      }}
+      className="relative flex items-center"
+    >
       {open && (
-        <input
-          autoFocus
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') submit();
-          }}
-          onBlur={() => !value && setOpen(false)}
-          aria-label="Search the site"
-          placeholder="Search the site…"
-          className={
-            isDark
-              ? 'mr-2 w-[200px] rounded-lg border border-white/40 bg-white/12 px-3 py-1.5 font-sans text-sm text-white outline-none placeholder:text-white/75 transition-colors duration-[var(--duration-fast)] focus:border-white/80 focus:bg-white/20'
-              : 'mr-2 w-[180px] rounded-lg border border-[var(--border-subtle)] bg-sky-tint px-3 py-1.5 font-sans text-sm text-charcoal outline-none placeholder:text-charcoal/60 transition-colors duration-[var(--duration-fast)] focus:border-vyoma-blue focus:bg-white'
-          }
-        />
+        <div className="relative flex items-center">
+          <input
+            autoFocus
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') submit();
+            }}
+            onBlur={() => !value && setOpen(false)}
+            aria-label="Search the site"
+            placeholder="Ask or search anything…"
+            className={
+              isDark
+                ? 'mr-2 w-full min-w-[200px] rounded-lg border border-white/40 bg-white/12 px-3 py-1.5 pr-7 font-sans text-sm text-white outline-none placeholder:text-white/75 transition-colors duration-[var(--duration-fast)] focus:border-white/80 focus:bg-white/20'
+                : 'mr-2 w-[210px] rounded-lg border border-vyoma-blue/30 bg-sky-tint px-3 py-1.5 pr-7 font-sans text-sm text-charcoal outline-none placeholder:text-charcoal/60 transition-colors duration-[var(--duration-fast)] focus:border-vyoma-blue focus:bg-white sm:w-[250px]'
+            }
+          />
+          {value && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setValue('')}
+              aria-label="Clear search"
+              className={`absolute right-3.5 rounded-full p-0.5 text-xs ${
+                isDark ? 'text-white/75 hover:text-white' : 'text-charcoal/50 hover:text-charcoal'
+              }`}
+            >
+              ✕
+            </button>
+          )}
+        </div>
       )}
       <button
+        type="button"
         onClick={() => {
           if (open && value.trim()) submit();
           else setOpen((o) => !o);
@@ -589,6 +715,102 @@ function SearchBox({ onNavigate, tone = 'light' } = {}) {
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
         </svg>
       </button>
+
+      {open && (
+        <div
+          onMouseDown={(e) => e.preventDefault()}
+          className={`absolute top-[calc(100%+10px)] z-50 rounded-xl border border-[var(--border-subtle)] bg-white/95 p-3 shadow-hover ring-1 ring-vyoma-blue/10 backdrop-blur-md ${
+            isDark ? 'left-0 right-0' : 'right-0 w-[330px] sm:w-[370px]'
+          }`}
+        >
+          <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
+            <span className="inline-flex items-center gap-1.5 font-sans text-[11px] font-bold uppercase tracking-eyebrow text-teal">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-vyoma-blue" />
+              <span>Smart Site Search</span>
+            </span>
+            {loadingSuggest && <span className="font-sans text-[11px] text-charcoal/55">Searching…</span>}
+          </div>
+
+          {suggest?.correctedFrom && suggest?.correctedTo && (
+            <div className="mb-2.5 rounded-lg border border-vyoma-blue/20 bg-sky-tint px-2.5 py-1.5 font-sans text-xs text-vyoma-blue-deep">
+              Auto-fixed typo: showing matches for{' '}
+              <strong className="font-semibold">&ldquo;{suggest.correctedTo}&rdquo;</strong>
+            </div>
+          )}
+
+          {!trimmed && (
+            <div>
+              <div className="mb-2 font-sans text-xs text-charcoal/70">
+                Type any topic, question, or page — typos are fixed automatically.
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {quickChips.map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => runSuggestedQuery(chip)}
+                    className="cursor-pointer rounded-full border border-vyoma-blue/15 bg-sky-tint px-2.5 py-1 font-sans text-xs font-medium text-vyoma-blue-deep transition-colors hover:border-vyoma-blue/40 hover:bg-sky-mist"
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {trimmed && hasResults && (
+            <div>
+              <ul className="flex max-h-[260px] flex-col gap-1 overflow-y-auto">
+                {suggest.results.map((r) => (
+                  <li key={r.href}>
+                    <button
+                      type="button"
+                      onClick={() => navigateDirect(r.href)}
+                      className="flex w-full cursor-pointer flex-col rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-dropdown-hover"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-sans text-sm font-semibold text-vyoma-blue-deep">{r.title}</span>
+                        <span className="shrink-0 font-sans text-[11px] text-charcoal/45">{r.href}</span>
+                      </div>
+                      {r.text && <span className="mt-0.5 line-clamp-1 font-sans text-xs text-charcoal/70">{r.text}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={() => runSuggestedQuery(suggest?.correctedTo || trimmed)}
+                className="mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-vyoma-blue/20 bg-sky-tint px-3 py-1.5 font-sans text-xs font-semibold text-vyoma-blue hover:bg-sky-mist"
+              >
+                <span>
+                  View all {suggest?.total || ''} results for &ldquo;{suggest?.correctedTo || trimmed}&rdquo;
+                </span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          )}
+
+          {trimmed && !loadingSuggest && !hasResults && (
+            <div>
+              <p className="mb-2 font-sans text-xs text-charcoal/75">
+                No exact match for &ldquo;{trimmed}&rdquo;. Try one of these guides:
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {quickChips.map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => runSuggestedQuery(chip)}
+                    className="cursor-pointer rounded-full border border-vyoma-blue/15 bg-sky-tint px-2.5 py-1 font-sans text-xs font-medium text-vyoma-blue-deep transition-colors hover:border-vyoma-blue/40 hover:bg-sky-mist"
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

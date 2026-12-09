@@ -64,10 +64,10 @@ test('/impact custom hero (embeds a DonateCta button, so it cannot use PageHero)
 
 test('/donate custom hero: uses sky-tint / vyoma-blue-deep / charcoal with #schemes anchor and donation gold CTA', () => {
   const src = read('app', '(public)', 'donate', 'page.js');
-  assert.match(src, /<section className="relative overflow-hidden border-b border-\[var\(--border-subtle\)\] bg-sky-tint px-6 py-12 text-center sm:px-8">/);
-  assert.match(src, /text-vyoma-blue-deep sm:text-h1">\s*\n\s*\{HERO\.title\}/);
-  assert.match(src, /text-charcoal\/85">\{HERO\.verse\}/);
-  assert.match(src, /italic text-charcoal\/75">\{HERO\.citation\}/);
+  assert.match(src, /<section className="relative overflow-hidden border-b border-\[var\(--border-subtle\)\] bg-sky-tint px-6 py-7 text-center sm:px-8 sm:py-8">/);
+  assert.match(src, /text-vyoma-blue-deep sm:text-\[28px\] lg:text-\[30px\]">\s*\n\s*\{HERO\.title\}/);
+  assert.match(src, /text-vyoma-blue-deep sm:text-\[15px\]">\{HERO\.verse\}/);
+  assert.match(src, /tracking-eyebrow text-teal">\{HERO\.citation\}/);
   assert.match(src, /<Button variant="donation" size="lg" href="#schemes">/);
 });
 

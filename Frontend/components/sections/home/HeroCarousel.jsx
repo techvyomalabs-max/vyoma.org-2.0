@@ -85,70 +85,98 @@ export function HeroCarousel({ slides }) {
         </div>
         <div className="min-w-0">
           <div onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-white p-2 shadow-hover">
+            <div className="group relative rounded-2xl border border-white/80 bg-white/80 p-2 shadow-hover ring-1 ring-vyoma-blue/10 backdrop-blur-md">
               <div className="relative aspect-[2/1] w-full overflow-hidden rounded-xl bg-sky-mist">
-                {slides.map((s, i) => (
-                  <div
-                    key={i}
-                    className="absolute inset-0 transition-opacity duration-[0.6s]"
-                    style={{ opacity: i === idx ? 1 : 0, pointerEvents: i === idx ? 'auto' : 'none' }}
-                  >
-                    <ImagePlaceholder
-                      src={s.image?.url}
-                      alt={s.image?.alt || s.heading}
-                      caption={`Hero photo ${i + 1}`}
-                      shape="rect"
-                      fit="cover"
-                      sizes="(max-width: 1024px) 100vw, 660px"
-                    />
-                  </div>
-                ))}
+                {slides.map((s, i) => {
+                  const isActive = i === currentIdx;
+                  return (
+                    <div
+                      key={i}
+                      className="absolute inset-0 transition-all duration-700 ease-out motion-reduce:transition-none"
+                      style={{
+                        opacity: isActive ? 1 : 0,
+                        transform: isActive ? 'scale(1)' : 'scale(1.03)',
+                        pointerEvents: isActive ? 'auto' : 'none',
+                      }}
+                    >
+                      <ImagePlaceholder
+                        src={s.image?.url}
+                        alt={s.image?.alt || s.heading}
+                        caption={`Hero photo ${i + 1}`}
+                        shape="rect"
+                        fit="cover"
+                        sizes="(max-width: 1024px) 100vw, 660px"
+                      />
+                    </div>
+                  );
+                })}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-28 bg-gradient-to-t from-vyoma-blue-darker/80 via-vyoma-blue-darker/25 to-transparent"
+                />
                 <button
+                  type="button"
                   onClick={() => setIdx((i) => (i - 1 + n) % n)}
                   aria-label="Previous photo"
-                  className="absolute bottom-3 left-3 z-[2] flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/45 text-base text-white transition-colors duration-[var(--duration-fast)] hover:bg-black/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="absolute left-3 top-1/2 z-[2] flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-base text-white shadow-card backdrop-blur-md transition-all duration-[var(--duration-fast)] hover:scale-105 hover:border-white/45 hover:bg-vyoma-blue/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:opacity-85 md:group-hover:opacity-100"
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="m15 18-6-6 6-6" />
                   </svg>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setIdx((i) => (i + 1) % n)}
                   aria-label="Next photo"
-                  className="absolute bottom-3 right-3 z-[2] flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/45 text-base text-white transition-colors duration-[var(--duration-fast)] hover:bg-black/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="absolute right-3 top-1/2 z-[2] flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-base text-white shadow-card backdrop-blur-md transition-all duration-[var(--duration-fast)] hover:scale-105 hover:border-white/45 hover:bg-vyoma-blue/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:opacity-85 md:group-hover:opacity-100"
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="m9 18 6-6-6-6" />
                   </svg>
                 </button>
-              </div>
-              <div className="flex items-center justify-between gap-3 px-2.5 pb-1 pt-2.5">
-                <div className="min-w-0 truncate font-sans text-xs font-medium text-charcoal/70">
-                  {slide.image?.alt || slide.heading}
+                <div className="absolute inset-x-3 bottom-3 z-[2] flex items-center justify-between gap-3 rounded-xl border border-white/20 bg-vyoma-blue-darker/55 px-3.5 py-2 text-white shadow-card backdrop-blur-md">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-accent" />
+                    <span className="min-w-0 truncate font-sans text-xs font-medium text-white/95">
+                      {slide.image?.alt || slide.heading}
+                    </span>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-white/20 bg-white/15 px-2.5 py-0.5 font-sans text-[11px] font-semibold tracking-wider text-white tabular-nums">
+                    {String(currentIdx + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}
+                  </span>
                 </div>
-                <span className="shrink-0 font-sans text-[11px] font-semibold tracking-wide text-charcoal/55 tabular-nums">
-                  0{currentIdx + 1} / 0{n}
-                </span>
+                <div aria-hidden="true" className="absolute inset-x-0 bottom-0 z-[3] h-0.5 bg-white/20">
+                  {!paused && !hovering && (
+                    <div
+                      key={currentIdx}
+                      className="hero-slide-progress-bar h-full w-full bg-sky-accent"
+                    />
+                  )}
+                </div>
               </div>
             </div>
-            <div className="mt-3.5 flex items-center justify-center gap-2.5">
-              <button
-                onClick={() => setPaused((p) => !p)}
-                aria-label={paused ? 'Play slideshow' : 'Pause slideshow'}
-                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-vyoma-blue/10 p-0 text-[10px] text-vyoma-blue transition-colors duration-[var(--duration-fast)] hover:bg-vyoma-blue/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
-              >
-                {paused ? '▶' : '❙❙'}
-              </button>
-              {slides.map((_, i) => (
+            <div className="mt-4 flex items-center justify-center">
+              <div className="inline-flex items-center gap-2.5 rounded-full border border-[var(--border-subtle)] bg-white/85 px-3.5 py-1.5 shadow-sm backdrop-blur-sm">
                 <button
-                  key={i}
-                  onClick={() => setIdx(i)}
-                  aria-label={`Show photo ${i + 1}`}
-                  className={`h-2 cursor-pointer rounded-full p-0 transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
-                    i === idx ? 'w-5 bg-vyoma-blue' : 'w-2 bg-vyoma-blue/30 hover:bg-vyoma-blue/55'
-                  }`}
-                />
-              ))}
+                  type="button"
+                  onClick={() => setPaused((p) => !p)}
+                  aria-label={paused ? 'Play slideshow' : 'Pause slideshow'}
+                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-vyoma-blue/10 p-0 text-[10px] text-vyoma-blue transition-colors duration-[var(--duration-fast)] hover:bg-vyoma-blue/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
+                >
+                  {paused ? '▶' : '❙❙'}
+                </button>
+                {slides.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setIdx(i)}
+                    aria-label={`Show photo ${i + 1}`}
+                    className={`h-2 cursor-pointer rounded-full p-0 transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+                      i === idx ? 'w-5 bg-vyoma-blue' : 'w-2 bg-vyoma-blue/30 hover:bg-vyoma-blue/55'
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </div>

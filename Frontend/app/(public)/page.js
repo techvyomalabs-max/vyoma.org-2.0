@@ -151,6 +151,7 @@ export default async function HomePage() {
   const activities = active(HOME_ACTIVITIES);
   const testimonials = active(HOME_TESTIMONIALS);
   const sponsors = active(SPONSORS);
+  const sponsorRepeatCount = sponsors.length > 0 ? Math.max(1, Math.ceil(6 / sponsors.length)) : 0;
 
   return (
     <div className="font-sans">
@@ -167,6 +168,7 @@ export default async function HomePage() {
             </div>
             <Link
               href="/impact"
+              prefetch={false}
               className="link-underline inline-flex items-center gap-1.5 pb-0.5 font-sans text-sm font-semibold text-vyoma-blue"
             >
               <span>Read full impact report</span>
@@ -274,6 +276,7 @@ export default async function HomePage() {
                 <Link
                   key={card.title}
                   href={card.href}
+                  prefetch={false}
                   className="block h-full rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
                 >
                   {inner}
@@ -366,20 +369,35 @@ export default async function HomePage() {
       </section>
 
       <section className="bg-white px-6 py-10 sm:px-8">
-        <div className="mx-auto flex max-w-[1240px] flex-col items-center gap-4">
+        <div className="mx-auto flex max-w-[1240px] flex-col items-center gap-5">
           <div className="font-sans text-xs font-bold uppercase tracking-eyebrow text-charcoal/75">Co-Sponsors</div>
-          <div className="flex w-full flex-wrap items-center justify-center gap-5">
-            {sponsors.map((s) => (
-              <SponsorLogo key={s.name} s={s} />
-            ))}
-          </div>
+          {sponsors.length > 0 && (
+            <div className="sponsor-marquee w-full overflow-hidden py-1 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)] motion-reduce:[mask-image:none]">
+              <div className="sponsor-marquee-track">
+                {Array.from({ length: sponsorRepeatCount * 2 }, (_, copyIndex) => {
+                  const isDuplicate = copyIndex > 0;
+                  return (
+                    <div
+                      key={`sponsor-copy-${copyIndex}`}
+                      aria-hidden={isDuplicate || undefined}
+                      className={`flex shrink-0 items-center gap-5 pr-5 ${isDuplicate ? 'motion-reduce:hidden' : 'motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:pr-0'}`}
+                    >
+                      {sponsors.map((s) => (
+                        <SponsorLogo key={`${copyIndex}-${s.name}`} s={s} tabbable={!isDuplicate} />
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </div>
   );
 }
 
-function SponsorLogo({ s }) {
+function SponsorLogo({ s, tabbable = true }) {
   const inner = (
     <div
       className="flex h-full w-full items-center justify-center rounded-lg px-3 py-1.5"
@@ -393,7 +411,7 @@ function SponsorLogo({ s }) {
   const box = (
     <div
       title={s.name}
-      className="flex h-[104px] w-[232px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-white p-3.5 shadow-sm transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:border-vyoma-blue/35 hover:shadow-card"
+      className="flex h-[104px] w-[232px] shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-white p-3.5 shadow-sm transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:-translate-y-0.5 hover:border-vyoma-blue/35 hover:shadow-card motion-reduce:hover:translate-y-0"
     >
       {inner}
     </div>
@@ -404,7 +422,8 @@ function SponsorLogo({ s }) {
       href={s.website}
       target="_blank"
       rel="noopener noreferrer"
-      className="rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
+      tabIndex={tabbable ? undefined : -1}
+      className="shrink-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
     >
       {box}
     </a>
@@ -461,7 +480,7 @@ function ActivityCard({ a }) {
       {inner}
     </a>
   ) : (
-    <Link href={a.link.href} className={linkClass}>
+    <Link href={a.link.href} prefetch={false} className={linkClass}>
       {inner}
     </Link>
   );

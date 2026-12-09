@@ -74,7 +74,7 @@ export function Button({
   // internal-vs-external CTAs) pass straight through to the underlying <a>.
   if (href) {
     return (
-      <Link href={href} target={target} rel={rel} className={classes} aria-disabled={isDisabled || undefined}>
+      <Link href={href} target={target} rel={rel} prefetch={false} className={classes} aria-disabled={isDisabled || undefined}>
         {content}
       </Link>
     );

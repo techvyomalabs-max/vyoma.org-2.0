@@ -226,3 +226,542 @@ test('isolated: restoreRevision ACCEPTS a historical revision whose item is unch
   assert.equal(auditCreate.mock.callCount(), 1);
   assert.equal(res.statusCode, 200);
 });
+
+
+// CMS-VAL-01: FAQ publish and restore validation.
+
+const FAQ_TYPE = 'pages/faq';
+
+function faqPayload(q, a, active = true) {
+  return {
+    FAQ_GROUPS: [{
+      group: 'QA group',
+      active: true,
+      items: [{ q, a, active }]
+    }]
+  };
+}
+
+const faqInvalidCases = [
+  ['empty question', '', 'Valid answer', /Question is required/],
+  ['empty answer', 'Valid question', '', /Answer is required/],
+  ['blank question', '   ', 'Valid answer', /Question is required/],
+  ['blank answer', 'Valid question', '   ', /Answer is required/],
+  ['null question', null, 'Valid answer', /Question is required/],
+  ['numeric answer', 'Valid question', 123, /Answer is required/]
+];
+
+for (const [label, q, a, expected] of faqInvalidCases) {
+  test(`CMS-VAL-01: publish rejects ${label} without writes`, async (t) => {
+    const published = faqPayload('Existing question', 'Existing answer');
+    const draft = faqPayload(q, a);
+    const save = t.mock.fn(async () => {
+      throw new Error('Unexpected content write');
+    });
+
+    const doc = {
+      data: published,
+      draftData: draft,
+      status: 'published',
+      save
+    };
+
+    t.mock.method(ContentModel, 'findOne', async () => doc);
+
+    const revisionRead = t.mock.method(
+      ContentRevisionModel, 'findOne', () => {
+        throw new Error('Unexpected revision lookup');
+      }
+    );
+
+    const revisionCreate = t.mock.method(
+      ContentRevisionModel, 'create', async () => {
+        throw new Error('Unexpected revision write');
+      }
+    );
+
+    const auditCreate = t.mock.method(
+      AuditLogModel, 'create', async () => {
+        throw new Error('Unexpected audit write');
+      }
+    );
+
+    const next = fakeNext();
+
+    await publishContent(
+      fakeReq({ type: FAQ_TYPE }),
+      fakeRes(),
+      next
+    );
+
+    assert.equal(next.calls.length, 1);
+    assert.ok(next.calls[0] instanceof ApiError);
+    assert.equal(next.calls[0].status, 422);
+    assert.match(next.calls[0].message, expected);
+    assert.equal(save.mock.callCount(), 0);
+    assert.equal(revisionRead.mock.callCount(), 0);
+    assert.equal(revisionCreate.mock.callCount(), 0);
+    assert.equal(auditCreate.mock.callCount(), 0);
+    assert.equal(doc.data, published);
+    assert.equal(doc.draftData, draft);
+    assert.equal(doc.status, 'published');
+  });
+}
+
+test('CMS-VAL-01: incomplete FAQ draft can still be saved', async (t) => {
+  const draft = faqPayload('', 'Draft answer');
+  const doc = { type: FAQ_TYPE, draftData: draft };
+
+  const update = t.mock.method(
+    ContentModel, 'findOneAndUpdate', async () => doc
+  );
+
+  const audit = t.mock.method(
+    AuditLogModel, 'create', async () => ({})
+  );
+
+  const next = fakeNext();
+  const res = fakeRes();
+
+  await upsertDraftContent(
+    fakeReq({ type: FAQ_TYPE, body: { data: draft } }),
+    res,
+    next
+  );
+
+  assert.equal(next.calls.length, 0);
+  assert.equal(update.mock.callCount(), 1);
+  assert.equal(audit.mock.callCount(), 1);
+  assert.equal(res.statusCode, 200);
+});
+
+const faqValidCases = [
+  ['valid FAQ', faqPayload('Question', 'Answer')],
+  ['inactive item', faqPayload('', '', false)],
+  ['inactive group', {
+    FAQ_GROUPS: [{
+      group: 'Hidden group',
+      active: false,
+      items: [{ q: '', a: '', active: true }]
+    }]
+  }],
+  ['empty FAQ list', { FAQ_GROUPS: [] }],
+  ['legacy SEO-only content', { SEO: { title: 'FAQ' } }],
+  ['legacy item without active flag', {
+    FAQ_GROUPS: [{
+      group: 'Legacy group',
+      items: [{ q: 'Question', a: 'Answer' }]
+    }]
+  }]
+];
+
+for (const [label, data] of faqValidCases) {
+  test(`CMS-VAL-01: publish accepts ${label}`, async (t) => {
+    const save = t.mock.fn(async () => {});
+
+    const doc = {
+      data: null,
+      draftData: data,
+      status: 'draft',
+      save
+    };
+
+    t.mock.method(ContentModel, 'findOne', async () => doc);
+    t.mock.method(ContentRevisionModel, 'findOne', () => fakeQuery(null));
+    t.mock.method(ContentRevisionModel, 'find', () => fakeQuery([]));
+
+    const revision = t.mock.method(
+      ContentRevisionModel, 'create', async () => ({})
+    );
+
+    const audit = t.mock.method(
+      AuditLogModel, 'create', async () => ({})
+    );
+
+    const next = fakeNext();
+    const res = fakeRes();
+
+    await publishContent(
+      fakeReq({ type: FAQ_TYPE }),
+      res,
+      next
+    );
+
+    assert.equal(next.calls.length, 0);
+    assert.equal(save.mock.callCount(), 1);
+    assert.equal(revision.mock.callCount(), 1);
+    assert.equal(audit.mock.callCount(), 1);
+    assert.equal(res.statusCode, 200);
+    assert.equal(doc.status, 'published');
+    assert.equal(doc.data, data);
+    assert.equal(doc.draftData, null);
+  });
+}
+
+test('CMS-VAL-01: invalid historical revision cannot be restored', async (t) => {
+  const published = faqPayload('Existing question', 'Existing answer');
+  const draft = faqPayload('Pending question', 'Pending answer');
+
+  const save = t.mock.fn(async () => {
+    throw new Error('Unexpected content write');
+  });
+
+  const doc = {
+    data: published,
+    draftData: draft,
+    status: 'published',
+    save
+  };
+
+  const oldRevision = {
+    _id: 'faq-invalid-revision',
+    version: 1,
+    data: faqPayload('', 'Invalid historical answer')
+  };
+
+  t.mock.method(ContentModel, 'findOne', async () => doc);
+  t.mock.method(ContentRevisionModel, 'findOne', () => fakeQuery(oldRevision));
+
+  const revision = t.mock.method(
+    ContentRevisionModel, 'create', async () => {
+      throw new Error('Unexpected revision write');
+    }
+  );
+
+  const audit = t.mock.method(
+    AuditLogModel, 'create', async () => {
+      throw new Error('Unexpected audit write');
+    }
+  );
+
+  const next = fakeNext();
+
+  await restoreRevision(
+    fakeReq({ type: FAQ_TYPE, revisionId: oldRevision._id }),
+    fakeRes(),
+    next
+  );
+
+  assert.equal(next.calls.length, 1);
+  assert.ok(next.calls[0] instanceof ApiError);
+  assert.equal(next.calls[0].status, 422);
+  assert.match(next.calls[0].message, /Question is required/);
+  assert.equal(save.mock.callCount(), 0);
+  assert.equal(revision.mock.callCount(), 0);
+  assert.equal(audit.mock.callCount(), 0);
+  assert.equal(doc.data, published);
+  assert.equal(doc.draftData, draft);
+  assert.equal(doc.status, 'published');
+});
+
+test('CMS-VAL-01: valid historical revision can be restored', async (t) => {
+  const data = faqPayload('Historical question', 'Historical answer');
+  const save = t.mock.fn(async () => {});
+
+  const doc = {
+    data: faqPayload('Current question', 'Current answer'),
+    draftData: null,
+    status: 'published',
+    save
+  };
+
+  const oldRevision = {
+    _id: 'faq-valid-revision',
+    version: 2,
+    data
+  };
+
+  t.mock.method(ContentModel, 'findOne', async () => doc);
+  t.mock.method(ContentRevisionModel, 'findOne', () => fakeQuery(oldRevision));
+  t.mock.method(ContentRevisionModel, 'find', () => fakeQuery([]));
+
+  const revision = t.mock.method(
+    ContentRevisionModel, 'create', async () => ({})
+  );
+
+  const audit = t.mock.method(
+    AuditLogModel, 'create', async () => ({})
+  );
+
+  const next = fakeNext();
+  const res = fakeRes();
+
+  await restoreRevision(
+    fakeReq({ type: FAQ_TYPE, revisionId: oldRevision._id }),
+    res,
+    next
+  );
+
+  assert.equal(next.calls.length, 0);
+  assert.equal(save.mock.callCount(), 1);
+  assert.equal(revision.mock.callCount(), 1);
+  assert.equal(audit.mock.callCount(), 1);
+  assert.equal(res.statusCode, 200);
+  assert.equal(doc.data, data);
+  assert.equal(doc.status, 'published');
+});
+
+
+// CMS-VAL-01 legacy compatibility: preserve unchanged published entries.
+
+const legacyFaqData = {
+  FAQ_GROUPS: [{
+    group: 'Ways to Give',
+    active: true,
+    items: [{
+      q: 'Can I set up a recurring donation?',
+      a: '',
+      active: true
+    }]
+  }]
+};
+
+const legacyCases = [
+  ['unchanged legacy item', () => {}, true],
+
+  ['unrelated SEO update', (data) => {
+    data.SEO = { title: 'Updated FAQ' };
+  }, true],
+
+  ['add valid question', (data) => {
+    data.FAQ_GROUPS[0].items.push({
+      q: 'New question', a: 'New answer', active: true
+    });
+  }, true],
+
+  ['duplicate incomplete legacy item', (data) => {
+    data.FAQ_GROUPS[0].items.push(
+      structuredClone(data.FAQ_GROUPS[0].items[0])
+    );
+  }, false],
+
+  ['modify incomplete legacy question', (data) => {
+    data.FAQ_GROUPS[0].items[0].q = 'Modified question';
+  }, false],
+
+  ['correct legacy answer', (data) => {
+    data.FAQ_GROUPS[0].items[0].a = 'Synthetic test answer';
+  }, true],
+
+  ['add new incomplete question', (data) => {
+    data.FAQ_GROUPS[0].items.push({
+      q: 'New question', a: '', active: true
+    });
+  }, false],
+
+  ['remove legacy item', (data) => {
+    data.FAQ_GROUPS[0].items = [];
+  }, true],
+
+  ['deactivate legacy item', (data) => {
+    data.FAQ_GROUPS[0].items[0].active = false;
+  }, true],
+
+  ['rename group containing incomplete item', (data) => {
+    data.FAQ_GROUPS[0].group = 'Renamed group';
+  }, false],
+
+  ['modify incomplete item internal note', (data) => {
+    data.FAQ_GROUPS[0].items[0].note = 'New note';
+  }, false]
+];
+
+for (const [label, mutate, allowed] of legacyCases) {
+  test(`CMS-VAL-01 legacy compatibility: ${label}`, async (t) => {
+    const published = structuredClone(legacyFaqData);
+    const draft = structuredClone(published);
+
+    mutate(draft);
+
+    const save = t.mock.fn(async () => {});
+    const doc = {
+      data: published,
+      draftData: draft,
+      status: 'published',
+      save
+    };
+
+    t.mock.method(ContentModel, 'findOne', async () => doc);
+    t.mock.method(ContentRevisionModel, 'findOne', () => fakeQuery(null));
+    t.mock.method(ContentRevisionModel, 'find', () => fakeQuery([]));
+
+    const revision = t.mock.method(
+      ContentRevisionModel, 'create', async () => ({})
+    );
+
+    const audit = t.mock.method(
+      AuditLogModel, 'create', async () => ({})
+    );
+
+    const next = fakeNext();
+    const res = fakeRes();
+
+    await publishContent(
+      fakeReq({ type: FAQ_TYPE }),
+      res,
+      next
+    );
+
+    if (allowed) {
+      assert.equal(next.calls.length, 0);
+      assert.equal(res.statusCode, 200);
+      assert.equal(save.mock.callCount(), 1);
+      assert.equal(revision.mock.callCount(), 1);
+      assert.equal(audit.mock.callCount(), 1);
+      assert.deepEqual(doc.data, draft);
+      assert.equal(doc.draftData, null);
+    } else {
+      assert.equal(next.calls.length, 1);
+      assert.ok(next.calls[0] instanceof ApiError);
+      assert.equal(next.calls[0].status, 422);
+      assert.match(next.calls[0].message, /Answer is required/);
+      assert.equal(save.mock.callCount(), 0);
+      assert.equal(revision.mock.callCount(), 0);
+      assert.equal(audit.mock.callCount(), 0);
+      assert.equal(doc.data, published);
+      assert.equal(doc.draftData, draft);
+      assert.equal(doc.status, 'published');
+    }
+  });
+}
+
+const additionalFaqCases = [
+  ['activate incomplete hidden item',
+    faqPayload('Question', '', false),
+    faqPayload('Question', '', true),
+    /Answer is required/],
+
+  ['remove existing valid answer',
+    faqPayload('Question', 'Answer'),
+    faqPayload('Question', ''),
+    /Answer is required/],
+
+  ['malformed FAQ groups',
+    faqPayload('Question', 'Answer'),
+    { FAQ_GROUPS: 'invalid' },
+    /FAQ groups must be an array/],
+
+  ['malformed FAQ group',
+    faqPayload('Question', 'Answer'),
+    { FAQ_GROUPS: [null] },
+    /is malformed/],
+
+  ['malformed FAQ items',
+    faqPayload('Question', 'Answer'),
+    { FAQ_GROUPS: [{ group: 'QA', items: 'invalid' }] },
+    /items must be an array/],
+
+  ['malformed FAQ item',
+    faqPayload('Question', 'Answer'),
+    { FAQ_GROUPS: [{ group: 'QA', items: [null] }] },
+    /is malformed/]
+];
+
+for (const [label, published, draft, expected] of additionalFaqCases) {
+  test(`CMS-VAL-01 legacy compatibility: ${label}`, async (t) => {
+    const save = t.mock.fn(async () => {});
+    const doc = {
+      data: published,
+      draftData: draft,
+      status: 'published',
+      save
+    };
+
+    t.mock.method(ContentModel, 'findOne', async () => doc);
+
+    const revisionRead = t.mock.method(
+      ContentRevisionModel, 'findOne', () => {
+        throw new Error('Unexpected revision lookup');
+      }
+    );
+
+    const revision = t.mock.method(
+      ContentRevisionModel, 'create', async () => ({})
+    );
+
+    const audit = t.mock.method(
+      AuditLogModel, 'create', async () => ({})
+    );
+
+    const next = fakeNext();
+
+    await publishContent(
+      fakeReq({ type: FAQ_TYPE }),
+      fakeRes(),
+      next
+    );
+
+    assert.equal(next.calls.length, 1);
+    assert.ok(next.calls[0] instanceof ApiError);
+    assert.equal(next.calls[0].status, 422);
+    assert.match(next.calls[0].message, expected);
+    assert.equal(save.mock.callCount(), 0);
+    assert.equal(revisionRead.mock.callCount(), 0);
+    assert.equal(revision.mock.callCount(), 0);
+    assert.equal(audit.mock.callCount(), 0);
+    assert.equal(doc.data, published);
+    assert.equal(doc.draftData, draft);
+  });
+}
+
+for (const allowed of [true, false]) {
+  test(`CMS-VAL-01 legacy compatibility: restore ${allowed ? 'unchanged' : 'removed'} legacy item`, async (t) => {
+    const historical = structuredClone(legacyFaqData);
+    const published = allowed
+      ? structuredClone(legacyFaqData)
+      : faqPayload('Current question', 'Current answer');
+
+    const save = t.mock.fn(async () => {});
+    const doc = {
+      data: published,
+      draftData: null,
+      status: 'published',
+      save
+    };
+
+    const oldRevision = {
+      _id: 'legacy-faq-revision',
+      version: 1,
+      data: historical
+    };
+
+    t.mock.method(ContentModel, 'findOne', async () => doc);
+    t.mock.method(ContentRevisionModel, 'findOne', () => fakeQuery(oldRevision));
+    t.mock.method(ContentRevisionModel, 'find', () => fakeQuery([]));
+
+    const revision = t.mock.method(
+      ContentRevisionModel, 'create', async () => ({})
+    );
+
+    const audit = t.mock.method(
+      AuditLogModel, 'create', async () => ({})
+    );
+
+    const next = fakeNext();
+    const res = fakeRes();
+
+    await restoreRevision(
+      fakeReq({ type: FAQ_TYPE, revisionId: oldRevision._id }),
+      res,
+      next
+    );
+
+    if (allowed) {
+      assert.equal(next.calls.length, 0);
+      assert.equal(res.statusCode, 200);
+      assert.equal(save.mock.callCount(), 1);
+      assert.equal(revision.mock.callCount(), 1);
+      assert.equal(audit.mock.callCount(), 1);
+      assert.deepEqual(doc.data, historical);
+    } else {
+      assert.equal(next.calls.length, 1);
+      assert.ok(next.calls[0] instanceof ApiError);
+      assert.equal(next.calls[0].status, 422);
+      assert.match(next.calls[0].message, /Answer is required/);
+      assert.equal(save.mock.callCount(), 0);
+      assert.equal(revision.mock.callCount(), 0);
+      assert.equal(audit.mock.callCount(), 0);
+      assert.equal(doc.data, published);
+    }
+  });
+}

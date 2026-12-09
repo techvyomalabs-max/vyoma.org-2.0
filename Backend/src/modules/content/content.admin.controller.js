@@ -75,6 +75,114 @@ function validateJoinUsContent(data) {
   return null;
 }
 
+function faqCanonicalValue(value) {
+  if (Array.isArray(value)) {
+    return value.map(faqCanonicalValue);
+  }
+
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.keys(value).sort().map(
+        (key) => [key, faqCanonicalValue(value[key])]
+      )
+    );
+  }
+
+  return value;
+}
+
+function faqLegacyKey(group, item) {
+  return JSON.stringify(faqCanonicalValue({
+    group: group.group,
+    item
+  }));
+}
+
+function validateFaqContent(data, baselineData) {
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    return 'FAQ content must be an object.';
+  }
+
+  const groups = data.FAQ_GROUPS;
+  if (groups === undefined) return null;
+
+  if (!Array.isArray(groups)) {
+    return 'FAQ groups must be an array.';
+  }
+
+  const legacyPool = new Map();
+  const baselineGroups = baselineData?.FAQ_GROUPS;
+
+  if (Array.isArray(baselineGroups)) {
+    for (const group of baselineGroups) {
+      if (!group || group.active === false || !Array.isArray(group.items)) {
+        continue;
+      }
+
+      for (const item of group.items) {
+        if (!item || typeof item !== 'object' ||
+            Array.isArray(item) || item.active === false) {
+          continue;
+        }
+
+        if (isBlankRequiredField(item.q) || isBlankRequiredField(item.a)) {
+          const key = faqLegacyKey(group, item);
+          legacyPool.set(key, (legacyPool.get(key) || 0) + 1);
+        }
+      }
+    }
+  }
+
+  for (let i = 0; i < groups.length; i += 1) {
+    const group = groups[i];
+
+    if (!group || typeof group !== 'object' || Array.isArray(group)) {
+      return `FAQ group ${i + 1} is malformed.`;
+    }
+
+    if (group.active === false) continue;
+    if (group.items === undefined) continue;
+
+    if (!Array.isArray(group.items)) {
+      return `FAQ group ${i + 1}: items must be an array.`;
+    }
+
+    for (let j = 0; j < group.items.length; j += 1) {
+      const item = group.items[j];
+      const label = `FAQ group ${i + 1}, item ${j + 1}`;
+
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        return `${label} is malformed.`;
+      }
+
+      if (item.active === false) continue;
+
+      const questionMissing = isBlankRequiredField(item.q);
+      const answerMissing = isBlankRequiredField(item.a);
+
+      if (!questionMissing && !answerMissing) continue;
+
+      const key = faqLegacyKey(group, item);
+      const remaining = legacyPool.get(key) || 0;
+
+      if (remaining > 0) {
+        legacyPool.set(key, remaining - 1);
+        continue;
+      }
+
+      if (questionMissing) {
+        return `${label}: Question is required.`;
+      }
+
+      if (answerMissing) {
+        return `${label}: Answer is required.`;
+      }
+    }
+  }
+
+  return null;
+}
+
 function actorOf(req) {
   return { _id: req.user.id, email: req.user.email };
 }
@@ -209,6 +317,11 @@ export async function publishContent(req, res, next) {
 
     const nextData = doc.draftData != null ? doc.draftData : doc.data;
 
+    if (type === 'pages/faq') {
+      const validationError = validateFaqContent(nextData, doc.data);
+      if (validationError) throw new ApiError(422, 'VALIDATION_ERROR', validationError);
+    }
+
     if (type === JOIN_US_TYPE) {
       // Validates whichever value is ACTUALLY about to go live -- the
       // pending draft if one exists, else the already-published data being
@@ -316,6 +429,11 @@ export async function restoreRevision(req, res, next) {
     // completely untouched. Never attempts to repair/modify the historical
     // revision record itself -- an invalid old revision simply cannot be
     // restored, exactly like an invalid draft cannot be published.
+    if (type === 'pages/faq') {
+      const validationError = validateFaqContent(revision.data, doc.data);
+      if (validationError) throw new ApiError(422, 'VALIDATION_ERROR', validationError);
+    }
+
     if (type === JOIN_US_TYPE) {
       const validationError = validateJoinUsContent(revision.data);
       if (validationError) throw new ApiError(422, 'VALIDATION_ERROR', validationError);

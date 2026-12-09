@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { apiRequest } from './apiClient.js';
 import { shouldUseMockData } from '../lib/apiConfig.js';
 
@@ -6,10 +7,15 @@ import { shouldUseMockData } from '../lib/apiConfig.js';
 // — see Backend/src/modules/settings/setting.model.js's PUBLIC_KEYS.
 // Task 7L: see lib/apiConfig.js -- shouldUseMockData() is categorically
 // false in production.
+//
+// React.cache deduplicates concurrent/repeated calls within the same server
+// render (e.g. RootLayout + Footer + page components) without caching across
+// requests.
+const fetchPublicSettings = cache(() => apiRequest('/public/settings'));
 
 export async function getPublicSettings() {
   if (shouldUseMockData()) {
     return { contactInboxEmail: null, socialLinks: {}, donationBankDetails: {}, financeContactEmail: null };
   }
-  return apiRequest('/public/settings');
+  return fetchPublicSettings();
 }

@@ -217,7 +217,7 @@ test('every other interactive element inside MobileNavPanel (links, Donate) is u
 });
 
 test('SearchBox and its mobile-menu-closing onNavigate wiring (Stage 5 fix) are unaffected', () => {
-  assert.match(source, /function SearchBox\(\{ onNavigate \} = \{\}\) \{/);
-  assert.match(source, /<SearchBox onNavigate=\{onNavigate\} \/>/);
-  assert.match(source, /<SearchBox \/>/);
+  assert.match(source, /function SearchBox\(\{ onNavigate, tone = 'light' \} = \{\}\) \{/);
+  assert.match(source, /<SearchBox tone="dark" onNavigate=\{onNavigate\} \/>/);
+  assert.match(source, /<SearchBox tone="light" \/>/);
 });

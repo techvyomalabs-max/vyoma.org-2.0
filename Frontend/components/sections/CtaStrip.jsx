@@ -19,13 +19,17 @@ import { Badge } from '@/components/common/Badge';
 // line-height hurts readability for comparatively little height gained.
 export function CtaStrip({ badge, heading, subtext, children }) {
   return (
-    <section className="grid grid-cols-1 items-center gap-4 bg-vyoma-blue px-8 py-4 sm:grid-cols-[1fr_auto]">
-      <div>
-        {badge && <Badge tone="inverse">{badge}</Badge>}
-        <h3 className={`font-sans text-[26px] font-bold leading-tight text-white ${badge ? 'mt-2' : ''}`}>{heading}</h3>
-        {subtext && <p className="mt-1.5 max-w-[480px] font-sans text-[17px] text-[var(--text-inverse-muted)]">{subtext}</p>}
+    <section className="bg-vyoma-blue-deep px-6 py-9 text-white sm:px-8">
+      <div className="mx-auto grid max-w-[1240px] grid-cols-1 items-center gap-6 sm:grid-cols-[1fr_auto]">
+        <div>
+          {badge && <Badge tone="inverse">{badge}</Badge>}
+          <h3 className={`font-display text-2xl font-semibold leading-tight tracking-tight text-white sm:text-[28px] ${badge ? 'mt-3' : ''}`}>
+            {heading}
+          </h3>
+          {subtext && <p className="mt-2 max-w-[560px] font-sans text-base leading-relaxed text-[var(--text-inverse-muted)]">{subtext}</p>}
+        </div>
+        <div className="flex flex-wrap gap-3">{children}</div>
       </div>
-      <div className="flex flex-wrap gap-3">{children}</div>
     </section>
   );
 }

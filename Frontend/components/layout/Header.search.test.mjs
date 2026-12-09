@@ -240,27 +240,24 @@ test('the input has its own accessible label, distinct from the icon button\'s',
 });
 
 test('both desktop and mobile render the exact same SearchBox function -- no second implementation', () => {
-  const defCount = (source.match(/function SearchBox\(\{ onNavigate \} = \{\}\)/g) || []).length;
-  assert.equal(defCount, 1, 'SearchBox must be defined exactly once, with onNavigate as its one optional parameter');
+  const defCount = (source.match(/function SearchBox\(\{ onNavigate, tone = 'light' \} = \{\}\)/g) || []).length;
+  assert.equal(defCount, 1, 'SearchBox must be defined exactly once, with onNavigate and tone parameters');
 });
 
-test('the desktop SearchBox instance is unchanged -- no onNavigate prop, since there is no menu to close there', () => {
-  assert.match(source, /<SearchBox \/>/, 'the desktop call site must remain prop-less');
+test('the desktop SearchBox instance uses the light tone for the white pill header', () => {
+  assert.match(source, /<SearchBox tone="light" \/>/);
 });
 
-test('the mobile SearchBox instance receives the existing closeMobileMenu callback via onNavigate', () => {
-  assert.match(source, /<SearchBox onNavigate=\{onNavigate\} \/>/, 'the mobile call site must pass MobileNavPanel\'s own onNavigate prop through');
-  // MobileNavPanel's own `onNavigate` prop is `closeMobileMenu`, passed down
-  // from Header() -- confirmed by the existing <MobileNavPanel ...
-  // onNavigate={closeMobileMenu} ... /> wiring, unchanged by this fix.
+test('the mobile SearchBox instance receives the existing closeMobileMenu callback via onNavigate and dark tone', () => {
+  assert.match(source, /<SearchBox tone="dark" onNavigate=\{onNavigate\} \/>/);
   assert.match(source, /onNavigate=\{closeMobileMenu\}/);
 });
 
-test('UI-10: the search icon follows a smooth colour transition (white default, sky-mist on hover/focus, matching this dark navbar) via stroke="currentColor", never a hardcoded hex stroke', () => {
+test('UI-10: the search icon follows a smooth colour transition via stroke="currentColor", never a hardcoded hex stroke', () => {
   const searchFn = source.slice(source.indexOf('function SearchBox('));
   assert.match(searchFn, /stroke="currentColor"/);
   assert.doesNotMatch(searchFn, /stroke="#fff"/);
-  assert.match(searchFn, /text-white transition-colors duration-\[var\(--duration-fast\)\][^"]*hover:text-sky-mist/);
+  assert.match(searchFn, /transition-colors duration-\[var\(--duration-fast\)\]/);
 });
 
 test('the existing onBlur-closes-when-empty behavior is preserved unchanged', () => {

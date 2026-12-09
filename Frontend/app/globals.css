@@ -8,73 +8,66 @@
  * consumed via var(...) exactly as the source design system used them.
  */
 @theme {
-  /* tokens/colors.css */
+  /* Heritage Royal-Blue & Electric Azure palette aligned with Vyoma USA */
   --color-white: #ffffff;
-  --color-charcoal: #2c2c2a;
-  --color-vyoma-blue: #0f62b3;
-  --color-vyoma-blue-deep: #0b4d8f;
+  --color-charcoal: #1f2e42;
+  --color-vyoma-blue: #0071be;
+  --color-vyoma-blue-deep: #003388;
+  --color-vyoma-azure: #0090ff;
   --color-teal: #0d7c7c;
-  --color-amber-gold: #c9922a;
-  --color-sky-mist: #e6eef5;
+  --color-amber-gold: #e09900;
+  --color-sky-mist: #eaf5ff;
+  --color-sky-tint: #f4faff;
+  --color-sky-accent: #7cc8ff;
 
   /* tokens/fonts.css */
   --font-devanagari: var(--font-noto-devanagari), 'Noto Sans Devanagari', serif;
+  --font-display: var(--font-source-serif), var(--font-noto-devanagari), Georgia, serif;
   --font-sans: var(--font-source-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   /* tokens/typography.css */
   --text-eyebrow: 11px;
-  --text-nav: 13px;
-  --text-body-size: 15px;
-  --text-small: 12px;
-  --text-h3: 18px;
-  --text-h2: 32px;
-  --text-h1: 46px;
-  --text-h1-lg: 56px;
-  --tracking-eyebrow: 0.18em;
+  --text-nav: 14px;
+  --text-body-size: 16px;
+  --text-small: 13px;
+  --text-h3: 20px;
+  --text-h2: 34px;
+  --text-h1: 48px;
+  --text-h1-lg: 58px;
+  --tracking-eyebrow: 0.16em;
   --tracking-wide: 0.02em;
-  --leading-tight: 1.15;
-  --leading-normal: 1.6;
+  --leading-tight: 1.12;
+  --leading-normal: 1.65;
 
   /* tokens/radius.css */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
   --radius-pill: 999px;
 
   /* tokens/shadow.css */
-  --shadow-sm: 0 1px 2px rgba(44, 44, 42, 0.06);
-  --shadow-card: 0 8px 24px rgba(15, 98, 179, 0.1);
-  --shadow-hover: 0 12px 32px rgba(15, 98, 179, 0.16);
-  --shadow-inverse-hover: 0 8px 24px rgba(0, 0, 0, 0.2);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 51, 136, 0.04);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 20px -6px rgba(0, 51, 136, 0.07);
+  --shadow-hover: 0 14px 32px -8px rgba(0, 51, 136, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
+  --shadow-inverse-hover: 0 14px 30px -6px rgba(0, 18, 52, 0.35);
 
   /* tokens/motion.css */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  --duration-fast: 0.2s;
-  --duration-normal: 0.25s;
+  --duration-fast: 0.15s;
+  --duration-normal: 0.2s;
 
-  /* UI-10 — global interaction/design-system additions. Primitives here
-     (not plain :root vars) so Tailwind generates matching utilities
-     (bg-donation-gold, text-admin-success, etc.), exactly like every
-     existing colour above. These are genuinely new approved colours (the
-     donation gold is a different shade from the existing --color-amber-
-     gold accent already used for card top-borders) -- not a duplicate of
-     an existing token. */
-  /* Distinct from the existing --color-vyoma-blue-deep (#0b4d8f, used by
-     MetricCard/CurrentWorkStage already) -- that token stays unchanged so
-     this doesn't ripple into unrelated components; this is specifically
-     the approved primary-button hover colour from the design spec. */
-  --color-vyoma-blue-darker: #084783;
+  --color-vyoma-blue-darker: #001f54;
   --color-donation-gold: #e8a525;
   --color-donation-gold-hover: #ffc44d;
   --color-donation-ink: #172b40;
-  --color-soft-blue: #e0edf9;
-  --color-soft-blue-hover: #c6def5;
+  --color-soft-blue: #e4f1fc;
+  --color-soft-blue-hover: #d0e6fa;
   --color-admin-success: #16835d;
   --color-admin-success-hover: #106446;
   --color-admin-destructive: #c53b3b;
   --color-admin-destructive-hover: #a22525;
-  --color-dropdown-hover: #e5f1fc;
-  --color-dropdown-hover-text: #084783;
+  --color-dropdown-hover: #eaf5ff;
+  --color-dropdown-hover-text: #003388;
 }
 
 /* Alias tokens (tokens/colors.css) — derived, not primitives, so kept as plain vars */
@@ -97,9 +90,9 @@
   --text-heading: var(--color-vyoma-blue);
   --text-heading-secondary: var(--color-teal);
   --accent-decorative: var(--color-amber-gold);
-  --border-subtle: rgba(44, 44, 42, 0.12);
-  --border-inverse: rgba(255, 255, 255, 0.14);
-  --border-inverse-strong: rgba(255, 255, 255, 0.25);
+  --border-subtle: rgba(15, 42, 76, 0.12);
+  --border-inverse: rgba(255, 255, 255, 0.18);
+  --border-inverse-strong: rgba(124, 200, 255, 0.38);
   --surface-glass-inverse: rgba(255, 255, 255, 0.08);
   --surface-glass-inverse-hover: rgba(255, 255, 255, 0.17);
   --focus-ring: var(--color-teal);
@@ -121,6 +114,21 @@
     box-sizing: border-box;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  ::selection {
+    background: var(--color-soft-blue);
+    color: var(--color-charcoal);
+  }
+
   body {
     margin: 0;
     font-family: var(--font-sans);
@@ -133,9 +141,31 @@
 
   h1,
   h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  h1,
+  h2,
   h3,
   p {
     margin: 0;
+  }
+
+  footer {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  footer a svg {
+    transition: transform var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  footer a:hover svg,
+  footer a:focus-visible svg {
+    transform: translateY(-1px);
+    opacity: 0.8;
   }
 
   a {
@@ -584,5 +614,143 @@
     .link-underline {
       transition: none;
     }
+  }
+
+  /* Continuous horizontal marquee for Co-Sponsors on the homepage */
+  @keyframes sponsor-marquee {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  .sponsor-marquee-track {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+    animation: sponsor-marquee 28s linear infinite;
+  }
+
+  .sponsor-marquee:hover .sponsor-marquee-track,
+  .sponsor-marquee:focus-within .sponsor-marquee-track {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sponsor-marquee-track {
+      width: 100%;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1.25rem;
+      animation: none;
+    }
+  }
+
+  /* 7-second progress indicator for the active HeroCarousel slide */
+  @keyframes hero-slide-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  .hero-slide-progress-bar {
+    transform-origin: left center;
+    animation: hero-slide-progress 7s linear forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-slide-progress-bar {
+      animation: none;
+      transform: scaleX(1);
+    }
+  }
+
+  /* Subtle thin scrollbar for overflowing navigation dropdowns (e.g. Media) */
+  .dropdown-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 51, 136, 0.22) transparent;
+  }
+
+  .dropdown-scroll::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .dropdown-scroll::-webkit-scrollbar-track {
+    background: transparent;
+    margin-block: 6px;
+  }
+
+  .dropdown-scroll::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 51, 136, 0.22);
+    border-radius: 9999px;
+  }
+
+  .dropdown-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(0, 113, 190, 0.42);
+  }
+
+  /* Editorial polish for blog / rich-text bodies, excluding .legal-content
+     so Privacy Policy and Terms & Conditions keep their exact legal rhythm. */
+  .prose-blog:not(.legal-content) :where(h2, h3, h4) {
+    margin-top: 1.75em;
+    margin-bottom: 0.6em;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-heading);
+  }
+
+  .prose-blog:not(.legal-content) h2 {
+    font-size: 1.5rem;
+  }
+
+  .prose-blog:not(.legal-content) h3 {
+    font-size: 1.25rem;
+    color: var(--text-heading-secondary);
+  }
+
+  .prose-blog:not(.legal-content) :where(ul, ol) {
+    margin: 0 0 1.25em;
+    padding-left: 1.5em;
+  }
+
+  .prose-blog:not(.legal-content) ul {
+    list-style: disc;
+  }
+
+  .prose-blog:not(.legal-content) ol {
+    list-style: decimal;
+  }
+
+  .prose-blog:not(.legal-content) li {
+    margin-bottom: 0.45em;
+  }
+
+  .prose-blog:not(.legal-content) blockquote {
+    margin: 1.5em 0;
+    padding: 0.9em 1.25em;
+    border-left: 3px solid var(--color-vyoma-blue);
+    background: var(--color-sky-mist);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-style: italic;
+    color: var(--color-charcoal);
+  }
+
+  .prose-blog:not(.legal-content) hr {
+    margin: 2em 0;
+    border: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .prose-blog:not(.legal-content) :not(pre) > code {
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+    background: var(--color-sky-mist);
+    color: var(--color-vyoma-blue-deep);
+    font-size: 0.9em;
   }
 }

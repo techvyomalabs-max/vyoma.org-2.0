@@ -16,8 +16,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'Header.jsx'), 'utf8');
 
 test('the desktop nav cluster and nav row are gated behind the md breakpoint, not removed', () => {
-  assert.match(source, /hidden md:flex flex-wrap items-center justify-end gap-5/, 'expected the desktop search/contact/donate cluster to be hidden below md');
-  assert.match(source, /hidden md:flex items-center justify-end gap-7 flex-wrap/, 'expected the desktop NAV row to be hidden below md');
+  assert.match(source, /hidden md:flex items-center gap-3/, 'expected the desktop search/donate cluster to be hidden below md');
+  assert.match(source, /hidden md:flex items-center gap-5 lg:gap-6/, 'expected the desktop NAV row to be hidden below md');
 });
 
 test('desktop regression: NavItem/NavLink/SearchBox exist, and dropdown visibility is driven only by the shared openItem state (QA Bug 6)', () => {
@@ -38,7 +38,8 @@ test('desktop regression: NavItem/NavLink/SearchBox exist, and dropdown visibili
 });
 
 test('the mobile menu toggle button is hidden at md and up, and carries the required aria attributes', () => {
-  const buttonBlock = source.slice(source.indexOf('Task 7K: mobile/tablet menu toggle'), source.indexOf('</button>', source.indexOf('Task 7K: mobile/tablet menu toggle')));
+  const buttonStart = source.indexOf('ref={mobileToggleRef}');
+  const buttonBlock = source.slice(buttonStart, source.indexOf('</button>', buttonStart));
   assert.match(buttonBlock, /md:hidden/);
   assert.match(buttonBlock, /aria-expanded=\{mobileOpen\}/);
   assert.match(buttonBlock, /aria-controls=\{MOBILE_NAV_PANEL_ID\}/);

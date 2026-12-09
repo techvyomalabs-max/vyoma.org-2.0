@@ -23,11 +23,11 @@ test('the sidebar/main row is a min-h-0 flex child (the standard fix for a flex 
 });
 
 test('main scrolls independently (overflow-y-auto) while the desktop sidebar keeps its own independent scroll -- both inside the same fixed-height row', () => {
-  assert.match(source, /<main className="min-w-0 flex-1 overflow-y-auto bg-white">\{children\}<\/main>/);
-  assert.match(source, /<aside className="hidden w-56 shrink-0 overflow-y-auto bg-charcoal py-3 md:block">/);
+  assert.match(source, /<main className="min-w-0 flex-1 overflow-y-auto bg-sky-tint">\{children\}<\/main>/);
+  assert.match(source, /<aside className="hidden w-60 shrink-0 overflow-y-auto border-r border-white\/10 bg-vyoma-blue-darker py-3 md:block">/);
 });
 
 test('the header stays shrink-0 (fixed height, never compressed) and the mobile drawer\'s own fixed/absolute positioning is unchanged', () => {
-  assert.match(source, /<header className="flex h-11 shrink-0 items-center justify-between bg-charcoal px-4">/);
+  assert.match(source, /<header className="flex h-12 shrink-0 items-center justify-between border-b border-white\/10 bg-vyoma-blue-darker px-4 shadow-sm">/);
   assert.match(source, /<div className="fixed inset-0 z-50 md:hidden">/);
 });

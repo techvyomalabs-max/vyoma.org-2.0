@@ -20,9 +20,9 @@ test('preserves the logo\'s real aspect ratio (208x101, the exact dimensions alr
   assert.match(source, /height=\{101\}/);
 });
 
-test('only uses existing Vyoma brand color tokens (vyoma-blue/sky-mist/charcoal/border-subtle/shadow-card) -- no hardcoded hex colors', () => {
-  assert.match(source, /bg-vyoma-blue/);
-  assert.match(source, /bg-sky-mist/);
+test('only uses existing Vyoma brand color tokens (vyoma-blue/sky-tint/charcoal/border-subtle/shadow-card) -- no hardcoded hex colors', () => {
+  assert.match(source, /vyoma-blue/);
+  assert.match(source, /sky-tint/);
   assert.match(source, /shadow-card/);
   assert.match(source, /border-\[var\(--border-subtle\)\]/);
   // No raw hex colors anywhere -- every color must be an existing named
@@ -30,8 +30,8 @@ test('only uses existing Vyoma brand color tokens (vyoma-blue/sky-mist/charcoal/
   assert.doesNotMatch(source, /#[0-9a-fA-F]{3,8}/);
 });
 
-test('text/background color utilities are drawn only from the approved Vyoma palette (vyoma-blue, sky-mist, charcoal, white) plus existing neutral tokens -- every bg-*/text-* color class present belongs to this allowed set', () => {
-  const approvedColorWords = ['white', 'vyoma-blue', 'vyoma-blue-deep', 'sky-mist', 'charcoal', 'transparent'];
+test('text/background color utilities are drawn only from the approved Vyoma palette -- every bg-*/text-* color class present belongs to this allowed set', () => {
+  const approvedColorWords = ['white', 'vyoma-blue', 'vyoma-blue-deep', 'vyoma-blue-darker', 'sky-mist', 'sky-tint', 'soft-blue', 'charcoal', 'transparent'];
   const colorUtilities = source.match(/\b(?:bg|text)-(?!\[|h[123]\b|sm\b|base\b|lg\b|xl\b)[a-z][a-z0-9-]*/g) || [];
   for (const utility of colorUtilities) {
     const word = utility.replace(/^(?:bg|text)-/, '');
@@ -43,8 +43,8 @@ test('text/background color utilities are drawn only from the approved Vyoma pal
   assert.ok(colorUtilities.length > 0, 'expected at least one color utility to actually be checked');
 });
 
-test('the card uses the same elevated-card convention already established by Modal.jsx (rounded-lg, border, shadow) -- not an invented new style', () => {
-  assert.match(source, /rounded-lg/);
+test('the card uses the elevated-card convention (rounded-xl, border, shadow-card)', () => {
+  assert.match(source, /rounded-xl/);
   assert.match(source, /border border-\[var\(--border-subtle\)\]/);
 });
 

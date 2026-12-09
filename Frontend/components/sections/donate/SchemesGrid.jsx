@@ -3,6 +3,14 @@
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { getPublicSchemeFields } from './donationSchemePublicFields.mjs';
+import { resolveDonateMode } from './donationPaymentPages.mjs';
+import { danamojoHref } from './danamojoProducts.mjs';
+import { DONATION_LINK_CLASS } from './donationLink.mjs';
+
+// DanaMojo mode: a card's "Donate now" opens that scheme's DanaMojo page
+// directly (one click), with a "Read more" link to the scheme's own page.
+// Plain <a> tags -- the widget needs a fresh page load.
+const DIRECT_TO_DANAMOJO = resolveDonateMode(process.env.NEXT_PUBLIC_DONATE_MODE) === 'danamojo';
 
 const GROUPS = [
   {
@@ -185,9 +193,20 @@ function SchemeCard({ s, amount }) {
         <p className="mb-5 flex-1 font-sans text-[14.5px] leading-relaxed text-charcoal/85">{s.body}</p>
         {/* UI-10A: uses shared Button variant="donation" with DON-06 amount propagation */}
         <div className="grid">
-          <Button variant="donation" href={amount ? `/donate/${s.slug}?amount=${amount}` : `/donate/${s.slug}`}>
-            Donate now
-          </Button>
+          {DIRECT_TO_DANAMOJO ? (
+            <>
+              <a href={danamojoHref(s.slug)} className={DONATION_LINK_CLASS}>
+                Donate now
+              </a>
+              <a href={`/donate/${s.slug}`} className="mt-2.5 text-center font-sans text-sm text-vyoma-blue underline">
+                Read more about {s.name}
+              </a>
+            </>
+          ) : (
+            <Button variant="donation" href={amount ? `/donate/${s.slug}?amount=${amount}` : `/donate/${s.slug}`}>
+              Donate now
+            </Button>
+          )}
         </div>
       </div>
     </article>

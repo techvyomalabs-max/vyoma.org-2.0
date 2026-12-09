@@ -26,7 +26,8 @@ test('this single shared BlogCard is used for both the large featured card and t
 
 test('title, category, excerpt, featured image (with its BUG-03A/03B fallback), and Read More are all preserved', () => {
   assert.match(source, /\{post\.categories\?\.\[0\] && \(/);
-  assert.match(source, /<Link href=\{`\/media\/blog\/\$\{post\.slug\}`\}>\{post\.title\}<\/Link>/);
+  // prefetch={false} (DV-prasanna page-speed change) is allowed.
+  assert.match(source, /<Link href=\{`\/media\/blog\/\$\{post\.slug\}`\}(?: prefetch=\{false\})?>\{post\.title\}<\/Link>/);
   assert.match(source, /\{post\.excerpt\}/);
   assert.match(source, /selectInlineImage\(post\.body, post\.slug\)/);
   assert.match(source, /Read more →/);

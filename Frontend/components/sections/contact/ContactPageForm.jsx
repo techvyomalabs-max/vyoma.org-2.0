@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { submitForm } from '@/services/formService';
 import { resolveContactSuccessContent } from '@/components/forms/contactSuccessContent.mjs';
@@ -17,6 +17,14 @@ const NAME_RE = /^\p{L}[\p{L}\s'’-]*$/u;
 const MESSAGE_MAX_LENGTH = 2000;
 
 export function ContactPageForm({ reasons }) {
+  // FORM01: unique per-mount prefix for this form's error-element ids --
+  // see ContactForm.jsx's identical comment for the rationale (useId() is
+  // stable per mount and guaranteed unique per component instance).
+  const uid = useId();
+  const nameErrorId = `${uid}-name-error`;
+  const emailErrorId = `${uid}-email-error`;
+  const reasonErrorId = `${uid}-reason-error`;
+  const messageErrorId = `${uid}-message-error`;
   const [sent, setSent] = useState(false);
   const [sentReason, setSentReason] = useState('');
   const [pending, setPending] = useState(false);
@@ -50,6 +58,25 @@ export function ContactPageForm({ reasons }) {
     if (!values.message?.trim()) errors.message = 'Message is required.';
     else if (values.message.length > MESSAGE_MAX_LENGTH) errors.message = `Message must be ${MESSAGE_MAX_LENGTH} characters or fewer.`;
     return errors;
+  };
+
+  // FORM01: validates a single field on blur, reusing validate() itself
+  // (no separate per-field rules/regexes/messages) -- see ContactForm.jsx's
+  // identical comment for the full rationale. Delegated to the <form> via
+  // React's bubbling onBlur; only the one field that just blurred is ever
+  // touched in fieldErrors.
+  const handleBlur = (e) => {
+    const fieldName = e.target.name;
+    if (!fieldName) return;
+    const values = Object.fromEntries(new FormData(e.currentTarget).entries());
+    values.name = values.name?.trim() ?? '';
+    const errors = validate(values);
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (errors[fieldName]) next[fieldName] = errors[fieldName];
+      else delete next[fieldName];
+      return next;
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -94,20 +121,51 @@ export function ContactPageForm({ reasons }) {
   const errorText = 'mt-1.5 font-sans text-[13px] text-red-600';
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form onSubmit={handleSubmit} onBlur={handleBlur} noValidate>
       <div className="mb-4">
         <label htmlFor="contact-name" className={label}>Name</label>
-        <input id="contact-name" name="name" type="text" className={field} placeholder="Your name" aria-invalid={!!fieldErrors.name} />
-        {fieldErrors.name && <p className={errorText}>{fieldErrors.name}</p>}
+        <input
+          id="contact-name"
+          name="name"
+          type="text"
+          className={field}
+          placeholder="Your name"
+          aria-invalid={!!fieldErrors.name}
+          aria-describedby={fieldErrors.name ? nameErrorId : undefined}
+        />
+        {fieldErrors.name && (
+          <p id={nameErrorId} role="alert" className={errorText}>
+            {fieldErrors.name}
+          </p>
+        )}
       </div>
       <div className="mb-4">
         <label htmlFor="contact-email" className={label}>Email</label>
-        <input id="contact-email" name="email" type="email" className={field} placeholder="you@example.com" aria-invalid={!!fieldErrors.email} />
-        {fieldErrors.email && <p className={errorText}>{fieldErrors.email}</p>}
+        <input
+          id="contact-email"
+          name="email"
+          type="email"
+          className={field}
+          placeholder="you@example.com"
+          aria-invalid={!!fieldErrors.email}
+          aria-describedby={fieldErrors.email ? emailErrorId : undefined}
+        />
+        {fieldErrors.email && (
+          <p id={emailErrorId} role="alert" className={errorText}>
+            {fieldErrors.email}
+          </p>
+        )}
       </div>
       <div className="mb-4">
         <label htmlFor="contact-reason" className={label}>Reason for contact</label>
-        <select id="contact-reason" name="reason" className={field} defaultValue="" aria-invalid={!!fieldErrors.reason}>
+        <select
+          id="contact-reason"
+          name="reason"
+          className={field}
+          defaultValue=""
+          aria-invalid={!!fieldErrors.reason}
+          aria-describedby={fieldErrors.reason ? reasonErrorId : undefined}
+        >
           <option value="" disabled>
             Select a reason…
           </option>
@@ -117,7 +175,11 @@ export function ContactPageForm({ reasons }) {
             </option>
           ))}
         </select>
-        {fieldErrors.reason && <p className={errorText}>{fieldErrors.reason}</p>}
+        {fieldErrors.reason && (
+          <p id={reasonErrorId} role="alert" className={errorText}>
+            {fieldErrors.reason}
+          </p>
+        )}
       </div>
       <div className="mb-5">
         <label htmlFor="contact-message" className={label}>Message</label>
@@ -130,11 +192,16 @@ export function ContactPageForm({ reasons }) {
           className={`${field} resize-y`}
           placeholder="How can we help?"
           aria-invalid={!!fieldErrors.message}
+          aria-describedby={fieldErrors.message ? messageErrorId : undefined}
         />
         <p className="mt-1 font-sans text-xs text-charcoal/60">
           {messageLength} / {MESSAGE_MAX_LENGTH} characters
         </p>
-        {fieldErrors.message && <p className={errorText}>{fieldErrors.message}</p>}
+        {fieldErrors.message && (
+          <p id={messageErrorId} role="alert" className={errorText}>
+            {fieldErrors.message}
+          </p>
+        )}
       </div>
       {submitError && (
         <p role="alert" className={errorText}>

@@ -31,10 +31,11 @@ test('BlogCard: the card wrapper has the hover shadow/lift/border treatment, and
   assert.match(src, new RegExp(HOVER_FRAGMENT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   assert.match(src, /hover:border-vyoma-blue hover:shadow-hover/);
   assert.match(src, new RegExp(MOTION_REDUCE_FRAGMENT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  assert.match(src, /className="link-underline mt-3 inline-block font-sans text-\[15px\] font-bold text-vyoma-blue">\s*\n\s*Read more/);
+  // prefetch={false} (DV-prasanna page-speed change) is allowed on both links.
+  assert.match(src, /(?: prefetch=\{false\})? className="link-underline mt-3 inline-block font-sans text-\[15px\] font-bold text-vyoma-blue">\s*\n\s*Read more/);
   // The title Link (wrapping post.title inside the <h3>) must stay plain
   // -- it's a heading, not a "Read more"-style action link.
-  assert.match(src, /<Link href=\{`\/media\/blog\/\$\{post\.slug\}`\}>\{post\.title\}<\/Link>/);
+  assert.match(src, /<Link href=\{`\/media\/blog\/\$\{post\.slug\}`\}(?: prefetch=\{false\})?>\{post\.title\}<\/Link>/);
 });
 
 test('EventCard: the card wrapper has the hover treatment, and "More Details" uses the animated underline', () => {
@@ -66,12 +67,11 @@ test('TestimonialCard: both clickable branches (video, image) get the hover trea
   assert.doesNotMatch(staticBranch, /hover:-translate-y-1|hover:shadow-hover/);
 });
 
-test('SchemesGrid: the donation scheme card wrapper gets the hover lift/shadow, with the border-colour change scoped to left/right/bottom only (hover:border-x-vyoma-blue, hover:border-b-vyoma-blue) so it never fights the card\'s own existing gold TOP accent border', () => {
+test('SchemesGrid: the donation scheme card (DV-prasanna redesign: rounded card, no gold top accent) gets the hover lift/shadow and a soft blue border on hover', () => {
   const src = read('..', 'donate', 'SchemesGrid.jsx');
-  assert.match(src, /border-t-\[3px\] border-t-amber-gold bg-white transition-all duration-\[var\(--duration-normal\)\] ease-\[var\(--ease-standard\)\] hover:-translate-y-1 hover:border-x-vyoma-blue hover:border-b-vyoma-blue hover:shadow-hover/);
-  assert.doesNotMatch(src, /hover:border-vyoma-blue\b(?!\s*hover:border-x)/);
-  // The "Donate now" action is an already button-styled Link, not a
-  // "Read more"-style inline text link -- it must not get link-underline.
+  assert.match(src, /hover:-translate-y-1 hover:border-vyoma-blue\/40 hover:shadow-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0/);
+  // The "Donate now" action is button-styled, not a "Read more"-style
+  // inline text link -- it must not get link-underline.
   assert.doesNotMatch(src, /link-underline/);
 });
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { submitForm } from '@/services/formService';
 import { resolveContactSuccessContent } from './contactSuccessContent.mjs';
@@ -24,6 +24,14 @@ const MESSAGE_MAX_LENGTH = 2000;
 // built. Every other caller omits both, so this renders nothing extra and
 // changes nothing about their existing appearance or behavior.
 export function ContactForm({ subject = 'General inquiry', showRoleBanner = false, roleLabel = '' }) {
+  // FORM01: unique per-mount prefix for this form's error-element ids, so
+  // aria-describedby never collides if this shared component is ever
+  // mounted more than once at the same time (useId() is stable across a
+  // given mount and guaranteed unique per component instance).
+  const uid = useId();
+  const nameErrorId = `${uid}-name-error`;
+  const emailErrorId = `${uid}-email-error`;
+  const messageErrorId = `${uid}-message-error`;
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -55,6 +63,30 @@ export function ContactForm({ subject = 'General inquiry', showRoleBanner = fals
     if (!values.message?.trim()) errors.message = 'Message is required.';
     else if (values.message.length > MESSAGE_MAX_LENGTH) errors.message = `Message must be ${MESSAGE_MAX_LENGTH} characters or fewer.`;
     return errors;
+  };
+
+  // FORM01: validates a single field on blur, reusing validate() itself
+  // (no separate per-field rules/regexes/messages -- the exact same
+  // function handleSubmit already calls) so there is no second copy of
+  // any validation logic to drift out of sync. Delegated to the <form>
+  // (React's onBlur uses the native, bubbling `focusout` event) rather
+  // than wiring a handler onto every field individually. Only the one
+  // field that just blurred is ever touched in fieldErrors -- every other
+  // field's existing error (or lack of one) is left completely alone, and
+  // a field is never given an error before its own first blur or a submit
+  // attempt.
+  const handleBlur = (e) => {
+    const fieldName = e.target.name;
+    if (!fieldName) return;
+    const values = Object.fromEntries(new FormData(e.currentTarget).entries());
+    values.name = values.name?.trim() ?? '';
+    const errors = validate(values);
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (errors[fieldName]) next[fieldName] = errors[fieldName];
+      else delete next[fieldName];
+      return next;
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -98,7 +130,7 @@ export function ContactForm({ subject = 'General inquiry', showRoleBanner = fals
   const errorText = 'mt-1 font-sans text-[13px] text-red-600';
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} onBlur={handleBlur} noValidate className="flex flex-col gap-4">
       {showRoleBanner && (
         <div className="rounded-md bg-sky-mist px-3.5 py-2.5 font-sans text-sm text-charcoal">
           <span className="font-bold text-vyoma-blue">Applying for:</span> {roleLabel}
@@ -110,13 +142,36 @@ export function ContactForm({ subject = 'General inquiry', showRoleBanner = fals
       </div>
       <div>
         <label htmlFor="modal-contact-name" className={label}>Full name</label>
-        <input id="modal-contact-name" name="name" className={field} placeholder="Jane Doe" aria-invalid={!!fieldErrors.name} />
-        {fieldErrors.name && <p className={errorText}>{fieldErrors.name}</p>}
+        <input
+          id="modal-contact-name"
+          name="name"
+          className={field}
+          placeholder="Jane Doe"
+          aria-invalid={!!fieldErrors.name}
+          aria-describedby={fieldErrors.name ? nameErrorId : undefined}
+        />
+        {fieldErrors.name && (
+          <p id={nameErrorId} role="alert" className={errorText}>
+            {fieldErrors.name}
+          </p>
+        )}
       </div>
       <div>
         <label htmlFor="modal-contact-email" className={label}>Email</label>
-        <input id="modal-contact-email" name="email" type="email" className={field} placeholder="jane@example.com" aria-invalid={!!fieldErrors.email} />
-        {fieldErrors.email && <p className={errorText}>{fieldErrors.email}</p>}
+        <input
+          id="modal-contact-email"
+          name="email"
+          type="email"
+          className={field}
+          placeholder="jane@example.com"
+          aria-invalid={!!fieldErrors.email}
+          aria-describedby={fieldErrors.email ? emailErrorId : undefined}
+        />
+        {fieldErrors.email && (
+          <p id={emailErrorId} role="alert" className={errorText}>
+            {fieldErrors.email}
+          </p>
+        )}
       </div>
       <div>
         <label htmlFor="modal-contact-message" className={label}>Message</label>
@@ -128,11 +183,16 @@ export function ContactForm({ subject = 'General inquiry', showRoleBanner = fals
           className={`${field} min-h-[90px] resize-y`}
           placeholder={`Tell us about your ${subject.toLowerCase()}...`}
           aria-invalid={!!fieldErrors.message}
+          aria-describedby={fieldErrors.message ? messageErrorId : undefined}
         />
         <p className="mt-1 font-sans text-xs text-charcoal/60">
           {messageLength} / {MESSAGE_MAX_LENGTH} characters
         </p>
-        {fieldErrors.message && <p className={errorText}>{fieldErrors.message}</p>}
+        {fieldErrors.message && (
+          <p id={messageErrorId} role="alert" className={errorText}>
+            {fieldErrors.message}
+          </p>
+        )}
       </div>
       {submitError && (
         <p role="alert" className={errorText}>

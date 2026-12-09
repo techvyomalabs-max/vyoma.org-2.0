@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/common/Button';
 import { createDonationOrder, verifyDonation } from '@/services/donationService';
 import { loadRazorpayScript } from '@/lib/loadRazorpayScript';
+import { danamojoHref } from './danamojoProducts.mjs';
+import { DONATION_LINK_CLASS } from './donationLink.mjs';
 import { DEFAULT_PAYMENT_PAGE_URLS, resolveDonateMode, resolvePaymentPageUrl } from './donationPaymentPages.mjs';
 
 const PRESETS = [1000, 2500, 5000, 10000];
@@ -25,7 +27,35 @@ const PATHS = [
 ];
 
 export function QuickDonate(props) {
-  return DONATE_MODE === 'checkout' ? <QuickDonateCheckout {...props} /> : <QuickDonatePaymentPages />;
+  if (DONATE_MODE === 'checkout') return <QuickDonateCheckout {...props} />;
+  if (DONATE_MODE === 'danamojo') return <QuickDonateDanamojo schemeSlug={props.schemeSlug} />;
+  return <QuickDonatePaymentPages />;
+}
+
+// DanaMojo (NEXT_PUBLIC_DONATE_MODE=danamojo): the Donate button opens
+// /donate/online, which hosts the DanaMojo widget. A plain <a> (full page
+// load), not next/link: the widget script only initialises on a fresh page
+// load -- see DanamojoWidget.jsx.
+function QuickDonateDanamojo({ schemeSlug = null }) {
+  return (
+    <section className="bg-white px-8 py-12">
+      <div className="mx-auto max-w-[460px] rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-6 py-[26px] text-center">
+        <h2 className="mb-2 font-sans text-h2 font-bold text-vyoma-blue">Quick & Easy Donate</h2>
+        <p className="mb-5 font-sans text-[15px] leading-normal text-charcoal">
+          Give once or every month, from India or abroad. Your donation receipt is emailed to you after the payment.
+        </p>
+        <a
+          href={danamojoHref(schemeSlug)}
+          className={DONATION_LINK_CLASS}
+        >
+          Donate Now
+        </a>
+        <Link href="/donate#bank-transfer" className="mt-3 inline-block font-sans text-[13px] text-vyoma-blue underline">
+          Prefer a bank transfer? View bank details
+        </Link>
+      </div>
+    </section>
+  );
 }
 
 // Same as the original vyoma.org: the donor pays on Razorpay's hosted page

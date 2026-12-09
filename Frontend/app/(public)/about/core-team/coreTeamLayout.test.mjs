@@ -91,10 +91,7 @@ test('section headings, the per-section alternating white/sky-mist SECTION backg
   assert.match(source, /\{p\.role\}/);
   assert.match(source, /p\.bio && /);
   assert.match(source, /fit="flat"/);
-  // IMG-01 reopened: the PHOTO's own backdrop no longer alternates with
-  // its section -- it is always white now, matching the Leadership page's
-  // own always-white photo cards, for one consistent treatment across
-  // both pages regardless of which section/group a person is in.
-  assert.match(source, /backdropColor="#ffffff"/);
+  // IMG-01: transparent photo backdrop inherits the section background.
+  assert.match(source, /backdropColor="transparent"/);
   assert.doesNotMatch(source, /backdropColor=\{gi % 2/);
 });

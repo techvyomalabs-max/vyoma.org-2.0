@@ -50,7 +50,17 @@ export async function enqueuePhotoProcessing(req, res, next) {
     // which also requires BACKEND_PUBLIC_URL -- a job that is already known
     // to be unable to ever succeed must be rejected here, not accepted and
     // left to fail asynchronously once the worker runs.
-    if (!isBackgroundRemovalEnabled() || (!isLocalDevStorageAllowed() && !isS3Configured() && !isMongoProcessedImageStorageReady())) {
+    // Same code either way (the admin UI keys off it), but a message that
+    // says which of the two reasons applies, so the server log/response
+    // points at the right fix.
+    if (!isBackgroundRemovalEnabled()) {
+      throw new ApiError(
+        503,
+        'BACKGROUND_REMOVAL_NOT_CONFIGURED',
+        'Background removal is turned off on this server (set BACKGROUND_REMOVAL_ENABLED=true to enable it).'
+      );
+    }
+    if (!isLocalDevStorageAllowed() && !isS3Configured() && !isMongoProcessedImageStorageReady()) {
       throw new ApiError(503, 'BACKGROUND_REMOVAL_NOT_CONFIGURED', 'Background removal storage is not configured on this server yet.');
     }
     const sourceUrl = (req.body?.sourceUrl || '').trim();

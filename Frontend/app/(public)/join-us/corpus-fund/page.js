@@ -21,8 +21,8 @@ export default function CorpusFundPage() {
         maxWidth="max-w-[720px]"
       />
 
-      <section className="bg-white px-8 py-12">
-        <div className="mx-auto grid max-w-[1100px] items-start gap-12" style={{ gridTemplateColumns: 'minmax(280px,1fr) auto' }}>
+      <section className="bg-white px-4 py-12 sm:px-8">
+        <div className="mx-auto grid max-w-[1100px] grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_auto] lg:gap-12">
           <div>
             <p className="font-sans text-[17px] leading-normal text-charcoal">
               For this Seva to continue, a corpus fund is needed, through the interest of which, regular activities of Vyoma can be conducted.

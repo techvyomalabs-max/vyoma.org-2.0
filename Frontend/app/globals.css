@@ -753,4 +753,11 @@
     color: var(--color-vyoma-blue-deep);
     font-size: 0.9em;
   }
+
+  /* Prevent inline grid-template-columns from overflowing narrow mobile viewports */
+  @media (max-width: 639px) {
+    #main-content [style*='grid-template-columns'] {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+  }
 }

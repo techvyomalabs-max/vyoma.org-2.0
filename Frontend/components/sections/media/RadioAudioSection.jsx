@@ -30,8 +30,7 @@ export function RadioAudioSection({ items }) {
   return (
     <div
       ref={gridRef}
-      className="grid gap-6"
-      style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}
+      className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
       onPlayCapture={handlePlay}
     >
       {items.map((item) => (

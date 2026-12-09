@@ -30,12 +30,12 @@ export default async function PressPage() {
         body="Vyoma's work in the words of others, across newspapers, radio, and magazines."
       />
 
-      <section className="bg-sky-mist px-8 py-12">
+      <section className="bg-sky-mist px-4 py-12 sm:px-8">
         <div className="mx-auto max-w-[1100px]">
           <div className="mb-8 text-center font-sans text-eyebrow font-bold uppercase tracking-eyebrow text-charcoal">
             As featured in
           </div>
-          <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))' }}>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5">
             {publications.map((pub) => (
               <div key={pub} className="h-[70px] rounded-md bg-white">
                 <ImagePlaceholder caption={pub} />
@@ -46,10 +46,10 @@ export default async function PressPage() {
       </section>
 
       {clippingSections.map((section, i) => (
-        <section key={section.heading} className={i % 2 === 0 ? 'bg-white px-8 py-12' : 'bg-sky-mist px-8 py-12'}>
+        <section key={section.heading} className={i % 2 === 0 ? 'bg-white px-4 py-12 sm:px-8' : 'bg-sky-mist px-4 py-12 sm:px-8'}>
           <div className="mx-auto max-w-[1100px]">
             <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">{section.heading}</h2>
-            <div className="grid gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {section.items.map((item, i) => (
                 // key avoids item.image.url directly -- a real, currently
                 // seeded item can have image: null (see

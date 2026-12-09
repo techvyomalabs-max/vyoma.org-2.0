@@ -7,9 +7,10 @@
 // /corpus/ page). Product IDs are kept as the old pages listed them, in the
 // same order (DanaMojo shows them in that order).
 //
-// To add a new DanaMojo product (e.g. a new course under Vidya Danam): add its
-// ID to the scheme's list below and deploy. The ID is in the DanaMojo
-// dashboard, or on the old page's widget code.
+// These are the built-in defaults. An admin can override a scheme's list on
+// Admin -> Donations -> Schemes ("DanaMojo product IDs"), e.g. to add a new
+// course under Vidya Danam, without a deploy; leaving that field empty
+// uses the list below. Corpus Fund is not a scheme, so it is set here only.
 //
 // qrCode: whether the widget shows a UPI QR code -- as each old page had it.
 
@@ -95,9 +96,31 @@ export function resolveDanamojoScheme(slug) {
   return { slug: key, ...scheme, productIds: scheme.products.join(',') };
 }
 
-// Link to the DanaMojo page for a scheme (null/unknown slug -> plain page).
+// Link to the DanaMojo page for a scheme. Any well-formed slug is linked
+// (an admin may have set product IDs for a scheme that has no built-in
+// list); /donate/online itself falls back to General Donation.
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export function danamojoHref(slug) {
-  return typeof slug === 'string' && Object.hasOwn(DANAMOJO_SCHEMES, slug)
-    ? `/donate/online?scheme=${encodeURIComponent(slug)}`
-    : '/donate/online';
+  return typeof slug === 'string' && SLUG_RE.test(slug) ? `/donate/online?scheme=${encodeURIComponent(slug)}` : '/donate/online';
+}
+
+// Picks what /donate/online shows for ?scheme=<slug>: the admin-set product
+// IDs from the scheme (if any), otherwise the built-in list, otherwise
+// General Donation. `scheme` is the public scheme from the API, or null.
+export function chooseDanamojoProducts(slug, scheme) {
+  const adminIds = Array.isArray(scheme?.danamojoProductIds)
+    ? scheme.danamojoProductIds.filter((id) => Number.isInteger(id) && id > 0)
+    : [];
+  const builtIn = typeof slug === 'string' && Object.hasOwn(DANAMOJO_SCHEMES, slug) ? resolveDanamojoScheme(slug) : null;
+  if (adminIds.length) {
+    return {
+      slug,
+      title: scheme?.name || builtIn?.title || 'Donate Online',
+      qrCode: builtIn?.qrCode || 'YES',
+      productIds: adminIds.join(','),
+      source: 'admin',
+    };
+  }
+  if (builtIn) return { ...builtIn, title: scheme?.name || builtIn.title, source: 'built-in' };
+  return { ...resolveDanamojoScheme(DEFAULT_DANAMOJO_SCHEME), source: 'built-in' };
 }

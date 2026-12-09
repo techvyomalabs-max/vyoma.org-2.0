@@ -1,6 +1,7 @@
 import { DanamojoWidget } from '@/components/sections/donate/DanamojoWidget';
 import { pageMetadata } from '@/lib/seo';
-import { DANAMOJO_LAYOUT, resolveDanamojoScheme } from '@/components/sections/donate/danamojoProducts.mjs';
+import { DANAMOJO_LAYOUT, chooseDanamojoProducts } from '@/components/sections/donate/danamojoProducts.mjs';
+import { getDonationSchemeBySlug } from '@/services/donationService';
 
 // A standalone page for the DanaMojo donation widget, as DanaMojo
 // recommends: one widget per page, on a page of its own that the Donate
@@ -15,7 +16,15 @@ export const metadata = pageMetadata({
 // vyoma.org scheme page did); no or an unknown scheme shows General Donation.
 export default async function DonateOnlinePage({ searchParams }) {
   const params = (await searchParams) || {};
-  const scheme = resolveDanamojoScheme(Array.isArray(params.scheme) ? params.scheme[0] : params.scheme);
+  const slug = Array.isArray(params.scheme) ? params.scheme[0] : params.scheme;
+  // Admin-set product IDs come from the scheme; a missing/unknown scheme or
+  // a Backend hiccup falls back to the built-in list (never a broken page).
+  let apiScheme = null;
+  if (typeof slug === 'string' && /^[a-z0-9-]{1,80}$/.test(slug) && slug !== 'corpus') {
+    apiScheme = await getDonationSchemeBySlug(slug).catch(() => null);
+    if (apiScheme?.status && apiScheme.status !== 'active') apiScheme = null;
+  }
+  const scheme = chooseDanamojoProducts(slug, apiScheme);
   return (
     <section className="bg-white px-8 py-12">
       <div className="mx-auto max-w-[1000px]">

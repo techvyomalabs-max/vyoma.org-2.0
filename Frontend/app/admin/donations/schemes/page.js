@@ -6,6 +6,7 @@ import { RequireAdminAuth } from '@/components/admin/RequireAdminAuth';
 import { useToast } from '@/components/admin/ui/Toast';
 import { ConfirmDialog } from '@/components/admin/ui/ConfirmDialog';
 import { ImageField } from '@/components/admin/ui/ImageField';
+import { DANAMOJO_SCHEMES } from '@/components/sections/donate/danamojoProducts.mjs';
 
 const inputClass = 'w-full rounded-md border border-[var(--border-subtle)] px-2.5 py-1.5 font-sans text-sm text-charcoal';
 
@@ -46,7 +47,7 @@ function SchemesAdminContent() {
       updateLocal(slug, updated);
       toast.success('Saved.');
     } catch (err) {
-      toast.error(err.message);
+      toast.error(err.fieldErrors?.[field] || err.message);
       load(); // revert to server state on failure
     } finally {
       setBusySlug(null);
@@ -163,6 +164,7 @@ function SchemesAdminContent() {
                 placeholder="Note (optional)"
                 className={inputClass}
               />
+              <DanamojoProductIdsField scheme={s} onSave={(value) => saveField(s.slug, 'danamojoProductIds', value)} />
             </div>
           </div>
         ))}
@@ -214,6 +216,35 @@ function SchemesAdminContent() {
         onConfirm={confirmToggle}
         onCancel={() => setConfirmStatus(null)}
       />
+    </div>
+  );
+}
+
+// DanaMojo product IDs for this scheme's online-donation page
+// (/donate/online?scheme=<slug>). Empty = the site's built-in list for the
+// scheme (copied from the original vyoma.org), shown as the placeholder.
+function DanamojoProductIdsField({ scheme, onSave }) {
+  const current = (scheme.danamojoProductIds || []).join(', ');
+  const builtIn = DANAMOJO_SCHEMES[scheme.slug]?.products?.join(', ') || '';
+  return (
+    <div>
+      <label htmlFor={`danamojo-${scheme.slug}`} className="mb-1 block font-sans text-xs font-semibold text-charcoal">
+        DanaMojo product IDs
+      </label>
+      <input
+        id={`danamojo-${scheme.slug}`}
+        type="text"
+        inputMode="numeric"
+        defaultValue={current}
+        key={current}
+        onBlur={(e) => e.target.value.trim() !== current && onSave(e.target.value.trim())}
+        placeholder={builtIn ? `Built-in: ${builtIn}` : 'e.g. 7883, 7884, 7885'}
+        className={inputClass}
+      />
+      <p className="mt-1 font-sans text-xs text-charcoal/60">
+        Numbers from the DanaMojo dashboard, separated by commas. Only these causes are shown on this scheme&apos;s online
+        donation page. Leave empty to use {builtIn ? 'the built-in list shown above' : 'General Donation'}.
+      </p>
     </div>
   );
 }

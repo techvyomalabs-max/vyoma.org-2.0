@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { DonationModel } from './donation.model.js';
 import { DonationSchemeModel } from './donationScheme.model.js';
+import { parseDanamojoProductIds } from './danamojoProductIds.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { expectScalarQueryParam } from '../../utils/queryValidation.js';
 import { recordAudit } from '../audit/audit.service.js';
@@ -179,7 +180,7 @@ export async function updateSchemeAdmin(req, res, next) {
     const doc = await DonationSchemeModel.findOne({ slug: req.params.slug });
     if (!doc) throw new ApiError(404, 'SCHEME_NOT_FOUND', `No scheme with slug "${req.params.slug}".`);
 
-    const { name, description, note, amountOptions, status, displayOrder, image } = req.body || {};
+    const { name, description, note, amountOptions, status, displayOrder, image, danamojoProductIds } = req.body || {};
     const fieldErrors = {};
 
     if (name !== undefined) {
@@ -208,6 +209,12 @@ export async function updateSchemeAdmin(req, res, next) {
       if (image !== null && (typeof image !== 'object' || typeof image.url !== 'string' || !image.url.trim())) {
         fieldErrors.image = 'Must be an image with a url, or null to remove it.';
       } else doc.image = image;
+    }
+    if (danamojoProductIds !== undefined) {
+      const parsed = parseDanamojoProductIds(danamojoProductIds);
+      if (parsed.error) fieldErrors.danamojoProductIds = parsed.error;
+      // Empty list -> unset, so the site falls back to its built-in list.
+      else doc.danamojoProductIds = parsed.value.length ? parsed.value : undefined;
     }
     if (Object.keys(fieldErrors).length) {
       throw new ApiError(422, 'VALIDATION_ERROR', 'Please check the highlighted fields.', fieldErrors);

@@ -3,7 +3,9 @@ import { getAboutContent } from '@/services/pageService';
 import { PageHero } from '@/components/sections/PageHero';
 import { CtaStrip } from '@/components/sections/CtaStrip';
 import { DonateCta, ContactCta } from '@/components/sections/CtaButtons';
+import { OurStoryTimeline } from '@/components/sections/about/OurStoryTimeline';
 import { pageMetadata } from '@/lib/seo';
+import { toActiveContentArray } from '@/lib/contentArrays';
 
 // Task 7R.1: deferred to request time so a build-time-unreachable backend
 // (DNS failure, transient outage) cannot fail `next build` — see
@@ -19,44 +21,61 @@ export const metadata = pageMetadata({
 
 export default async function OurStoryPage() {
   const { TIMELINE_FULL } = await getAboutContent();
-  const TIMELINE = TIMELINE_FULL.filter((t) => t.active !== false);
+  const TIMELINE = toActiveContentArray(TIMELINE_FULL);
+  const datedCount = TIMELINE.filter((t) => /\d{4}/.test(String(t.year || ''))).length;
+  const upcomingCount = TIMELINE.filter((t) => String(t.year || '').trim() === '[TBC]').length;
 
   return (
     <div className="font-sans">
       <PageHero
+        compact
         eyebrow="About Vyoma"
-        eyebrowSize="text-[16px]"
+        eyebrowSize="text-[14px]"
         title="Our story"
-        body="Vyoma began in 2010 with a single Sanskrit self-learning product and a simple conviction: that this profound language belongs to everyone, not just a few. What started as an experiment in digital learning has grown into India's largest free Sanskrit e-learning ecosystem. This is the story of how we got here, year by year."
-      />
+        body="From a single Sanskrit self-learning product in 2010 to India’s largest free Sanskrit e-learning ecosystem — year by year."
+      >
+        <div className="mx-auto mt-4 grid max-w-[920px] grid-cols-2 gap-2.5 text-left lg:grid-cols-4">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-white/85 bg-white/80 px-3.5 py-2.5 shadow-sm backdrop-blur-md">
+            <div>
+              <div className="font-sans text-[10px] font-bold uppercase tracking-eyebrow text-teal">Founded</div>
+              <div className="font-sans text-xs font-semibold text-charcoal/80">First Launch</div>
+            </div>
+            <div className="font-display text-2xl font-semibold text-vyoma-blue-deep">2010</div>
+          </div>
 
-      <section className="bg-white px-8 py-[72px]">
-        <div className="relative mx-auto max-w-[900px]">
-          <div className="absolute bottom-0 left-1/2 top-0 w-0.5 -translate-x-1/2 bg-amber-gold" />
-          {TIMELINE.map((t, i) => {
-            const left = i % 2 === 0;
-            return (
-              <div key={i} className="relative mb-10 grid grid-cols-2">
-                <div className="absolute left-1/2 top-1 z-[1] h-3.5 w-3.5 -translate-x-1/2 rounded-full border-[3px] border-white bg-amber-gold shadow-[0_0_0_2px_var(--color-amber-gold)]" />
-                <div
-                  className={`${left ? 'col-start-1 pr-10 text-right' : 'col-start-2 pl-10 text-left'}`}
-                >
-                  <div className="mb-1.5 font-sans text-xl font-bold text-vyoma-blue">{t.year}</div>
-                  <div className="font-sans text-base leading-normal text-charcoal">{t.text}</div>
-                </div>
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-white/85 bg-white/80 px-3.5 py-2.5 shadow-sm backdrop-blur-md">
+            <div>
+              <div className="font-sans text-[10px] font-bold uppercase tracking-eyebrow text-teal">Milestones</div>
+              <div className="font-sans text-xs font-semibold text-charcoal/80">Delivered</div>
+            </div>
+            <div className="font-display text-2xl font-semibold text-vyoma-blue-deep">{datedCount}</div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-gold/35 bg-white/90 px-3.5 py-2.5 shadow-sm backdrop-blur-md">
+            <div>
+              <div className="font-sans text-[10px] font-bold uppercase tracking-eyebrow text-amber-gold">Highlight</div>
+              <div className="font-sans text-xs font-semibold text-charcoal/80">Digital OTT</div>
+            </div>
+            <div className="font-display text-2xl font-semibold text-vyoma-blue-deep">2025</div>
+          </div>
+
+          <Link
+            href="/about/roadmap"
+            prefetch={false}
+            className="group flex items-center justify-between gap-2 rounded-xl border border-vyoma-blue/15 bg-gradient-to-br from-sky-mist/90 to-white px-3.5 py-2.5 shadow-sm backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-vyoma-blue/35 hover:shadow-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
+          >
+            <div>
+              <div className="font-sans text-[10px] font-bold uppercase tracking-eyebrow text-vyoma-blue">
+                {upcomingCount > 0 ? `${upcomingCount} Upcoming` : '2032 Vision'}
               </div>
-            );
-          })}
+              <div className="font-sans text-xs font-semibold text-vyoma-blue-deep group-hover:text-vyoma-blue">Roadmap</div>
+            </div>
+            <span aria-hidden="true" className="text-base font-bold text-vyoma-blue transition-transform group-hover:translate-x-0.5">→</span>
+          </Link>
         </div>
-        <p className="mx-auto mt-12 max-w-[700px] text-center font-sans text-[17px] leading-normal text-charcoal">
-          The journey ahead is our most ambitious yet: seven Schools of Sanskrit and Indian Knowledge Systems,
-          growing towards a Vyoma Global Virtual University. Explore what we are building on our{' '}
-          <Link href="/our-work" className="font-bold text-vyoma-blue">
-            Our Work
-          </Link>{' '}
-          page.
-        </p>
-      </section>
+      </PageHero>
+
+      <OurStoryTimeline items={TIMELINE} />
 
       <CtaStrip
         badge="Support our mission"

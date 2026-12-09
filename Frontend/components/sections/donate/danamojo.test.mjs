@@ -59,3 +59,10 @@ test('danamojo mode: the Donate box links to /donate/online with a full page loa
 test('/donate/online hosts exactly one widget', () => {
   assert.equal((onlinePage.match(/<DanamojoWidget[ >]/g) || []).length, 1);
 });
+
+test('danamojo mode: each scheme card on /donate opens that scheme\'s DanaMojo page directly, with a Read more link', () => {
+  const grid = fs.readFileSync(path.join(__dirname, 'SchemesGrid.jsx'), 'utf8');
+  assert.match(grid, /const DIRECT_TO_DANAMOJO = resolveDonateMode\(process\.env\.NEXT_PUBLIC_DONATE_MODE\) === 'danamojo';/);
+  assert.match(grid, /<a href=\{danamojoHref\(s\.slug\)\} className=\{DONATION_LINK_CLASS\}>/);
+  assert.match(grid, /<a href=\{`\/donate\/\$\{s\.slug\}`\}/);
+});

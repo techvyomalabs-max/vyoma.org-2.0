@@ -7,6 +7,7 @@ import { Button } from '@/components/common/Button';
 import { createDonationOrder, verifyDonation } from '@/services/donationService';
 import { loadRazorpayScript } from '@/lib/loadRazorpayScript';
 import { danamojoHref } from './danamojoProducts.mjs';
+import { DONATION_LINK_CLASS } from './donationLink.mjs';
 import { DEFAULT_PAYMENT_PAGE_URLS, resolveDonateMode, resolvePaymentPageUrl } from './donationPaymentPages.mjs';
 
 const PRESETS = [1000, 2500, 5000, 10000];
@@ -45,7 +46,7 @@ function QuickDonateDanamojo({ schemeSlug = null }) {
         </p>
         <a
           href={danamojoHref(schemeSlug)}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-donation-gold bg-donation-gold px-[22px] py-[11px] font-sans text-base font-semibold text-donation-ink transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:border-donation-gold-hover hover:bg-donation-gold-hover hover:shadow-hover"
+          className={DONATION_LINK_CLASS}
         >
           Donate Now
         </a>

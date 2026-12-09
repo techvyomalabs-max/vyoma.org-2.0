@@ -25,7 +25,35 @@ const PATHS = [
 ];
 
 export function QuickDonate(props) {
-  return DONATE_MODE === 'checkout' ? <QuickDonateCheckout {...props} /> : <QuickDonatePaymentPages />;
+  if (DONATE_MODE === 'checkout') return <QuickDonateCheckout {...props} />;
+  if (DONATE_MODE === 'danamojo') return <QuickDonateDanamojo />;
+  return <QuickDonatePaymentPages />;
+}
+
+// DanaMojo (NEXT_PUBLIC_DONATE_MODE=danamojo): the Donate button opens
+// /donate/online, which hosts the DanaMojo widget. A plain <a> (full page
+// load), not next/link: the widget script only initialises on a fresh page
+// load -- see DanamojoWidget.jsx.
+function QuickDonateDanamojo() {
+  return (
+    <section className="bg-white px-8 py-12">
+      <div className="mx-auto max-w-[460px] rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-6 py-[26px] text-center">
+        <h2 className="mb-2 font-sans text-h2 font-bold text-vyoma-blue">Quick & Easy Donate</h2>
+        <p className="mb-5 font-sans text-[15px] leading-normal text-charcoal">
+          Give once or every month, from India or abroad. Your donation receipt is emailed to you after the payment.
+        </p>
+        <a
+          href="/donate/online"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-donation-gold bg-donation-gold px-[22px] py-[11px] font-sans text-base font-semibold text-donation-ink transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:border-donation-gold-hover hover:bg-donation-gold-hover hover:shadow-hover"
+        >
+          Donate Now
+        </a>
+        <Link href="/donate#bank-transfer" className="mt-3 inline-block font-sans text-[13px] text-vyoma-blue underline">
+          Prefer a bank transfer? View bank details
+        </Link>
+      </div>
+    </section>
+  );
 }
 
 // Same as the original vyoma.org: the donor pays on Razorpay's hosted page

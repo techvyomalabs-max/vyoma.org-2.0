@@ -243,6 +243,17 @@ export const env = {
     mfaTokenTtl: process.env.JWT_MFA_TTL || '5m',
     mfaIssuer: process.env.MFA_ISSUER || 'Vyoma.org Admin',
   },
+  // AUTH-01 (security correction, STEP 59B) — shared secret the Frontend's
+  // same-origin auth proxy (Frontend/lib/authProxy.js) attaches to its own
+  // outbound call to this Backend, so trustedProxyClientIp.js can verify a
+  // request genuinely came through that trusted proxy (identity-based)
+  // rather than merely arriving in the right TRUST_PROXY-counted position
+  // (which a direct caller could fabricate just as easily). Configured
+  // identically on both deployments; never logged, never read from
+  // anywhere but this one env var. Left unconfigured (null) here is a
+  // fully supported state — see trustedProxyClientIp.js's own header
+  // comment for the graceful-degradation behavior that results.
+  authProxySharedSecret: process.env.AUTH_PROXY_SHARED_SECRET || null,
 };
 
 // FP-01 pre-commit security check — "production must not silently send an

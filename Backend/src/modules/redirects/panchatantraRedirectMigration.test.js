@@ -35,7 +35,7 @@ const EXISTING_FUNCTION_PATH = path.resolve(__dirname, '../../../../infra/cloudf
 const APP_JS_PATH = path.resolve(__dirname, '../../app.js');
 
 const EXISTING_MAP = JSON.parse(fs.readFileSync(EXISTING_MAP_PATH, 'utf8'));
-const CURRENT_FUNCTION_BYTES = fs.readFileSync(EXISTING_FUNCTION_PATH).length;
+const CURRENT_FUNCTION_BYTES = Buffer.byteLength(fs.readFileSync(EXISTING_FUNCTION_PATH, 'utf8').replace(/\r\n/g, '\n'), 'utf8');
 const APP_JS_SOURCE = fs.readFileSync(APP_JS_PATH, 'utf8');
 
 const CLOUDFRONT_FUNCTION_LIMIT_BYTES = 10240; // AWS CloudFront Functions deployed-source limit (10 KiB)

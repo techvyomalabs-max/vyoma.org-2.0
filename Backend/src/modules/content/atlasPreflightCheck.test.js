@@ -20,7 +20,7 @@ const SOURCE = fs.readFileSync(new URL('../../../scripts/wordpress/import/atlasP
 // operations it does NOT perform (e.g. "no ContentModel.updateOne()..."),
 // which would otherwise trip a bare substring search. Only non-comment code
 // needs to be free of these patterns.
-const CODE_ONLY = SOURCE.split('\n')
+const CODE_ONLY = SOURCE.split(/\r?\n/)
   .map((line) => line.replace(/\/\/.*$/, ''))
   .join('\n');
 

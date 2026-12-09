@@ -12,6 +12,7 @@ import {
   authedFetchWithMeta,
   changePassword as apiChangePassword,
 } from './adminAuthApi';
+import { dedupeInFlight } from './dedupeInFlight';
 
 // Week 3 Decision W3-1: the access token lives ONLY in this ref (in-memory,
 // cleared on every page reload) — never localStorage/sessionStorage. A fresh
@@ -27,11 +28,32 @@ export function AdminAuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const accessTokenRef = useRef(null);
 
+  // AUTH-01 — the mount-time init effect below, apiFetch's own 401 retry,
+  // and apiFetchWithMeta's own 401 retry can all independently decide to
+  // call refreshSession() around the same moment (e.g. several admin pages'
+  // own data requests all getting a stale-access-token 401 together, right
+  // as this provider also happens to be re-mounting). Without this, each
+  // would fire its own separate POST /api/v1/auth/refresh. The Backend's
+  // own refresh() does not invalidate the previous refresh token on
+  // rotation (confirmed: it only re-signs a new one; refreshTokenVersion is
+  // unchanged), so concurrent refreshes were never actually destructive —
+  // but they are still wasted round-trips against a rate-limited endpoint
+  // for no benefit, so every caller below is routed through dedupeInFlight()
+  // (lib/dedupeInFlight.js, a plain non-React helper with its own direct
+  // unit tests) instead: the first caller starts the real request, every
+  // other concurrent caller awaits that exact same promise, and the slot
+  // clears once it settles so the next genuinely-new refresh (e.g. after
+  // the token expires again later) starts its own fresh call. Wrapped once,
+  // lazily, via useState's initializer so the SAME deduper instance is kept
+  // for this provider's entire lifetime rather than rebuilt (and its
+  // in-flight state lost) on every render.
+  const [sharedRefresh] = useState(() => dedupeInFlight(refreshSession));
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const session = await refreshSession();
+        const session = await sharedRefresh();
         if (cancelled) return;
         accessTokenRef.current = session.accessToken;
         setUser(session.user);
@@ -121,7 +143,7 @@ export function AdminAuthProvider({ children }) {
     } catch (err) {
       if (err.code !== 'UNAUTHENTICATED') throw err;
       try {
-        const session = await refreshSession();
+        const session = await sharedRefresh();
         accessTokenRef.current = session.accessToken;
         setUser(session.user);
         return await apiChangePassword(accessTokenRef.current, currentPassword, newPassword);
@@ -130,7 +152,7 @@ export function AdminAuthProvider({ children }) {
         throw retryErr;
       }
     }
-  }, [clearLocalSession]);
+  }, [clearLocalSession, sharedRefresh]);
 
   // Authenticated fetch with one silent-refresh-and-retry on a 401. The
   // access token is short-lived (~15min per auth.service.js) by design; this
@@ -141,7 +163,7 @@ export function AdminAuthProvider({ children }) {
     } catch (err) {
       if (err.status !== 401) throw err;
       try {
-        const session = await refreshSession();
+        const session = await sharedRefresh();
         accessTokenRef.current = session.accessToken;
         setUser(session.user);
         return await authedFetch(path, accessTokenRef.current, options);
@@ -152,7 +174,7 @@ export function AdminAuthProvider({ children }) {
         throw err;
       }
     }
-  }, []);
+  }, [sharedRefresh]);
 
   // Same one-retry-on-401 contract as apiFetch, but also returns `meta` —
   // for paginated admin lists (Blog, Phase E) that need {page, limit, total}
@@ -163,7 +185,7 @@ export function AdminAuthProvider({ children }) {
     } catch (err) {
       if (err.status !== 401) throw err;
       try {
-        const session = await refreshSession();
+        const session = await sharedRefresh();
         accessTokenRef.current = session.accessToken;
         setUser(session.user);
         return await authedFetchWithMeta(path, accessTokenRef.current, options);
@@ -174,7 +196,7 @@ export function AdminAuthProvider({ children }) {
         throw err;
       }
     }
-  }, []);
+  }, [sharedRefresh]);
 
   // Enables Draft Mode for a "Preview draft" link — see app/api/draft/
   // route.js's security note. The access token never leaves this context;

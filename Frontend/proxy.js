@@ -86,6 +86,19 @@ function redirectFor(rule, request, search, hopCount) {
 export async function proxy(request) {
   const { pathname, search } = request.nextUrl;
 
+  // Authentication endpoints must bypass public redirect lookups.
+  const authPaths = [
+    '/api/v1/auth/login',
+    '/api/v1/auth/login/mfa',
+    '/api/v1/auth/mfa/enroll/verify',
+    '/api/v1/auth/refresh',
+    '/api/v1/auth/logout',
+  ];
+
+  if (authPaths.includes(pathname.replace(/\/$/, ''))) {
+    return NextResponse.next();
+  }
+
   try {
     const hopCount = Number(request.cookies.get(REDIRECT_HOP_COOKIE)?.value) || 0;
     if (hopCount >= REDIRECT_LOOP_LIMIT) {

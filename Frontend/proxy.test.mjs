@@ -61,3 +61,25 @@ test('lookups are cached per path for a short, bounded time, and only after a su
   // the loop guard still runs before a cached redirect is served
   assert.ok(source.indexOf('if (hopCount >= REDIRECT_LOOP_LIMIT)') < source.indexOf('const cached = getCachedLookup(pathname)'));
 });
+
+test('AUTH01: all five authentication routes bypass public redirect lookups', () => {
+  const paths = [
+    '/api/v1/auth/login',
+    '/api/v1/auth/login/mfa',
+    '/api/v1/auth/mfa/enroll/verify',
+    '/api/v1/auth/refresh',
+    '/api/v1/auth/logout',
+  ];
+
+  const block = source.match(/const authPaths = \[([\s\S]*?)\];/);
+  assert.ok(block, 'Authentication route allowlist must exist');
+
+  const actual = [...block[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  assert.deepEqual(actual, paths);
+
+  const guard = source.indexOf('if (authPaths.includes(');
+  const lookup = source.indexOf('const cached = getCachedLookup(pathname)');
+
+  assert.ok(guard >= 0 && lookup > guard);
+  assert.match(source, /if \(authPaths\.includes[^\n]+\{\s*return NextResponse\.next\(\);\s*\}/);
+});

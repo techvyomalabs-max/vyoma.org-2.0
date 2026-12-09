@@ -8,6 +8,7 @@ import { runSeed } from '../scripts/runSeed.js';
 import { seedRoles, bootstrapSuperAdmin } from '../scripts/bootstrapAuth.js';
 import { maybeAutoSeedMockContent } from './startup/autoSeedMockContent.js';
 import { createGracefulShutdown } from './shutdown.js';
+import { logAuthProxyConfigurationStatus } from './middleware/trustedProxyClientIp.js';
 
 // Exported (and the auto-run below guarded to only fire when this file is
 // executed directly, not imported -- same pattern already used by
@@ -30,6 +31,13 @@ export async function main() {
       'JWT_ACCESS_SECRET / JWT_REFRESH_SECRET must be set outside local development — refusing to boot with dev-insecure defaults.'
     );
   }
+
+  // AUTH-01 (security correction, STEP 59D): a single, sanitized boot-time
+  // line reporting only whether AUTH_PROXY_SHARED_SECRET is configured --
+  // never the value itself. See trustedProxyClientIp.js's own header
+  // comment for why this reports configuration PRESENCE only, not
+  // successful cross-deployment verification.
+  logAuthProxyConfigurationStatus();
 
   await connectDb();
 

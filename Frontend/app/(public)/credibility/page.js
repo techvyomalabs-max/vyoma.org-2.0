@@ -38,20 +38,23 @@ export default async function CredibilityPage() {
         body="Vyoma opens its record to the people who fund and partner with it, our reports, registrations, and recognition, all in one place. Look as closely as you like; that's the point."
       />
 
-      <section className="bg-white px-8 py-12">
-        <div
-          className="mx-auto grid max-w-[1100px] gap-6"
-          style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }}
-        >
+      <section className="bg-white px-6 py-12 sm:px-8">
+        <div className="mx-auto grid max-w-[1240px] gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {CREDIBILITY_SECTIONS.map((s) => (
             <div
               key={s.title}
-              className="rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white p-[28px_24px]"
+              className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white p-6 shadow-card transition-all duration-[var(--duration-normal)] hover:-translate-y-0.5 hover:border-vyoma-blue/40 hover:shadow-hover"
             >
-              <div className="mb-2 font-sans text-h3 font-bold text-vyoma-blue">{s.title}</div>
-              <p className="mb-4 font-sans text-base text-charcoal">{s.body}</p>
-              <Link href={s.href} className="font-sans font-bold text-vyoma-blue">
-                {s.cta} →
+              <div>
+                <div className="mb-2 font-display text-xl font-semibold text-vyoma-blue-deep">{s.title}</div>
+                <p className="mb-5 font-sans text-[15px] leading-relaxed text-charcoal/80">{s.body}</p>
+              </div>
+              <Link
+                href={s.href}
+                className="inline-flex items-center gap-1.5 border-t border-[var(--border-subtle)] pt-3.5 font-sans text-sm font-semibold text-vyoma-blue transition-colors hover:text-vyoma-blue-deep"
+              >
+                <span>{s.cta}</span>
+                <span aria-hidden="true">→</span>
               </Link>
             </div>
           ))}

@@ -12,44 +12,24 @@ import Link from 'next/link';
 // assistive-tech focus, never an incidental mouse click -- the same
 // distinction PasswordInput.jsx's own icon button already uses.
 const BASE =
-  'inline-flex items-center justify-center gap-2 font-sans font-semibold rounded-md cursor-pointer border border-transparent transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue active:translate-y-0';
+  'inline-flex items-center justify-center gap-2 font-sans font-semibold rounded-lg cursor-pointer border border-transparent transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue';
 
 const SIZES = {
-  md: 'px-[18px] py-2 text-sm',
-  lg: 'px-[22px] py-[11px] text-base',
-  sm: 'px-4 py-1.5 text-xs',
+  md: 'px-4 py-2 text-sm',
+  lg: 'px-6 py-2.5 text-base',
+  sm: 'px-3.5 py-1.5 text-xs',
 };
 
-// disabled:translate-y-0 / disabled:shadow-none on every variant: a
-// disabled button must never look interactive, including the lift/shadow
-// this round added -- it still shows the disabled: opacity/cursor styling
-// applied once below, on top of whichever variant background is active.
 const VARIANTS = {
   'outline-inverse':
-    'bg-transparent border-white text-white hover:bg-white hover:text-vyoma-blue disabled:hover:bg-transparent disabled:hover:text-white',
-  // Primary — Style B. bg/hover exactly match the approved spec; the
-  // existing --color-vyoma-blue-deep token is deliberately left untouched
-  // (other components already use it) -- --color-vyoma-blue-darker is a
-  // new, separate token for this exact approved hover shade.
+    'bg-transparent border-white/80 text-white hover:bg-white hover:text-vyoma-blue-deep disabled:hover:bg-transparent disabled:hover:text-white',
   solid:
-    'bg-vyoma-blue border-vyoma-blue text-white hover:bg-vyoma-blue-darker hover:shadow-hover disabled:hover:bg-vyoma-blue disabled:hover:shadow-none',
-  // Secondary Outline — Style B.
+    'bg-vyoma-blue border-vyoma-blue text-white shadow-sm hover:bg-vyoma-blue-deep hover:border-vyoma-blue-deep disabled:hover:bg-vyoma-blue',
   outline:
-    'bg-transparent border-vyoma-blue text-vyoma-blue hover:bg-vyoma-blue hover:text-white disabled:hover:bg-transparent disabled:hover:text-vyoma-blue',
-  // Soft Secondary — new.
-  // Audit finding: bg-soft-blue-hover (#C6DEF5) with the default
-  // text-vyoma-blue measured 4.44:1 -- just under WCAG AA's 4.5:1 for
-  // normal text. hover:text-vyoma-blue-darker (the same token Primary's
-  // hover already uses) restores 6.77:1 while staying the same colour
-  // family, not introducing a new hue just for this one state.
-  soft: 'bg-soft-blue border-soft-blue text-vyoma-blue hover:bg-soft-blue-hover hover:border-soft-blue-hover hover:text-vyoma-blue-darker disabled:hover:bg-soft-blue disabled:hover:border-soft-blue disabled:hover:text-vyoma-blue',
-  // Donation — new. Preserves every existing donation behaviour/validation/
-  // currency-safeguard call site unchanged; this only changes the visual
-  // variant a caller may opt into.
+    'bg-white border-vyoma-blue text-vyoma-blue hover:bg-sky-mist disabled:hover:bg-white disabled:hover:text-vyoma-blue',
+  soft: 'bg-soft-blue border-soft-blue text-vyoma-blue-deep hover:bg-soft-blue-hover hover:border-soft-blue-hover hover:text-vyoma-blue-darker disabled:hover:bg-soft-blue disabled:hover:border-soft-blue disabled:hover:text-vyoma-blue-deep',
   donation:
-    'bg-donation-gold border-donation-gold text-donation-ink hover:bg-donation-gold-hover hover:border-donation-gold-hover hover:shadow-hover disabled:hover:bg-donation-gold disabled:hover:shadow-none',
-  // Admin semantic variants — new. Colour is the only thing these change;
-  // they never alter which action a button performs.
+    'bg-donation-gold border-donation-gold text-donation-ink shadow-sm hover:bg-donation-gold-hover hover:border-donation-gold-hover disabled:hover:bg-donation-gold',
   'admin-success':
     'bg-admin-success border-admin-success text-white hover:bg-admin-success-hover hover:border-admin-success-hover disabled:hover:bg-admin-success',
   'admin-destructive':
@@ -94,7 +74,7 @@ export function Button({
   // internal-vs-external CTAs) pass straight through to the underlying <a>.
   if (href) {
     return (
-      <Link href={href} target={target} rel={rel} className={classes} aria-disabled={isDisabled || undefined}>
+      <Link href={href} target={target} rel={rel} prefetch={false} className={classes} aria-disabled={isDisabled || undefined}>
         {content}
       </Link>
     );

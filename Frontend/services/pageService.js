@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { getPublicContent } from './contentService.js';
 import { withPatronCategoriesCompat } from '@/lib/patronCategoriesAdapter';
 
@@ -12,7 +13,9 @@ export const getHomeContent = () => getPublicContent('pages/home', () => import(
 // now reads, entirely in memory. It is a no-op once the document itself has
 // been migrated, so this wrapper can be removed at that point with no other
 // change needed.
-export const getAboutContent = async () => withPatronCategoriesCompat(await getPublicContent('pages/about', () => import('@/lib/mockData/about')));
+export const getAboutContent = cache(async () =>
+  withPatronCategoriesCompat(await getPublicContent('pages/about', () => import('@/lib/mockData/about')))
+);
 export const getOurWorkContent = () => getPublicContent('pages/our-work', () => import('@/lib/mockData/ourWork'));
 export const getImpactContent = () => getPublicContent('pages/impact', () => import('@/lib/mockData/impact'));
 export const getCredibilityContent = () =>

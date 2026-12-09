@@ -22,17 +22,18 @@ export default async function CsrProjectsPage() {
 
   return (
     <div className="font-sans">
-      {/* Custom hero: badge appears below the body, which PageHero doesn't
-          support. UI-07A: brought in line with the approved Sky Mist/Vyoma
-          Blue/Charcoal combination. Badge's "inverse" tone (white-on-
-          transparent) was designed for a dark background -- "teal" is the
-          existing tone Badge.jsx already offers for a light background. */}
-      <section className="bg-sky-mist px-8 py-12 text-center">
-        <h1 className="mx-auto mb-3.5 font-sans text-h1 font-bold leading-tight text-vyoma-blue">CSR Projects</h1>
-        <p className="mx-auto mb-4 max-w-[700px] font-sans text-lg leading-normal text-charcoal">
-          Partner with Vyoma on measurable CSR impact in Sanskrit education and India&apos;s knowledge systems.
-        </p>
-        <Badge tone="teal">CSR-registered with MCA · Registration No. CSR00025464</Badge>
+      <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-sky-tint px-6 py-12 text-center sm:px-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--color-sky-mist),transparent_70%)]"
+        />
+        <div className="relative mx-auto max-w-[1240px]">
+          <h1 className="mx-auto mb-3.5 font-display text-3xl font-semibold leading-[1.12] tracking-tight text-vyoma-blue-deep sm:text-h1">CSR Projects</h1>
+          <p className="mx-auto mb-4 max-w-[700px] font-sans text-lg leading-relaxed text-charcoal/80">
+            Partner with Vyoma on measurable CSR impact in Sanskrit education and India&apos;s knowledge systems.
+          </p>
+          <Badge tone="teal">CSR-registered with MCA · Registration No. CSR00025464</Badge>
+        </div>
       </section>
 
       <section className="bg-white px-8 py-12 text-center">

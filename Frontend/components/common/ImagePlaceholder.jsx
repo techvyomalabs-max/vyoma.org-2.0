@@ -23,7 +23,7 @@ import { SmartImage } from './SmartImage';
 // image-left/text-right card), so the divider meets a straight edge
 // instead of leaving a small notch where a fully-rounded corner pulls away
 // from it.
-export function ImagePlaceholder({ src, alt = '', caption, shape = 'rounded', className = '', fit = 'contain', backdropColor }) {
+export function ImagePlaceholder({ src, alt = '', caption, shape = 'rounded', className = '', fit = 'contain', backdropColor, sizes = '(max-width: 1024px) 100vw, 50vw' }) {
   const radius =
     shape === 'circle' ? 'rounded-full' : shape === 'pill' ? 'rounded-pill' : shape === 'rounded-left' ? 'rounded-l-md' : 'rounded-md';
 
@@ -31,7 +31,7 @@ export function ImagePlaceholder({ src, alt = '', caption, shape = 'rounded', cl
     if (fit === 'cover') {
       return (
         <div className={`relative w-full h-full overflow-hidden ${radius} ${className}`}>
-          <Image src={src} alt={alt} fill className="object-cover" />
+          <Image src={src} alt={alt} fill sizes={sizes} className="object-cover" />
         </div>
       );
     }

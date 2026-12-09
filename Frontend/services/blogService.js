@@ -1,6 +1,11 @@
+import { cache } from 'react';
 import { draftMode } from 'next/headers';
 import { apiRequest, apiRequestWithMeta } from './apiClient.js';
 import { shouldUseMockData } from '../lib/apiConfig.js';
+
+const fetchBlogPosts = cache((query) => apiRequestWithMeta(`/public/blog?${query}`));
+const fetchBlogCategories = cache(() => apiRequest('/public/blog/categories'));
+const fetchBlogPost = cache((slug, suffix) => apiRequest(`/public/blog/${encodeURIComponent(slug)}${suffix}`));
 
 // Phase E: Blog moved off the generic Content model onto its own dedicated
 // model/API (see Backend/src/modules/blog). This now calls /public/blog
@@ -59,7 +64,7 @@ export async function getBlogPosts({ category, tag, page = 1, limit = 9 } = {}) 
   const preview = await previewSecretParam();
   if (preview) params.set('previewSecret', preview);
 
-  const { data, meta } = await apiRequestWithMeta(`/public/blog?${params.toString()}`);
+  const { data, meta } = await fetchBlogPosts(params.toString());
   return { items: data, meta };
 }
 
@@ -68,7 +73,7 @@ export async function getBlogCategories() {
     const mod = await import('@/lib/mockData/blog');
     return [...new Set(mod.BLOG_POSTS.flatMap((p) => p.categories))].sort();
   }
-  return apiRequest('/public/blog/categories');
+  return fetchBlogCategories();
 }
 
 export async function getBlogPost(slug) {
@@ -81,7 +86,7 @@ export async function getBlogPost(slug) {
   const preview = await previewSecretParam();
   const suffix = preview ? `?previewSecret=${encodeURIComponent(preview)}` : '';
   try {
-    return await apiRequest(`/public/blog/${encodeURIComponent(slug)}${suffix}`);
+    return await fetchBlogPost(slug, suffix);
   } catch (err) {
     if (err.status === 404) return null;
     throw err;

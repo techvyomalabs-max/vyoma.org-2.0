@@ -39,8 +39,8 @@ export default async function FaqPage() {
         maxWidth="max-w-[760px]"
       />
 
-      <section className="bg-sky-mist px-8 py-12">
-        <div className="mx-auto max-w-[820px]">
+      <section className="bg-white px-6 py-12 sm:px-8">
+        <div className="mx-auto max-w-[860px]">
           {FAQ_GROUPS.map((g) => (
             <FaqGroup key={g.group} group={g.group} items={g.items} />
           ))}

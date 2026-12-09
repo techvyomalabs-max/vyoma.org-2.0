@@ -1,4 +1,4 @@
-import { Noto_Serif_Devanagari, Source_Sans_3 } from 'next/font/google';
+import { Noto_Serif_Devanagari, Source_Sans_3, Source_Serif_4 } from 'next/font/google';
 import './globals.css';
 import { getPublicSettings } from '@/services/settingsService';
 import { organizationJsonLd, websiteJsonLd, jsonLdScriptProps } from '@/lib/seo';
@@ -7,6 +7,13 @@ const sourceSans = Source_Sans_3({
   subsets: ['latin'],
   weight: ['300', '400', '500', '600', '700', '800'],
   variable: '--font-source-sans',
+  display: 'swap',
+});
+
+const sourceSerif = Source_Serif_4({
+  subsets: ['latin'],
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-source-serif',
   display: 'swap',
 });
 
@@ -66,7 +73,7 @@ export default async function RootLayout({ children }) {
   }
 
   return (
-    <html lang="en" className={`${sourceSans.variable} ${notoDevanagari.variable}`}>
+    <html lang="en" className={`${sourceSans.variable} ${sourceSerif.variable} ${notoDevanagari.variable}`}>
       <body>
         <script type="application/ld+json" {...jsonLdScriptProps(organizationJsonLd(socialLinks))} />
         <script type="application/ld+json" {...jsonLdScriptProps(websiteJsonLd())} />

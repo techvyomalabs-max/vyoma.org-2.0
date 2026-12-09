@@ -91,8 +91,12 @@ import {
   csrProjectsToSearchEntries,
   coreTeamGroupsToSearchEntries,
   leadershipMembersToSearchEntries,
+  faqGroupsToSearchEntries,
+  ourWorkContentToSearchEntries,
+  credibilityContentToSearchEntries,
+  mediaContentToSearchEntries,
 } from './searchAdapters.js';
-import { searchEntries, matchEntry, foldForSearch, normalizeSearchQuery } from './searchEngine.js';
+import { searchEntriesSmart, matchEntry, foldForSearch, normalizeSearchQuery } from './searchEngine.js';
 
 export const MAX_BLOG_POSTS_SCANNED = 300;
 export const BLOG_PAGE_SIZE = 50; // the backend's own verified cap (blog.controller.js's listPostsPublic: Math.min(50, ...))
@@ -149,6 +153,27 @@ async function defaultFetchJoinUsContent() {
 }
 async function defaultFetchAboutContent() {
   return fetchPublicContentAlwaysPublic('pages/about', () => import('./mockData/about.js'));
+}
+
+async function loadExpandedSiteEntries() {
+  const sources = [
+    ['pages/faq', () => import('./mockData/faq.js'), (c) => faqGroupsToSearchEntries(c?.FAQ_GROUPS)],
+    ['pages/our-work', () => import('./mockData/ourWork.js'), ourWorkContentToSearchEntries],
+    ['pages/credibility', () => import('./mockData/credibility.js'), credibilityContentToSearchEntries],
+    ['pages/media', () => import('./mockData/media.js'), mediaContentToSearchEntries],
+  ];
+  const settled = await Promise.allSettled(
+    sources.map(([type, mockLoader, mapFn]) =>
+      withTimeout(fetchPublicContentAlwaysPublic(type, mockLoader).then(mapFn), SOURCE_TIMEOUT_MS, type)
+    )
+  );
+  const out = [];
+  for (const res of settled) {
+    if (res.status === 'fulfilled' && Array.isArray(res.value)) {
+      out.push(...res.value);
+    }
+  }
+  return out;
 }
 
 // Classifies a caught error into one of a small, fixed set of safe, generic
@@ -289,12 +314,16 @@ export async function searchPublicContent(query, { page, services = {} } = {}) {
   const sourceErrors = [];
   let truncated = false;
 
-  const [blogResult, schemeResult, csrResult, aboutResult] = await Promise.allSettled([
-    withTimeout(loadBlogEntries(fetchBlogPosts), SOURCE_TIMEOUT_MS, 'blog'),
-    withTimeout(loadSchemeEntries(fetchSchemes), SOURCE_TIMEOUT_MS, 'donationSchemes'),
-    withTimeout(loadCsrEntries(fetchJoinUsContent), SOURCE_TIMEOUT_MS, 'csrProjects'),
-    withTimeout(loadAboutEntries(fetchAboutContent), SOURCE_TIMEOUT_MS, 'about'),
-  ]);
+  const hasCustomServices = Object.keys(services).length > 0;
+  const [blogResult, schemeResult, csrResult, aboutResult, expandedEntries] = await Promise.all([
+    Promise.allSettled([
+      withTimeout(loadBlogEntries(fetchBlogPosts), SOURCE_TIMEOUT_MS, 'blog'),
+      withTimeout(loadSchemeEntries(fetchSchemes), SOURCE_TIMEOUT_MS, 'donationSchemes'),
+      withTimeout(loadCsrEntries(fetchJoinUsContent), SOURCE_TIMEOUT_MS, 'csrProjects'),
+      withTimeout(loadAboutEntries(fetchAboutContent), SOURCE_TIMEOUT_MS, 'about'),
+    ]),
+    hasCustomServices ? Promise.resolve([]) : loadExpandedSiteEntries(),
+  ]).then(([settled, extra]) => [...settled, extra]);
 
   let blogEntries = [];
   if (blogResult.status === 'fulfilled') {
@@ -330,17 +359,29 @@ export async function searchPublicContent(query, { page, services = {} } = {}) {
     sourceErrors.push({ source: 'about', reason: classifyError(aboutResult.reason) });
   }
 
-  const allEntries = [...registryEntries, ...blogEntries, ...schemeEntries, ...csrEntries, ...coreTeamEntries, ...leadershipEntries];
+  const allEntries = [
+    ...registryEntries,
+    ...blogEntries,
+    ...schemeEntries,
+    ...csrEntries,
+    ...coreTeamEntries,
+    ...leadershipEntries,
+    ...(Array.isArray(expandedEntries) ? expandedEntries : []),
+  ];
 
-  const base = searchEntries(allEntries, query, { page });
+  const base = searchEntriesSmart(allEntries, query, { page });
 
-  const normalizedQuery = normalizeSearchQuery(query);
-  const foldedQuery = foldForSearch(normalizedQuery);
+  const effectiveQuery = base.query || normalizeSearchQuery(query);
+  const foldedQuery = foldForSearch(effectiveQuery);
   const matchCounts = countMatchesPerHref(allEntries, foldedQuery);
   const results = base.results.map((r) => ({ ...r, matchCount: matchCounts.get(r.href) ?? 1 }));
 
   return {
     query: base.query,
+    correctedFrom: base.correctedFrom || null,
+    correctedTo: base.correctedTo || null,
+    corrections: base.corrections || [],
+    suggestions: base.suggestions || [],
     page: base.page,
     pageSize: base.pageSize,
     total: base.total,

@@ -50,13 +50,13 @@ export default async function ContactPage() {
     <div className="font-sans">
       <PageHero eyebrow="Get in touch" eyebrowSize="text-[16px]" title={HERO.title} body={HERO.body} maxWidth="max-w-[760px]" />
 
-      <section className="bg-sky-mist px-8 py-12">
-        <div className="mx-auto grid max-w-[1040px] items-start gap-8" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
-          <div className="flex flex-col gap-8">
-            <div className="rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white px-[26px] py-7">
+      <section className="bg-white px-6 py-12 sm:px-8">
+        <div className="mx-auto grid max-w-[1240px] items-start gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="flex flex-col gap-6">
+            <div className="rounded-xl border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white p-6 shadow-card sm:p-8">
               <ContactPageForm reasons={CONTACT_REASONS} />
             </div>
-            <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] shadow-sm">
+            <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] shadow-card">
               <iframe
                 title="Vyoma working office location"
                 src={ADDRESS.mapUrl}
@@ -69,62 +69,70 @@ export default async function ContactPage() {
             </div>
           </div>
 
-          <div>
-            <h2 className="mb-5 font-sans text-h3 font-bold text-vyoma-blue">Contact details</h2>
-            <div className="flex flex-col gap-[18px]">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-sky-tint p-6 shadow-sm sm:p-8">
+            <div className="mb-1 font-sans text-xs font-bold uppercase tracking-eyebrow text-teal">Direct Channels</div>
+            <h2 className="mb-6 font-display text-2xl font-semibold text-vyoma-blue-deep">Contact details</h2>
+            <div className="flex flex-col gap-5">
               {settings.contactInboxEmail && (
                 <div>
-                  <div className="mb-1 font-sans text-[13px] font-bold uppercase tracking-[0.04em] text-charcoal/60">Email</div>
+                  <div className="mb-1 font-sans text-xs font-bold uppercase tracking-wider text-charcoal/60">Email</div>
                   <div className="font-sans text-base text-charcoal">
-                    <a href={`mailto:${settings.contactInboxEmail}`} className="font-bold text-vyoma-blue">
+                    <a href={`mailto:${settings.contactInboxEmail}`} className="font-semibold text-vyoma-blue hover:underline">
                       {settings.contactInboxEmail}
                     </a>
                   </div>
                 </div>
               )}
               <div>
-                <div className="mb-1 font-sans text-[13px] font-bold uppercase tracking-[0.04em] text-charcoal/60">
+                <div className="mb-1 font-sans text-xs font-bold uppercase tracking-wider text-charcoal/60">
                   Call / SMS / WhatsApp
                 </div>
-                <div className="font-sans text-base leading-[1.6] text-charcoal">
-                  <a href={`tel:${PHONE}`} className="font-bold text-vyoma-blue">
+                <div className="font-sans text-base leading-relaxed text-charcoal">
+                  <a href={`tel:${PHONE}`} className="font-semibold text-vyoma-blue hover:underline">
                     {PHONE}
                   </a>
                   <br />
-                  {OFFICE_HOURS}
+                  <span className="text-sm text-charcoal/75">{OFFICE_HOURS}</span>
                 </div>
               </div>
               <div>
-                <div className="mb-1 font-sans text-[13px] font-bold uppercase tracking-[0.04em] text-charcoal/60">
+                <div className="mb-1 font-sans text-xs font-bold uppercase tracking-wider text-charcoal/60">
                   Registered Office
                 </div>
-                <div className="whitespace-pre-line font-sans text-base leading-[1.6] text-charcoal">{ADDRESS.registeredOffice}</div>
+                <div className="whitespace-pre-line font-sans text-sm leading-relaxed text-charcoal/85">{ADDRESS.registeredOffice}</div>
               </div>
               <div>
-                <div className="mb-1 font-sans text-[13px] font-bold uppercase tracking-[0.04em] text-charcoal/60">
+                <div className="mb-1 font-sans text-xs font-bold uppercase tracking-wider text-charcoal/60">
                   Working Office
                 </div>
-                <div className="whitespace-pre-line font-sans text-base leading-[1.6] text-charcoal">
+                <div className="whitespace-pre-line font-sans text-sm leading-relaxed text-charcoal/85">
                   {ADDRESS.workingOffice}
                   <br />
-                  <a href={ADDRESS.mapLink} target="_blank" rel="noopener noreferrer" className="font-bold text-vyoma-blue">
-                    View on Google Maps
+                  <a href={ADDRESS.mapLink} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block font-semibold text-vyoma-blue hover:underline">
+                    View on Google Maps ↗
                   </a>
                 </div>
               </div>
             </div>
 
-            <p className="mt-5 font-sans text-[13px] leading-normal text-charcoal/70">{REGISTRATION_NOTE}</p>
+            <p className="mt-5 font-sans text-xs leading-normal text-charcoal/70">{REGISTRATION_NOTE}</p>
 
             {socialLinks.length > 0 && (
-              <div className="mt-6">
-                <div className="mb-2.5 font-sans text-[13px] font-bold uppercase tracking-[0.04em] text-charcoal/60">
+              <div className="mt-6 border-t border-[var(--border-subtle)] pt-5">
+                <div className="mb-3 font-sans text-xs font-bold uppercase tracking-wider text-charcoal/60">
                   Follow us
                 </div>
-                <div className="flex gap-3.5">
+                <div className="flex gap-3">
                   {socialLinks.map(([slug, url]) => (
-                    <a key={slug} href={url} target="_blank" rel="noopener noreferrer" title={slug} className="block h-[22px] w-[22px]">
-                      <svg viewBox="0 0 24 24" width="22" height="22" fill="var(--color-vyoma-blue)">
+                    <a
+                      key={slug}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={slug}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-white text-vyoma-blue-deep transition-colors hover:border-vyoma-blue hover:bg-sky-mist"
+                    >
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
                         <path d={SOCIAL_ICON_PATH[slug]} />
                       </svg>
                     </a>
@@ -133,9 +141,9 @@ export default async function ContactPage() {
               </div>
             )}
 
-            <p className="mt-6 border-t border-[var(--border-subtle)] pt-5 font-sans text-sm leading-normal text-charcoal">
+            <p className="mt-6 border-t border-[var(--border-subtle)] pt-5 font-sans text-sm leading-normal text-charcoal/85">
               {CLOSING_LINE}{' '}
-              <a href="https://sanskritfromhome.org" target="_blank" rel="noopener noreferrer" className="font-bold text-vyoma-blue">
+              <a href="https://sanskritfromhome.org" target="_blank" rel="noopener noreferrer" className="font-semibold text-vyoma-blue hover:underline">
                 sanskritfromhome.org
               </a>
               .

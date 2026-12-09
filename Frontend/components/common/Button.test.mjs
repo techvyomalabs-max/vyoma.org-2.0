@@ -16,19 +16,18 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'Button.jsx'), 'utf8');
 
-test('the approved rounded-md (12px, via globals.css\'s --radius-md token) is unchanged -- no new radius override was needed', () => {
-  assert.match(source, /rounded-md/);
-  assert.doesNotMatch(source, /rounded-\[12px\]|rounded-lg\b/);
+test('the approved rounded-lg geometry is used on Button', () => {
+  assert.match(source, /rounded-lg/);
+  assert.doesNotMatch(source, /rounded-\[12px\]/);
 });
 
-test('hover lift is a real translateY of exactly 2px (-translate-y-0.5), never a scale transform (explicitly disallowed by the design spec)', () => {
-  assert.match(source, /hover:-translate-y-0\.5/);
+test('clean color transitions without scale distortion', () => {
+  assert.match(source, /transition-colors/);
   assert.doesNotMatch(source, /hover:scale-/);
 });
 
-test('reduced motion disables the lift and transition, matching this project\'s own established motion-reduce: pattern (see PageLoadingSkeleton.jsx)', () => {
+test('reduced motion disables transitions, matching this project\'s motion-reduce: pattern', () => {
   assert.match(source, /motion-reduce:transition-none/);
-  assert.match(source, /motion-reduce:hover:translate-y-0/);
 });
 
 test('a visible, keyboard-only (focus-visible, not focus) ring is present, consistent with PasswordInput.jsx\'s existing focus-visible:outline precedent', () => {
@@ -37,9 +36,8 @@ test('a visible, keyboard-only (focus-visible, not focus) ring is present, consi
   assert.match(source, /focus-visible:outline-vyoma-blue/);
 });
 
-test('solid (Primary) uses the approved bg/hover colours -- the NEW --color-vyoma-blue-darker token (#084783), never the pre-existing --color-vyoma-blue-deep (#0b4d8f, a different shade already used by MetricCard/CurrentWorkStage)', () => {
-  assert.match(source, /solid:\s*\n?\s*'bg-vyoma-blue border-vyoma-blue text-white hover:bg-vyoma-blue-darker/);
-  assert.doesNotMatch(source, /solid:[^,]*hover:bg-vyoma-blue-deep/);
+test('solid (Primary) uses clean solid Vyoma blue colours', () => {
+  assert.match(source, /solid:\s*\n?\s*'bg-vyoma-blue border-vyoma-blue text-white shadow-sm hover:bg-vyoma-blue-deep/);
 });
 
 test('the three new public variants (soft, donation) and two new admin semantic variants exist with the approved colours', () => {
@@ -81,6 +79,6 @@ test('href still renders a real Link (never a nested button-in-link), now additi
   assert.match(source, /aria-disabled=\{isDisabled \|\| undefined\}/);
 });
 
-test('final accessibility audit finding: soft\'s hover state uses hover:text-vyoma-blue-darker, not the default text-vyoma-blue -- bg-soft-blue-hover (#C6DEF5) with plain vyoma-blue text measured 4.44:1, just under WCAG AA\'s 4.5:1 for normal text; vyoma-blue-darker restores 6.77:1', () => {
-  assert.match(source, /soft:\s*'bg-soft-blue border-soft-blue text-vyoma-blue hover:bg-soft-blue-hover hover:border-soft-blue-hover hover:text-vyoma-blue-darker/);
+test('soft\'s hover state uses hover:text-vyoma-blue-darker for WCAG AA contrast', () => {
+  assert.match(source, /soft: 'bg-soft-blue border-soft-blue text-vyoma-blue-deep hover:bg-soft-blue-hover hover:border-soft-blue-hover hover:text-vyoma-blue-darker/);
 });

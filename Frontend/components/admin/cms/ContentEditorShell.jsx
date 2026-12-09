@@ -32,10 +32,17 @@ export function ContentEditorShell({ pageLabel, type, sections, validate }) {
         <div>
           <h1 className="font-sans text-h2 font-bold text-vyoma-blue">{pageLabel}</h1>
           {doc && (
-            <p className="font-sans text-sm text-charcoal/60">
-              Status: <strong>{doc.status}</strong>
-              {doc.draftData != null && ' · unpublished draft changes pending'}
-            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-2 font-sans text-sm text-charcoal/75">
+              <span>Status:</span>
+              <span className="inline-flex items-center rounded-pill bg-sky-mist px-2.5 py-0.5 text-xs font-bold capitalize text-vyoma-blue">
+                {doc.status}
+              </span>
+              {doc.draftData != null && (
+                <span className="inline-flex items-center rounded-pill bg-amber-gold/20 px-2.5 py-0.5 text-xs font-semibold text-charcoal">
+                  Unpublished draft changes pending
+                </span>
+              )}
+            </div>
           )}
         </div>
         {/* UI-10: converted to the shared Button component -- Save draft
@@ -100,20 +107,23 @@ export function ContentEditorShell({ pageLabel, type, sections, validate }) {
             <section.Form value={draftValue[section.key]} onChange={(v) => setSectionValue(section.key, v)} />
           </div>
 
-          <div className="rounded-md border border-[var(--border-subtle)] p-4">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-white p-5 shadow-card">
             <h2 className="mb-3 font-sans text-sm font-bold text-charcoal">Revision history</h2>
-            {!revisions.length && <p className="font-sans text-sm text-charcoal/60">No revisions yet — publish once to create the first one.</p>}
+            {!revisions.length && <p className="font-sans text-sm text-charcoal/75">No revisions yet — publish once to create the first one.</p>}
             <ul className="flex flex-col gap-2">
               {revisions.map((r) => (
-                <li key={r._id} className="flex items-center justify-between rounded-md border border-[var(--border-subtle)] px-3 py-2">
-                  <span className="font-sans text-sm text-charcoal">
-                    v{r.version} · {r.action} · {new Date(r.createdAt).toLocaleString()} · {r.publishedByEmail}
+                <li key={r._id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] px-3.5 py-2.5 transition-colors hover:bg-sky-mist/30">
+                  <span className="flex flex-wrap items-center gap-2 font-sans text-sm text-charcoal">
+                    <span className="rounded-pill bg-sky-mist px-2 py-0.5 text-xs font-bold text-vyoma-blue">v{r.version}</span>
+                    <span className="font-semibold">{r.action}</span>
+                    <span className="text-charcoal/70">· {new Date(r.createdAt).toLocaleString()}</span>
+                    <span className="text-charcoal/70">· {r.publishedByEmail}</span>
                   </span>
                   <button
                     type="button"
                     disabled={busy === r._id}
                     onClick={() => setConfirmRestore(r)}
-                    className="font-sans text-xs font-semibold text-vyoma-blue disabled:opacity-60"
+                    className="cursor-pointer rounded-md border border-vyoma-blue/30 bg-white px-2.5 py-1 font-sans text-xs font-semibold text-vyoma-blue transition-colors hover:bg-soft-blue disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
                   >
                     {busy === r._id ? 'Restoring…' : 'Restore'}
                   </button>

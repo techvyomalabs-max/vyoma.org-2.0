@@ -195,3 +195,117 @@ export function leadershipMemberToSearchEntry(member) {
 export function leadershipMembersToSearchEntries(members) {
   return (Array.isArray(members) ? members : []).map(leadershipMemberToSearchEntry).filter(Boolean);
 }
+
+// --- FAQ adapter (strict allowlist: drops `note`) ---
+export function faqGroupsToSearchEntries(groups) {
+  const out = [];
+  for (const g of Array.isArray(groups) ? groups : []) {
+    if (!g || g.active === false || !Array.isArray(g.items)) continue;
+    for (const item of g.items) {
+      if (!item || item.active === false) continue;
+      if (typeof item.q !== 'string' || item.q.trim().length === 0) continue;
+      out.push({
+        href: '/faq',
+        title: item.q,
+        text: typeof item.a === 'string' ? item.a : '',
+      });
+    }
+  }
+  return out;
+}
+
+// --- Our Work adapter (Schools, Platforms, Programmes) ---
+export function ourWorkContentToSearchEntries(content) {
+  if (!content || typeof content !== 'object') return [];
+  const out = [];
+  for (const s of Array.isArray(content.SCHOOLS) ? content.SCHOOLS : []) {
+    if (!s || s.active === false || typeof s.name !== 'string' || !s.name.trim()) continue;
+    out.push({
+      href: '/our-work',
+      title: s.name,
+      text: [s.tag, s.body].filter((v) => typeof v === 'string' && v).join(' — '),
+    });
+  }
+  for (const p of Array.isArray(content.CW_PLATFORMS) ? content.CW_PLATFORMS : []) {
+    if (!p || p.active === false || typeof p.t !== 'string' || !p.t.trim()) continue;
+    out.push({
+      href: '/our-work/current',
+      title: p.t,
+      text: typeof p.d === 'string' ? p.d : '',
+    });
+  }
+  for (const prog of Array.isArray(content.CW_PROGRAMMES) ? content.CW_PROGRAMMES : []) {
+    if (!prog || prog.active === false || typeof prog.t !== 'string' || !prog.t.trim()) continue;
+    out.push({
+      href: '/our-work/current',
+      title: prog.t,
+      text: typeof prog.d === 'string' ? prog.d : '',
+    });
+  }
+  return out;
+}
+
+// --- Credibility adapter (Reports, Compliances, Collaterals, Awards) ---
+export function credibilityContentToSearchEntries(content) {
+  if (!content || typeof content !== 'object') return [];
+  const out = [];
+  const docLists = [
+    ['COLLATERALS_ITEMS', '/credibility/collaterals'],
+    ['ANNUAL_REPORTS_ITEMS', '/credibility/annual-reports'],
+    ['AUDIT_REPORTS_ITEMS', '/credibility/audit-reports'],
+    ['SOCIAL_IMPACT_ITEMS', '/credibility/social-impact-report'],
+    ['COMPLIANCES_ITEMS', '/credibility/compliances-registrations'],
+  ];
+  for (const [key, href] of docLists) {
+    for (const item of Array.isArray(content[key]) ? content[key] : []) {
+      if (!item || item.active === false || typeof item.title !== 'string' || !item.title.trim()) continue;
+      out.push({
+        href,
+        title: item.title,
+        text: typeof item.body === 'string' ? item.body : '',
+      });
+    }
+  }
+  for (const award of Array.isArray(content.AWARDS_ITEMS) ? content.AWARDS_ITEMS : []) {
+    if (!award || award.active === false) continue;
+    const title = typeof award.title === 'string' ? award.title : typeof award.name === 'string' ? award.name : '';
+    if (!title.trim()) continue;
+    out.push({
+      href: '/credibility/awards-recognition',
+      title,
+      text: typeof award.body === 'string' ? award.body : typeof award.year === 'string' ? award.year : '',
+    });
+  }
+  return out;
+}
+
+// --- Media adapter (Events, Press, Testimonials, Resources) ---
+export function mediaContentToSearchEntries(content) {
+  if (!content || typeof content !== 'object') return [];
+  const out = [];
+  for (const ev of [...(Array.isArray(content.UPCOMING_EVENTS) ? content.UPCOMING_EVENTS : []), ...(Array.isArray(content.PAST_EVENTS) ? content.PAST_EVENTS : [])]) {
+    if (!ev || ev.active === false || typeof ev.title !== 'string' || !ev.title.trim()) continue;
+    out.push({
+      href: '/media/events',
+      title: ev.title,
+      text: [ev.type, ev.date, ev.note].filter((v) => typeof v === 'string' && v).join(' — '),
+    });
+  }
+  for (const r of Array.isArray(content.PRESS_RADIO) ? content.PRESS_RADIO : []) {
+    if (!r || r.active === false || typeof r.title !== 'string' || !r.title.trim()) continue;
+    out.push({ href: '/media/press', title: r.title, text: 'Vyoma Radio & Press' });
+  }
+  for (const pub of Array.isArray(content.PRESS_PUBLICATIONS) ? content.PRESS_PUBLICATIONS : []) {
+    if (typeof pub !== 'string' || !pub.trim()) continue;
+    out.push({ href: '/media/press', title: `${pub} — Press Coverage`, text: `Vyoma featured in ${pub}` });
+  }
+  for (const t of Array.isArray(content.TESTIMONIALS) ? content.TESTIMONIALS : []) {
+    if (!t || t.active === false || typeof t.name !== 'string' || !t.name.trim()) continue;
+    out.push({
+      href: '/media/testimonials',
+      title: t.name,
+      text: [t.role, t.quote].filter((v) => typeof v === 'string' && v).join(' — '),
+    });
+  }
+  return out;
+}

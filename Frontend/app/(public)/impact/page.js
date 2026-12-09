@@ -28,11 +28,11 @@ export async function generateMetadata() {
 
 function MetricSection({ eyebrow, title, items }) {
   return (
-    <section className="bg-white px-8 py-12">
-      <div className="mx-auto max-w-[1100px]">
-        <div className="mb-2.5 font-sans text-[13px] font-bold uppercase tracking-eyebrow text-charcoal">{eyebrow}</div>
-        <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">{title}</h2>
-        <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}>
+    <section className="bg-white px-6 py-12 sm:px-8">
+      <div className="mx-auto max-w-[1240px]">
+        <div className="mb-2 font-sans text-xs font-bold uppercase tracking-eyebrow text-teal">{eyebrow}</div>
+        <h2 className="mb-6 font-display text-2xl font-semibold tracking-tight text-vyoma-blue-deep sm:text-h2">{title}</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {toActiveContentArray(items).map((m) => (
             <MetricCard key={m.label} value={m.value} label={m.label} />
           ))}
@@ -47,28 +47,25 @@ export default async function ImpactPage() {
 
   return (
     <div className="font-sans">
-      {/* UI-07A: custom hero (not the shared PageHero -- this one embeds a
-          DonateCta button, which PageHero doesn't support), brought in
-          line with the same approved Sky Mist/Vyoma Blue/Charcoal
-          combination as PageHero.jsx and the homepage. DonateCta's own
-          shared default (`outline-inverse`, white-on-dark) is designed
-          for a dark background -- explicitly overridden to `outline`
-          (Vyoma Blue outline/text) here only, since this is now a light
-          background; every other DonateCta call site (e.g. CtaStrip,
-          still bg-vyoma-blue) is untouched and keeps the shared default. */}
-      <section className="bg-sky-mist px-8 py-12 text-center">
-        <div className="mb-3 font-sans text-[16px] font-bold uppercase tracking-eyebrow text-teal">
-          Impact
+      <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-sky-tint px-6 py-12 text-center sm:px-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--color-sky-mist),transparent_70%)]"
+        />
+        <div className="relative mx-auto max-w-[1240px]">
+          <div className="mb-3 font-sans text-xs font-bold uppercase tracking-eyebrow text-teal">
+            Impact
+          </div>
+          <h1 className="mx-auto mb-3 max-w-[760px] font-display text-3xl font-semibold leading-[1.12] tracking-tight text-vyoma-blue-deep sm:text-h1">
+            Measurable impact, timeless roots.
+          </h1>
+          <p className="mx-auto mb-6 max-w-[660px] font-sans text-lg leading-relaxed text-charcoal/80">
+            Every number here represents a step in making Sanskrit and India&apos;s knowledge systems accessible to
+            all. We report our work openly, the people and hours we invest, what we produce, and the lives changed,
+            so donors and partners can see exactly what their support builds.
+          </p>
+          <DonateCta variant="solid">Support this work</DonateCta>
         </div>
-        <h1 className="mx-auto mb-3 max-w-[720px] font-sans text-h1 font-bold leading-tight text-vyoma-blue">
-          Measurable impact, timeless roots.
-        </h1>
-        <p className="mx-auto mb-6 max-w-[640px] font-sans text-lg leading-normal text-charcoal">
-          Every number here represents a step in making Sanskrit and India&apos;s knowledge systems accessible to
-          all. We report our work openly, the people and hours we invest, what we produce, and the lives changed,
-          so donors and partners can see exactly what their support builds.
-        </p>
-        <DonateCta variant="outline">Support this work</DonateCta>
       </section>
 
       <KpiDashboard input={INPUT} impact={IMPACT} />

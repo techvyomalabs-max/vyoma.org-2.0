@@ -11,20 +11,21 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'StatCard.jsx'), 'utf8');
 
-test('uses an existing light surface convention (white, border-subtle, shadow-card) instead of the dark/inverse-glass surface', () => {
-  assert.match(source, /bg-white border border-\[var\(--border-subtle\)\] rounded-md p-5 shadow-card/);
+test('uses a rounded-xl light surface convention (white, border-subtle, shadow-card)', () => {
+  assert.match(source, /rounded-xl border border-\[var\(--border-subtle\)\] bg-white p-5 shadow-card/);
   assert.doesNotMatch(source, /surface-glass-inverse|border-inverse|shadow-inverse-hover|text-inverse-muted/);
 });
 
-test('the value is Vyoma Blue and the label is Charcoal', () => {
-  assert.match(source, /text-\[28px\] text-vyoma-blue/);
-  assert.match(source, /text-base text-charcoal/);
+test('the value is Vyoma Blue Deep and the label is Charcoal', () => {
+  assert.match(source, /text-vyoma-blue-deep/);
+  assert.match(source, /text-charcoal\/80/);
 });
 
-test('still renders exactly value and label props, with the same hover-scale micro-interaction', () => {
+test('still renders exactly value and label props with subtle hover border/shadow and reduced-motion support', () => {
   assert.match(source, /\{value\}/);
   assert.match(source, /\{label\}/);
-  assert.match(source, /hover:scale-\[1\.06\]/);
+  assert.match(source, /hover:shadow-hover/);
+  assert.match(source, /motion-reduce:transition-none/);
 });
 
 test('no raw hex colors were introduced', () => {

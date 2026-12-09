@@ -42,8 +42,8 @@ test('QuickDonate\'s real payment-submit button ("Donate Now" in one of its dyna
 });
 
 test('HeroCarousel\'s "Support Vyoma" (onClick=openDonate, a real donation CTA) uses variant="donation", not outline -- the generic per-slide CTA button (a CMS-editable link, never specifically a donation action) still uses variant="solid", unchanged', () => {
-  assert.match(heroCarouselSource, /variant="donation"\s+size="lg"\s+className="max-w-full whitespace-normal px-3\.5 sm:whitespace-nowrap"\s+onClick=\{openDonate\}/);
-  assert.match(heroCarouselSource, /variant="solid"\s*\n\s*size="lg"\s*\n\s*className="max-w-full whitespace-normal px-3\.5 sm:whitespace-nowrap"\s*\n\s*>/);
+  assert.match(heroCarouselSource, /variant="donation"\s+size="lg"\s+className="max-w-full whitespace-normal sm:whitespace-nowrap"\s+onClick=\{openDonate\}/);
+  assert.match(heroCarouselSource, /variant="solid"\s*\n\s*size="lg"\s*\n\s*className="max-w-full whitespace-normal sm:whitespace-nowrap"\s*\n\s*>/);
 });
 
 test('intentionally UNCHANGED: Corpus Fund\'s disabled button keeps variant="solid" -- it is not literally labelled "Donate"/"Support" (it reads "Coming soon"/"Select a supported currency" by design, per DON-04\'s own "must not look clickable" reasoning), so recolouring it gold risked undermining that deliberate safety-oriented choice rather than fixing a real inconsistency', () => {

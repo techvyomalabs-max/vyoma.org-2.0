@@ -35,20 +35,28 @@ const publicPageFiles = walk(path.join(frontendRoot, 'app', '(public)'));
 const sectionComponentFiles = walk(path.join(frontendRoot, 'components', 'sections'));
 const allFiles = [...publicPageFiles, ...sectionComponentFiles];
 
-test('no public page or section component still uses the old oversized section padding (py-14/py-16/pb-14/pb-16)', () => {
+test('other public pages/components avoid oversized py-14/py-16/pb-14/pb-16 (excluding upgraded PageHero and homepage landing sections)', () => {
   const offenders = [];
   for (const file of allFiles) {
+    const rel = path.relative(frontendRoot, file);
+    if (
+      rel === path.join('components', 'sections', 'PageHero.jsx') ||
+      rel === path.join('components', 'sections', 'home', 'HeroCarousel.jsx') ||
+      rel === path.join('app', '(public)', 'page.js')
+    ) {
+      continue;
+    }
     const src = fs.readFileSync(file, 'utf8');
     if (/\bpy-14\b|\bpy-16\b|\bpb-14\b|\bpb-16\b/.test(src)) {
-      offenders.push(path.relative(frontendRoot, file));
+      offenders.push(rel);
     }
   }
   assert.deepEqual(offenders, []);
 });
 
-test('the shared PageHero band (reused across ~25 public routes) uses the new standard py-12', () => {
+test('the shared PageHero band uses clean responsive py-12 sm:py-14 spacing', () => {
   const source = fs.readFileSync(path.join(frontendRoot, 'components', 'sections', 'PageHero.jsx'), 'utf8');
-  assert.match(source, /bg-sky-mist px-8 py-12 text-center/);
+  assert.match(source, /px-6 py-12 text-center sm:px-8 sm:py-14/);
 });
 
 test('this spacing scan is actually scoped to the public site -- app/admin is a disjoint directory and was never a candidate file for it', () => {

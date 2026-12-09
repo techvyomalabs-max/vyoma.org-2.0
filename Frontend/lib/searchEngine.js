@@ -172,3 +172,366 @@ export function searchEntries(entries, rawQuery, { page } = {}) {
     results: results.map(({ href, title, text, score }) => ({ href, title, text, score })),
   };
 }
+
+// --- Smart AI-style search (typo auto-fix, multi-word, domain synonyms) ---
+
+const QUERY_SYNONYMS = {
+  // Financial / Tax / Donation
+  '80g': ['donate', 'tax', 'compliances', 'receipt'],
+  tax: ['80g', 'compliances', 'donate'],
+  exemption: ['80g', 'tax', 'donate'],
+  receipt: ['donate', 'whatsapp', '80g'],
+  fcra: ['donate', 'foreign', 'compliances'],
+  money: ['donate', 'donation', 'corpus'],
+  fund: ['donate', 'corpus', 'vidyarthi', 'csr'],
+  pay: ['donate', 'donation'],
+  sponsor: ['donate', 'csr', 'co-sponsors', 'patrons'],
+  sponsorship: ['donate', 'sabha', 'csr'],
+  contribution: ['donate', 'donation'],
+  // People / Leadership / Founder
+  founder: ['leadership', 'our story', 'team'],
+  ceo: ['leadership', 'core team'],
+  director: ['leadership', 'board'],
+  trustee: ['leadership', 'board'],
+  trustees: ['leadership', 'board'],
+  management: ['leadership', 'core team'],
+  staff: ['core team', 'anna'],
+  teachers: ['guru', 'core team'],
+  teacher: ['guru', 'dakshina'],
+  // Learning / Courses / Schools
+  course: ['our work', 'sanskrit from home', 'vidya'],
+  courses: ['our work', 'sanskrit from home', 'vidya'],
+  class: ['gurukulam', 'our work'],
+  classes: ['gurukulam', 'our work'],
+  student: ['vidya', 'vidyarthi', 'gurukulam'],
+  students: ['vidya', 'vidyarthi', 'gurukulam'],
+  children: ['bala gurukulam', 'value education'],
+  kids: ['bala gurukulam'],
+  learn: ['our work', 'what sanskrit', 'resources'],
+  study: ['our work', 'resources', 'what sanskrit'],
+  books: ['grantha', 'resources'],
+  book: ['grantha', 'resources'],
+  // Sanskrit spelling variations
+  samskrit: ['sanskrit', 'samskrtam'],
+  samskritam: ['sanskrit', 'samskrta'],
+  sanskrt: ['sanskrit'],
+  samskrt: ['sanskrit'],
+  // Careers / Join Us
+  job: ['careers', 'join us'],
+  jobs: ['careers', 'join us'],
+  hiring: ['careers', 'join us'],
+  vacancy: ['careers', 'join us'],
+  vacancies: ['careers', 'join us'],
+  intern: ['internship', 'join us'],
+  internships: ['internship', 'join us'],
+  seva: ['volunteer', 'anna danam'],
+  // History / Reports / Legal
+  history: ['our story', 'roadmap', 'timeline'],
+  timeline: ['our story'],
+  started: ['our story', '2010'],
+  financial: ['audit reports', 'annual reports', 'transparency'],
+  audits: ['audit reports'],
+  award: ['awards', 'recognition'],
+  news: ['press', 'newsletter', 'blog'],
+  article: ['blog', 'press'],
+  articles: ['blog', 'press'],
+  photo: ['gallery'],
+  photos: ['gallery'],
+  images: ['gallery'],
+  help: ['faq', 'contact'],
+  question: ['faq'],
+  questions: ['faq'],
+  phone: ['contact'],
+  address: ['contact'],
+  email: ['contact'],
+};
+
+const DOMAIN_VOCABULARY = [
+  'sanskrit', 'samskritam', 'vyoma', 'donate', 'donation', 'donations', 'scheme', 'schemes',
+  'scholarship', 'scholarships', 'gurukulam', 'dakshina', 'vidya', 'grantha', 'vidyarthi',
+  'sabha', 'anna', 'corpus', 'volunteer', 'internship', 'careers', 'leadership', 'patrons',
+  'roadmap', 'story', 'timeline', 'credibility', 'annual', 'reports', 'audit', 'compliances',
+  'registrations', 'awards', 'recognition', 'collaterals', 'social', 'impact', 'media',
+  'blog', 'events', 'gallery', 'newsletter', 'press', 'resources', 'testimonials', 'iks',
+  'schools', 'contact', 'privacy', 'terms', 'faq', 'bengaluru', 'fcra', 'csr', 'ott',
+  'digital', 'foundation', 'transparency', 'parayanam', 'vedanta', 'vyakarana', 'gita',
+];
+
+const STOP_WORDS = new Set([
+  'a', 'an', 'the', 'is', 'are', 'was', 'were', 'be', 'to', 'of', 'in', 'for', 'on', 'with',
+  'at', 'by', 'from', 'about', 'how', 'what', 'who', 'where', 'when', 'why', 'can', 'i', 'me',
+  'my', 'we', 'our', 'you', 'your', 'do', 'does', 'get', 'find', 'show', 'tell', 'want', 'need',
+]);
+
+// Optimal string alignment (Damerau-Levenshtein) distance with early threshold exit
+export function editDistance(a, b, maxDist = 2) {
+  const m = a.length;
+  const n = b.length;
+  if (Math.abs(m - n) > maxDist) return maxDist + 1;
+  if (a === b) return 0;
+
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i += 1) dp[i][0] = i;
+  for (let j = 0; j <= n; j += 1) dp[0][j] = j;
+
+  for (let i = 1; i <= m; i += 1) {
+    let rowMin = Infinity;
+    for (let j = 1; j <= n; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let val = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        val = Math.min(val, dp[i - 2][j - 2] + cost);
+      }
+      dp[i][j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+  }
+  return dp[m][n];
+}
+
+function tokenizeFolded(folded) {
+  return folded
+    .split(/[^a-z0-9\u0900-\u097f\u0b80-\u0bff]+/i)
+    .filter((t) => t.length >= 2);
+}
+
+function buildVocabulary(entries) {
+  const freq = new Map();
+  const titleWords = new Set();
+
+  for (const w of DOMAIN_VOCABULARY) {
+    freq.set(w, (freq.get(w) || 0) + 5);
+    titleWords.add(w);
+  }
+
+  for (const entry of entries) {
+    if (!entry || typeof entry.title !== 'string') continue;
+    for (const w of tokenizeFolded(foldForSearch(entry.title))) {
+      if (w.length >= 3) {
+        freq.set(w, (freq.get(w) || 0) + 4);
+        titleWords.add(w);
+      }
+    }
+    if (typeof entry.text === 'string') {
+      for (const w of tokenizeFolded(foldForSearch(entry.text))) {
+        if (w.length >= 3) {
+          freq.set(w, (freq.get(w) || 0) + 1);
+        }
+      }
+    }
+  }
+  return { freq, titleWords };
+}
+
+export function autoCorrectQuery(entries, rawQuery) {
+  const normalized = normalizeSearchQuery(rawQuery);
+  if (!normalized) return { correctedQuery: '', corrections: [], wasCorrected: false };
+
+  const folded = foldForSearch(normalized);
+  const tokens = tokenizeFolded(folded);
+  if (tokens.length === 0) return { correctedQuery: normalized, corrections: [], wasCorrected: false };
+
+  const { freq, titleWords } = buildVocabulary(entries);
+  const vocabList = [...freq.keys()];
+  const corrections = [];
+  const fixedTokens = [];
+
+  for (const tok of tokens) {
+    if (tok.length < 3 || STOP_WORDS.has(tok) || freq.has(tok)) {
+      fixedTokens.push(tok);
+      continue;
+    }
+    // Skip correction if token is already a prefix of a real site word (e.g. "donat" -> matches substring)
+    if (vocabList.some((v) => v.includes(tok))) {
+      fixedTokens.push(tok);
+      continue;
+    }
+
+    const maxDist = tok.length >= 6 ? 2 : 1;
+    let bestWord = null;
+    let bestRank = -Infinity;
+
+    for (const candidate of vocabList) {
+      if (Math.abs(candidate.length - tok.length) > maxDist) continue;
+      const dist = editDistance(tok, candidate, maxDist);
+      if (dist > maxDist) continue;
+
+      const sameStart = candidate[0] === tok[0] ? 10 : 0;
+      const inTitle = titleWords.has(candidate) ? 4 : 0;
+      const rank = -dist * 20 + sameStart + inTitle + Math.min(freq.get(candidate) || 0, 8);
+      if (rank > bestRank) {
+        bestRank = rank;
+        bestWord = candidate;
+      }
+    }
+
+    if (bestWord && bestWord !== tok) {
+      corrections.push({ from: tok, to: bestWord });
+      fixedTokens.push(bestWord);
+    } else {
+      fixedTokens.push(tok);
+    }
+  }
+
+  if (corrections.length === 0) {
+    return { correctedQuery: normalized, corrections: [], wasCorrected: false };
+  }
+
+  return {
+    correctedQuery: fixedTokens.join(' '),
+    corrections,
+    wasCorrected: true,
+  };
+}
+
+function scoreEntrySmart(entry, foldedQuery, tokens, expandedTerms, idx = 0) {
+  if (!entry || typeof entry.href !== 'string' || typeof entry.title !== 'string') return null;
+
+  const title = entry.title;
+  const text = typeof entry.text === 'string' ? entry.text : '';
+  const foldedTitle = foldForSearch(title);
+  const foldedText = foldForSearch(text);
+  const foldedHref = foldForSearch(entry.href);
+
+  let score = 0;
+
+  // 1. Exact phrase match (highest weight)
+  if (foldedTitle === foldedQuery) score += 12;
+  else if (foldedTitle.includes(foldedQuery)) score += 8;
+  if (foldedText.includes(foldedQuery)) score += 4;
+  if (foldedHref.includes(foldedQuery.replace(/\s+/g, '-'))) score += 3;
+
+  // 2. Multi-word token matching (for natural phrases / questions)
+  const contentTokens = tokens.filter((t) => !STOP_WORDS.has(t));
+  const activeTokens = contentTokens.length > 0 ? contentTokens : tokens;
+  if (activeTokens.length > 1) {
+    let titleHits = 0;
+    let bodyHits = 0;
+    for (const tok of activeTokens) {
+      if (foldedTitle.includes(tok)) titleHits += 1;
+      else if (foldedText.includes(tok) || foldedHref.includes(tok)) bodyHits += 1;
+    }
+    const totalHits = titleHits + bodyHits;
+    if (totalHits === activeTokens.length) {
+      score += 5 + titleHits * 2;
+    } else if (totalHits >= Math.ceil(activeTokens.length * 0.6)) {
+      score += titleHits * 2 + bodyHits;
+    }
+  } else if (activeTokens.length === 1 && score === 0) {
+    const tok = activeTokens[0];
+    if (foldedTitle.includes(tok)) score += 6;
+    else if (foldedText.includes(tok)) score += 3;
+    else if (foldedHref.includes(tok)) score += 2;
+  }
+
+  // 3. Synonym / intent boost (only triggers if query didn't fail completely or matches intent term)
+  if (expandedTerms.length > 0) {
+    for (const syn of expandedTerms) {
+      if (foldedTitle.includes(syn)) score += 3.5;
+      else if (foldedText.includes(syn)) score += 1.5;
+    }
+  }
+
+  if (score <= 0) return null;
+  return { href: entry.href, title, text, score, idx };
+}
+
+function getSuggestedQueries(entries, query) {
+  const defaults = ['Donate', 'Our Work', 'Leadership', 'Annual Reports', 'Volunteer', 'FAQ'];
+  const folded = foldForSearch(query);
+  if (!folded) return defaults;
+
+  const { freq } = buildVocabulary(entries);
+  const tokens = tokenizeFolded(folded);
+  const candidates = new Set();
+
+  for (const tok of tokens) {
+    const syns = QUERY_SYNONYMS[tok];
+    if (syns) syns.slice(0, 2).forEach((s) => candidates.add(s));
+
+    for (const word of freq.keys()) {
+      if (word.length >= 4 && word !== tok && (word.startsWith(tok.slice(0, 3)) || editDistance(tok, word, 2) <= 2)) {
+        candidates.add(word);
+        if (candidates.size >= 5) break;
+      }
+    }
+  }
+
+  for (const d of defaults) {
+    if (candidates.size >= 5) break;
+    candidates.add(d);
+  }
+  return [...candidates].slice(0, 5);
+}
+
+export function searchEntriesSmart(entries, rawQuery, { page } = {}) {
+  const query = normalizeSearchQuery(rawQuery);
+  if (!query) {
+    return {
+      query: '',
+      correctedFrom: null,
+      correctedTo: null,
+      corrections: [],
+      suggestions: getSuggestedQueries(Array.isArray(entries) ? entries : [], ''),
+      page: 1,
+      pageSize: PAGE_SIZE,
+      total: 0,
+      totalPages: 0,
+      results: [],
+    };
+  }
+
+  const list = Array.isArray(entries) ? entries : [];
+  const runSearch = (qStr) => {
+    const folded = foldForSearch(qStr);
+    const tokens = tokenizeFolded(folded);
+    const expanded = [];
+    for (const tok of tokens) {
+      const syns = QUERY_SYNONYMS[tok];
+      if (syns) expanded.push(...syns);
+    }
+    const matches = [];
+    list.forEach((entry, idx) => {
+      const m = scoreEntrySmart(entry, folded, tokens, expanded, idx);
+      if (m) matches.push(m);
+    });
+    return rankResults(dedupeByHref(matches));
+  };
+
+  let ranked = runSearch(query);
+  let effectiveQuery = query;
+  let correctedFrom = null;
+  let correctedTo = null;
+  let corrections = [];
+
+  // Automatic typo recovery: when the typed query gets zero results, auto-fix typos and re-search
+  if (ranked.length === 0) {
+    const fixed = autoCorrectQuery(list, query);
+    if (fixed.wasCorrected) {
+      const fixedRanked = runSearch(fixed.correctedQuery);
+      if (fixedRanked.length > 0) {
+        ranked = fixedRanked;
+        effectiveQuery = fixed.correctedQuery;
+        correctedFrom = query;
+        correctedTo = fixed.correctedQuery;
+        corrections = fixed.corrections;
+      }
+    }
+  }
+
+  const { page: safePage, pageSize, total, totalPages, results } = paginate(ranked, page);
+
+  return {
+    query: effectiveQuery,
+    correctedFrom,
+    correctedTo,
+    corrections,
+    suggestions: ranked.length === 0 ? getSuggestedQueries(list, query) : [],
+    page: safePage,
+    pageSize,
+    total,
+    totalPages,
+    results: results.map(({ href, title, text, score }) => ({ href, title, text, score })),
+  };
+}

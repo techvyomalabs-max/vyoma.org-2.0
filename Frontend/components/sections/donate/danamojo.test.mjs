@@ -10,12 +10,12 @@ const widget = fs.readFileSync(path.join(__dirname, 'DanamojoWidget.jsx'), 'utf8
 const quickDonate = fs.readFileSync(path.join(__dirname, 'QuickDonate.jsx'), 'utf8');
 const onlinePage = fs.readFileSync(path.join(__dirname, '../../../app/(public)/donate/online/page.js'), 'utf8');
 
-test('danamojo is an accepted donate mode; unknown values still fall back to payment-pages', () => {
+test('danamojo is an accepted donate mode and the fallback for missing/unknown values', () => {
   assert.equal(resolveDonateMode('danamojo'), 'danamojo');
   assert.equal(resolveDonateMode(' DanaMojo '), 'danamojo');
   assert.equal(resolveDonateMode('checkout'), 'checkout');
-  assert.equal(resolveDonateMode('danamojo-typo'), 'payment-pages');
-  assert.equal(resolveDonateMode(undefined), 'payment-pages');
+  assert.equal(resolveDonateMode('danamojo-typo'), 'danamojo');
+  assert.equal(resolveDonateMode(undefined), 'danamojo');
 });
 
 test('the DanaMojo NGO ID defaults to Vyoma\'s (1142) and only accepts digits', () => {

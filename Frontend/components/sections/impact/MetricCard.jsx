@@ -40,10 +40,14 @@ export function MetricCard({ value, label }) {
   return (
     <div
       ref={ref}
-      className="rounded-md border border-vyoma-blue bg-vyoma-blue p-[18px] transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:scale-[1.06] hover:bg-vyoma-blue-deep hover:shadow-hover"
+      className="flex h-full flex-col justify-between rounded-xl border border-[var(--border-subtle)] border-t-[3px] border-t-vyoma-blue bg-white p-5 shadow-card
+        transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)]
+        hover:-translate-y-0.5 hover:border-vyoma-blue/40 hover:shadow-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
-      <div className="font-sans text-[22px] font-bold text-white">{display}</div>
-      <div className="mt-1 font-sans text-[17px] text-[var(--text-inverse-muted)]">{label}</div>
+      <div className="font-display text-2xl font-semibold tracking-tight text-vyoma-blue-deep tabular-nums sm:text-[28px]">
+        {display}
+      </div>
+      <div className="mt-2 font-sans text-sm font-medium leading-snug text-charcoal/80">{label}</div>
     </div>
   );
 }

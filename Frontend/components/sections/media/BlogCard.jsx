@@ -73,10 +73,10 @@ export function BlogCard({ post, large = false }) {
           </span>
         )}
         <h3 className={`mt-3 font-sans font-bold text-vyoma-blue ${large ? 'text-[26px]' : 'text-[19px]'}`}>
-          <Link href={`/media/blog/${post.slug}`}>{post.title}</Link>
+          <Link href={`/media/blog/${post.slug}`} prefetch={false}>{post.title}</Link>
         </h3>
         <p className="mt-2 font-sans text-[15px] text-charcoal">{post.excerpt}</p>
-        <Link href={`/media/blog/${post.slug}`} className="link-underline mt-3 inline-block font-sans text-[15px] font-bold text-vyoma-blue">
+        <Link href={`/media/blog/${post.slug}`} prefetch={false} className="link-underline mt-3 inline-block font-sans text-[15px] font-bold text-vyoma-blue">
           Read more →
         </Link>
       </div>

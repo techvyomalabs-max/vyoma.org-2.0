@@ -7,14 +7,15 @@ export function ContentTypeList({ types }) {
     return <p className="font-sans text-sm text-charcoal/60">No content types found.</p>;
   }
   return (
-    <ul className="flex flex-col gap-1.5">
+    <ul className="flex flex-col gap-2">
       {types.map((type) => (
         <li key={type}>
           <Link
             href={`/admin/content/${type}`}
-            className="block rounded-md border border-[var(--border-subtle)] px-3.5 py-2.5 font-sans text-sm text-vyoma-blue hover:bg-sky-mist"
+            className="flex items-center justify-between rounded-md border border-[var(--border-subtle)] bg-white px-4 py-3 font-sans text-sm font-medium text-vyoma-blue shadow-sm transition-all duration-[var(--duration-fast)] hover:-translate-y-0.5 hover:bg-sky-mist/50 hover:shadow-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
           >
-            {type}
+            <span>{type}</span>
+            <span aria-hidden="true" className="text-charcoal/50">→</span>
           </Link>
         </li>
       ))}

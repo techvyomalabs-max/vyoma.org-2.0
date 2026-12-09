@@ -1,5 +1,9 @@
+import { cache } from 'react';
 import { apiRequest } from './apiClient.js';
 import { shouldUseMockData } from '../lib/apiConfig.js';
+
+const fetchDonationSchemes = cache(() => apiRequest('/public/donation-schemes'));
+const fetchDonationSchemeBySlug = cache((slug) => apiRequest(`/public/donation-schemes/${encodeURIComponent(slug)}`));
 
 // LLD 9.1: donation-schemes / orders / verify. Razorpay checkout + server-side
 // signature verification are NOT implemented here — this placeholder only
@@ -20,7 +24,7 @@ export async function getDonationSchemes() {
     const { DONATION_SCHEMES } = await import('@/lib/mockData/donate');
     return DONATION_SCHEMES;
   }
-  return apiRequest('/public/donation-schemes');
+  return fetchDonationSchemes();
 }
 
 // Phase D: unlike getDonationSchemes() (active-only list), this can return
@@ -34,7 +38,7 @@ export async function getDonationSchemeBySlug(slug) {
     if (!scheme) throw Object.assign(new Error('Not found'), { status: 404 });
     return { ...scheme, status: 'active' };
   }
-  return apiRequest(`/public/donation-schemes/${encodeURIComponent(slug)}`);
+  return fetchDonationSchemeBySlug(slug);
 }
 
 export async function createDonationOrder({ schemeSlug, amount, currency, donor }) {

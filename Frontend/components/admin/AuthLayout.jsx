@@ -23,10 +23,10 @@ import { MailIcon } from './authIcons';
 // already used by Modal.jsx — same tokens, not new ones.
 export function AuthLayout({ children }) {
   return (
-    <div className="flex min-h-full items-center justify-center bg-sky-mist px-4 py-10 sm:py-16">
+    <div className="flex min-h-full items-center justify-center bg-sky-tint px-4 py-10 sm:py-16">
       <div className="w-full max-w-[420px]">
-        <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-white shadow-card">
-          <div className="flex justify-center bg-vyoma-blue px-8 py-6">
+        <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white shadow-card">
+          <div className="flex justify-center bg-vyoma-blue-deep px-8 py-6">
             <Image
               src="/images/logo-white.png"
               alt="Vyoma"

@@ -8,8 +8,8 @@ export function Pagination({ page, limit, total, onPageChange }) {
   if (totalPages <= 1) return null;
 
   return (
-    <div className="flex items-center justify-between gap-3 pt-3 font-sans text-sm text-charcoal">
-      <span className="text-charcoal/60">
+    <div className="flex items-center justify-between gap-3 pt-4 font-sans text-sm text-charcoal">
+      <span className="text-charcoal/75">
         Page {page} of {totalPages} · {total} total
       </span>
       <div className="flex gap-2">
@@ -17,7 +17,7 @@ export function Pagination({ page, limit, total, onPageChange }) {
           type="button"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="rounded-md border border-[var(--border-subtle)] px-3 py-1.5 font-semibold disabled:opacity-40"
+          className="cursor-pointer rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-1.5 font-semibold shadow-sm transition-colors duration-[var(--duration-fast)] hover:bg-sky-mist/60 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
         >
           Prev
         </button>
@@ -25,7 +25,7 @@ export function Pagination({ page, limit, total, onPageChange }) {
           type="button"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="rounded-md border border-[var(--border-subtle)] px-3 py-1.5 font-semibold disabled:opacity-40"
+          className="cursor-pointer rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-1.5 font-semibold shadow-sm transition-colors duration-[var(--duration-fast)] hover:bg-sky-mist/60 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
         >
           Next
         </button>

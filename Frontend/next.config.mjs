@@ -1,6 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
+  },
   images: {
+    minimumCacheTTL: 3600,
     // Matches the URL shape s3.adapter.js builds
     // (https://<bucket>.s3.<region>.amazonaws.com/<key>) once AWS_* env vars
     // are set — next/image refuses any host not explicitly allow-listed here.

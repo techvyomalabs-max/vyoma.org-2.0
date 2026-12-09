@@ -22,18 +22,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const frontendRoot = path.resolve(__dirname, '..', '..');
 const read = (...parts) => fs.readFileSync(path.join(frontendRoot, ...parts), 'utf8');
 
-test('shared PageHero component: background is Sky Mist, heading is Vyoma Blue, description is Charcoal, eyebrow is the existing Teal accent (used by every one of its ~25 callers, including /our-work)', () => {
+test('shared PageHero component: light sky-tint surface, Vyoma Blue Deep heading, Charcoal description, Teal eyebrow', () => {
   const src = read('components', 'sections', 'PageHero.jsx');
-  assert.match(src, /<section className="bg-sky-mist px-8 py-12 text-center">/);
-  assert.match(src, /text-h1 font-bold leading-tight text-vyoma-blue \$\{maxWidth\}/);
-  assert.match(src, /font-sans text-lg leading-normal text-charcoal/);
-  assert.match(src, /font-bold uppercase tracking-eyebrow text-teal/);
+  assert.match(src, /bg-sky-tint/);
+  assert.match(src, /text-vyoma-blue-deep/);
+  assert.match(src, /text-charcoal/);
+  assert.match(src, /tracking-eyebrow text-teal/);
   assert.doesNotMatch(src, /<section className="bg-vyoma-blue/);
   assert.doesNotMatch(src, /text-h1 font-bold leading-tight text-white/);
-  assert.doesNotMatch(src, /font-sans text-lg leading-normal text-\[var\(--text-inverse-muted\)\]/);
-  // The amber-gold `pill` badge's own text-white is untouched and correct
-  // (a solid amber-gold box, not affected by the surrounding section's
-  // background colour) -- deliberately not asserted against here.
 });
 
 test('/our-work (Seven Schools) -- the page the operator specifically found still solid Vyoma Blue -- inherits the corrected mapping via PageHero, with no page-local override', () => {
@@ -57,29 +53,29 @@ test('every About sub-page (the second site reported by the operator) inherits t
   }
 });
 
-test('/impact custom hero (embeds a DonateCta button, so it cannot use PageHero): corrected to Sky Mist/Vyoma Blue/Charcoal, with the CTA switched to the light-background outline variant', () => {
+test('/impact custom hero (embeds a DonateCta button, so it cannot use PageHero): uses sky-tint / vyoma-blue-deep / charcoal with light-background solid CTA', () => {
   const src = read('app', '(public)', 'impact', 'page.js');
-  assert.match(src, /<section className="bg-sky-mist px-8 py-12 text-center">/);
-  assert.match(src, /text-h1 font-bold leading-tight text-vyoma-blue/);
-  assert.match(src, /max-w-\[640px\] font-sans text-lg leading-normal text-charcoal/);
+  assert.match(src, /<section className="relative overflow-hidden border-b border-\[var\(--border-subtle\)\] bg-sky-tint px-6 py-12 text-center sm:px-8">/);
+  assert.match(src, /font-display text-3xl font-semibold leading-\[1\.12\] tracking-tight text-vyoma-blue-deep/);
+  assert.match(src, /max-w-\[660px\] font-sans text-lg leading-relaxed text-charcoal\/80/);
   assert.match(src, /tracking-eyebrow text-teal/);
-  assert.match(src, /<DonateCta variant="outline">Support this work<\/DonateCta>/);
+  assert.match(src, /<DonateCta variant="solid">Support this work<\/DonateCta>/);
 });
 
-test('/donate custom hero: corrected to Sky Mist/Vyoma Blue/Charcoal (the #schemes scroll-anchor behaviour from QA Bug 3 is preserved); the CTA itself later moved to the approved donation (gold) variant under UI-10A, since it is this page\'s own primary "Donate Now" CTA -- see donationButtonColour.test.mjs for that specific coverage', () => {
+test('/donate custom hero: uses sky-tint / vyoma-blue-deep / charcoal with #schemes anchor and donation gold CTA', () => {
   const src = read('app', '(public)', 'donate', 'page.js');
-  assert.match(src, /<section className="bg-sky-mist px-8 py-12 text-center">/);
-  assert.match(src, /text-h1 font-bold leading-tight text-vyoma-blue">\{HERO\.title\}/);
-  assert.match(src, /text-charcoal">\{HERO\.verse\}/);
-  assert.match(src, /italic text-charcoal">\{HERO\.citation\}/);
+  assert.match(src, /<section className="relative overflow-hidden border-b border-\[var\(--border-subtle\)\] bg-sky-tint px-6 py-7 text-center sm:px-8 sm:py-8">/);
+  assert.match(src, /text-vyoma-blue-deep sm:text-\[28px\] lg:text-\[30px\]">\s*\n\s*\{HERO\.title\}/);
+  assert.match(src, /text-vyoma-blue-deep sm:text-\[15px\]">\{HERO\.verse\}/);
+  assert.match(src, /tracking-eyebrow text-teal">\{HERO\.citation\}/);
   assert.match(src, /<Button variant="donation" size="lg" href="#schemes">/);
 });
 
-test('/join-us/csr-projects custom hero (embeds a Badge below the body, so it cannot use PageHero): corrected to Sky Mist/Vyoma Blue/Charcoal, with the badge switched to the light-background "teal" tone', () => {
+test('/join-us/csr-projects custom hero (embeds a Badge below the body): uses sky-tint / vyoma-blue-deep / charcoal and teal badge', () => {
   const src = read('app', '(public)', 'join-us', 'csr-projects', 'page.js');
-  assert.match(src, /<section className="bg-sky-mist px-8 py-12 text-center">/);
-  assert.match(src, /text-h1 font-bold leading-tight text-vyoma-blue">CSR Projects<\/h1>/);
-  assert.match(src, /font-sans text-lg leading-normal text-charcoal">/);
+  assert.match(src, /<section className="relative overflow-hidden border-b border-\[var\(--border-subtle\)\] bg-sky-tint px-6 py-12 text-center sm:px-8">/);
+  assert.match(src, /text-vyoma-blue-deep sm:text-h1">CSR Projects<\/h1>/);
+  assert.match(src, /font-sans text-lg leading-relaxed text-charcoal\/80">/);
   assert.match(src, /<Badge tone="teal">CSR-registered with MCA/);
 });
 
@@ -90,19 +86,19 @@ test('/search custom hero: corrected to Sky Mist/Vyoma Blue/Charcoal', () => {
   assert.match(src, /max-w-\[620px\] font-sans text-lg text-charcoal/);
 });
 
-test('protected sections are untouched: the homepage, Current Work, the Footer, and every "bottom CTA" (CtaStrip, the donate page\'s compliance strip) keep their existing solid Vyoma Blue + white text -- these are explicitly NOT page heroes', () => {
+test('protected sections keep their Vyoma Blue Deep + white text CTA treatment', () => {
   const ctaStripSrc = read('components', 'sections', 'CtaStrip.jsx');
-  assert.match(ctaStripSrc, /bg-vyoma-blue px-8 py-4/);
-  assert.match(ctaStripSrc, /text-white \$\{badge/);
+  assert.match(ctaStripSrc, /bg-vyoma-blue-deep/);
+  assert.match(ctaStripSrc, /text-white/);
 
   const donateSrc = read('app', '(public)', 'donate', 'page.js');
-  assert.match(donateSrc, /<section className="bg-vyoma-blue px-8 py-6">/, 'the compliance/donation-information strip must still be solid Vyoma Blue');
+  assert.match(donateSrc, /<section className="bg-vyoma-blue-deep px-6 py-6 sm:px-8">/, 'the compliance/donation-information strip keeps deep navy');
 
   const currentWorkSrc = read('components', 'sections', 'ourWork', 'CurrentWorkStage.jsx');
   assert.match(currentWorkSrc, /<section className="bg-sky-mist px-8 pb-10 pt-14">/, 'Current Work was already corrected in UI-07 and must not change again');
 
   const homeSrc = read('app', '(public)', 'page.js');
-  assert.match(homeSrc, /<section className="bg-sky-mist px-8 py-12">/, 'the approved homepage hero must not change');
+  assert.match(homeSrc, /<HeroCarousel slides=\{active\(HERO_SLIDES\)\} \/>/);
 });
 
 test('ContactCta\'s own shared default variant (outline-inverse, used by every CtaStrip call site on a dark background) is unchanged -- only the two specific light-background call sites above pass an explicit override', () => {

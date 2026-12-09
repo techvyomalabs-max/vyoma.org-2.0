@@ -297,7 +297,43 @@ function countMatchesPerHref(allEntries, foldedQuery) {
 // service calls -- the same dependency-injection-by-parameter pattern this
 // codebase already uses elsewhere in place of module mocking (which this
 // project's test suite does not use).
-export async function searchPublicContent(query, { page, services = {} } = {}) {
+// PERF: the header's live suggestions call searchPublicContent() on every
+// (debounced) keystroke, and building the index costs ~14 Backend requests
+// (up to 6 blog pages + schemes + join-us + about + 4 page documents). So the
+// default-services index is cached per server process for
+// SEARCH_INDEX_TTL_MS, and concurrent callers share one in-flight build.
+// Only a fully successful build is cached -- a partial one (any source
+// failed) is used for that request but never pinned, so a Backend hiccup
+// can't hide content for the whole TTL. Callers passing their own
+// `services` (tests) always build fresh. CMS edits therefore show up in
+// search within SEARCH_INDEX_TTL_MS.
+export const SEARCH_INDEX_TTL_MS = 60_000;
+let cachedIndex = null; // { value, expiresAt }
+let inFlightIndex = null;
+
+export function __resetSearchIndexCacheForTests() {
+  cachedIndex = null;
+  inFlightIndex = null;
+}
+
+async function getDefaultSearchIndex() {
+  if (cachedIndex && cachedIndex.expiresAt > Date.now()) return cachedIndex.value;
+  if (!inFlightIndex) {
+    inFlightIndex = buildSearchIndex({})
+      .then((value) => {
+        if (value.sourceErrors.length === 0) {
+          cachedIndex = { value, expiresAt: Date.now() + SEARCH_INDEX_TTL_MS };
+        }
+        return value;
+      })
+      .finally(() => {
+        inFlightIndex = null;
+      });
+  }
+  return inFlightIndex;
+}
+
+async function buildSearchIndex(services) {
   const {
     fetchBlogPosts = defaultFetchBlogPosts,
     fetchSchemes = defaultFetchSchemes,
@@ -368,6 +404,15 @@ export async function searchPublicContent(query, { page, services = {} } = {}) {
     ...leadershipEntries,
     ...(Array.isArray(expandedEntries) ? expandedEntries : []),
   ];
+
+  return { allEntries, sourceErrors, truncated };
+}
+
+export async function searchPublicContent(query, { page, services = {} } = {}) {
+  const hasCustomServices = Object.keys(services).length > 0;
+  const { allEntries, sourceErrors, truncated } = hasCustomServices
+    ? await buildSearchIndex(services)
+    : await getDefaultSearchIndex();
 
   const base = searchEntriesSmart(allEntries, query, { page });
 

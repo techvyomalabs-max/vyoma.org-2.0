@@ -195,6 +195,7 @@ test('POST /admin/photo-processing returns 503 BACKGROUND_REMOVAL_NOT_CONFIGURED
       const { res, body } = await enqueue(token, { sourceUrl: 'https://vyoma.org/x.png' });
       assert.equal(res.status, 503);
       assert.equal(body.code, 'BACKGROUND_REMOVAL_NOT_CONFIGURED');
+      assert.match(body.message, /turned off on this server/, 'the message names the kill switch, not missing storage');
       assert.equal(await PhotoProcessingJobModel.countDocuments({}), before, 'no job may be created while the kill switch is off');
     });
   });

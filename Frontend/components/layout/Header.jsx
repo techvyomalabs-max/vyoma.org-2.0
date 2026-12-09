@@ -161,7 +161,7 @@ export function Header() {
             <Image src="/images/Vyoma_logo.png" alt="Vyoma" width={1552} height={754} priority className="h-10 w-auto sm:h-11" />
           </Link>
 
-          <div ref={navRowRef} className="hidden md:flex items-center gap-5 lg:gap-6">
+          <div ref={navRowRef} className="hidden shrink-0 md:flex items-center gap-3.5 lg:gap-5 xl:gap-6">
             {NAV.map((item) => (
               <NavItem
                 key={item.label}
@@ -177,13 +177,13 @@ export function Header() {
             </NavLink>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="hidden md:flex items-center gap-3 border-l border-[var(--border-subtle)] pl-4">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <div className="hidden shrink-0 md:flex items-center gap-3 border-l border-[var(--border-subtle)] pl-4">
               <SearchBox tone="light" />
               <button
                 type="button"
                 onClick={openDonate}
-                className="cursor-pointer rounded-lg border border-sky-accent/80 bg-vyoma-blue px-4.5 py-2 font-sans text-sm font-semibold text-white ring-2 ring-vyoma-blue/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_2px_8px_rgba(0,113,190,0.28)]
+                className="shrink-0 whitespace-nowrap cursor-pointer rounded-lg border border-sky-accent/80 bg-vyoma-blue px-4.5 py-2 font-sans text-sm font-semibold text-white ring-2 ring-vyoma-blue/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_2px_8px_rgba(0,113,190,0.28)]
                   transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)]
                   hover:border-sky-accent hover:bg-vyoma-blue-deep hover:ring-vyoma-blue/35 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(0,51,136,0.32)]
                   focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
@@ -445,7 +445,7 @@ function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
         aria-expanded={isOpen}
         aria-controls={dropdownId}
         onClick={() => setOpenItem(isOpen ? null : item.label)}
-        className={`inline-flex cursor-pointer items-center gap-1.5 border-b-2 bg-transparent px-1 py-1.5 font-sans text-[15px] transition-colors duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+        className={`inline-flex shrink-0 whitespace-nowrap cursor-pointer items-center gap-1 border-b-2 bg-transparent px-1 py-1.5 font-sans text-[14px] xl:text-[15px] transition-colors duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
           active || isOpen
             ? 'border-vyoma-blue font-semibold text-vyoma-blue-deep'
             : 'border-transparent font-medium text-charcoal hover:border-vyoma-blue/30 hover:text-vyoma-blue-deep'
@@ -541,7 +541,7 @@ function NavLink({ href, active, children }) {
     <Link
       href={href}
       prefetch={false}
-      className={`border-b-2 px-1 py-1.5 font-sans text-[15px] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+      className={`shrink-0 whitespace-nowrap border-b-2 px-1 py-1.5 font-sans text-[14px] xl:text-[15px] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
         active
           ? 'border-vyoma-blue font-semibold text-vyoma-blue-deep'
           : 'border-transparent font-medium text-charcoal hover:border-vyoma-blue/30 hover:text-vyoma-blue-deep'
@@ -662,67 +662,94 @@ function SearchBox({ onNavigate, tone = 'light' } = {}) {
       onKeyDown={(e) => {
         if (e.key === 'Escape') setOpen(false);
       }}
-      className="relative flex items-center"
+      className={isDark ? 'relative w-full' : 'relative flex items-center'}
     >
-      {open && (
-        <div className="relative flex items-center">
-          <input
-            autoFocus
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') submit();
-            }}
-            onBlur={() => !value && setOpen(false)}
-            aria-label="Search the site"
-            placeholder="Ask or search anything…"
-            className={
-              isDark
-                ? 'mr-2 w-full min-w-[200px] rounded-lg border border-white/40 bg-white/12 px-3 py-1.5 pr-7 font-sans text-sm text-white outline-none placeholder:text-white/75 transition-colors duration-[var(--duration-fast)] focus:border-white/80 focus:bg-white/20'
-                : 'mr-2 w-[210px] rounded-lg border border-vyoma-blue/30 bg-sky-tint px-3 py-1.5 pr-7 font-sans text-sm text-charcoal outline-none placeholder:text-charcoal/60 transition-colors duration-[var(--duration-fast)] focus:border-vyoma-blue focus:bg-white sm:w-[250px]'
-            }
-          />
-          {value && (
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => setValue('')}
-              aria-label="Clear search"
-              className={`absolute right-3.5 rounded-full p-0.5 text-xs ${
-                isDark ? 'text-white/75 hover:text-white' : 'text-charcoal/50 hover:text-charcoal'
-              }`}
-            >
-              ✕
-            </button>
-          )}
-        </div>
-      )}
       <button
         type="button"
+        onMouseDown={(e) => {
+          if (open && !value) e.preventDefault();
+        }}
         onClick={() => {
           if (open && value.trim()) submit();
           else setOpen((o) => !o);
         }}
         aria-label="Search"
+        aria-expanded={open}
         className={
           isDark
-            ? 'flex cursor-pointer items-center rounded-full p-2 text-white transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-white/10 hover:text-sky-mist focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
-            : 'flex cursor-pointer items-center rounded-full p-2 text-vyoma-blue-deep transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-sky-mist hover:text-vyoma-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue'
+            ? 'flex cursor-pointer items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 py-2 font-sans text-sm font-medium text-white transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-white/15 hover:text-sky-mist focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+            : `flex shrink-0 cursor-pointer items-center rounded-full p-2 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+                open ? 'bg-sky-mist text-vyoma-blue' : 'text-vyoma-blue-deep hover:bg-sky-mist hover:text-vyoma-blue'
+              }`
         }
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <circle cx="11" cy="11" r="7" />
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
         </svg>
+        {isDark && <span>Search Vyoma…</span>}
       </button>
 
       {open && (
         <div
-          onMouseDown={(e) => e.preventDefault()}
-          className={`absolute top-[calc(100%+10px)] z-50 rounded-xl border border-[var(--border-subtle)] bg-white/95 p-3 shadow-hover ring-1 ring-vyoma-blue/10 backdrop-blur-md ${
-            isDark ? 'left-0 right-0' : 'right-0 w-[330px] sm:w-[370px]'
-          }`}
+          onMouseDown={(e) => {
+            if (e.target.tagName !== 'INPUT') e.preventDefault();
+          }}
+          className={
+            isDark
+              ? 'mt-2 w-full rounded-xl border border-white/25 bg-white/95 p-3 shadow-hover ring-1 ring-vyoma-blue/10 backdrop-blur-md'
+              : 'absolute right-0 top-[calc(100%+10px)] z-50 w-[340px] rounded-xl border border-[var(--border-subtle)] bg-white/95 p-3 shadow-hover ring-1 ring-vyoma-blue/10 backdrop-blur-md sm:w-[410px]'
+          }
         >
+          <div className="relative mb-2.5 flex items-center">
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              className="pointer-events-none absolute left-3 text-vyoma-blue/70"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              autoFocus
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') submit();
+              }}
+              onBlur={() => !value && setOpen(false)}
+              aria-label="Search the site"
+              placeholder="Ask or search anything…"
+              className="w-full rounded-lg border border-vyoma-blue/25 bg-sky-tint py-2 pl-9 pr-14 font-sans text-sm text-charcoal outline-none placeholder:text-charcoal/60 transition-colors duration-[var(--duration-fast)] focus:border-vyoma-blue focus:bg-white focus:ring-2 focus:ring-vyoma-blue/15"
+            />
+            {value && (
+              <div className="absolute right-1.5 flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setValue('')}
+                  aria-label="Clear search"
+                  className="rounded-full p-1 text-xs text-charcoal/55 hover:bg-sky-mist hover:text-charcoal"
+                >
+                  ✕
+                </button>
+                <button
+                  type="button"
+                  onClick={submit}
+                  aria-label="Submit search"
+                  className="rounded-md bg-vyoma-blue px-2 py-0.5 font-sans text-xs font-semibold text-white hover:bg-vyoma-blue-deep"
+                >
+                  Go
+                </button>
+              </div>
+            )}
+          </div>
+
           <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
             <span className="inline-flex items-center gap-1.5 font-sans text-[11px] font-bold uppercase tracking-eyebrow text-teal">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-vyoma-blue" />

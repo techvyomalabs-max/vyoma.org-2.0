@@ -76,11 +76,9 @@ function KpiStat({ value, label }) {
 export function KpiDashboard({ input, impact }) {
   const metrics = getDashboardMetrics(input, impact);
   return (
-    <section className="bg-white px-6 pb-2 pt-10 sm:px-8">
+    <section className="bg-white px-6 pb-4 pt-7 sm:px-8">
       <div
-        className="mx-auto grid max-w-[1240px] grid-cols-1 items-center gap-8 rounded-2xl border border-[var(--border-subtle)] bg-sky-tint p-8 shadow-card
-          sm:grid-cols-2
-          lg:grid-cols-[minmax(260px,1.3fr)_minmax(220px,1fr)_minmax(180px,0.9fr)_minmax(180px,0.9fr)]"
+        className="mx-auto grid max-w-[1240px] grid-cols-1 items-center gap-7 rounded-2xl border border-vyoma-blue/12 bg-gradient-to-br from-sky-mist/80 via-sky-tint to-white p-6 shadow-card sm:grid-cols-2 sm:p-7 lg:grid-cols-[minmax(260px,1.3fr)_minmax(220px,1fr)_minmax(180px,0.9fr)_minmax(180px,0.9fr)]"
       >
         <KpiBars bars={metrics.bars} />
         <KpiGauge transformedIndividuals={metrics.transformedIndividuals} />

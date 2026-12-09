@@ -55,9 +55,9 @@ test('every About sub-page (the second site reported by the operator) inherits t
 
 test('/impact custom hero (embeds a DonateCta button, so it cannot use PageHero): uses sky-tint / vyoma-blue-deep / charcoal with light-background solid CTA', () => {
   const src = read('app', '(public)', 'impact', 'page.js');
-  assert.match(src, /<section className="relative overflow-hidden border-b border-\[var\(--border-subtle\)\] bg-sky-tint px-6 py-12 text-center sm:px-8">/);
-  assert.match(src, /font-display text-3xl font-semibold leading-\[1\.12\] tracking-tight text-vyoma-blue-deep/);
-  assert.match(src, /max-w-\[660px\] font-sans text-lg leading-relaxed text-charcoal\/80/);
+  assert.match(src, /<section className="relative overflow-hidden border-b border-\[var\(--border-subtle\)\] bg-sky-tint px-6 py-6 text-center .*sm:px-8 sm:py-7">/);
+  assert.match(src, /font-display text-2xl font-semibold leading-\[1\.12\] tracking-tight text-vyoma-blue-deep/);
+  assert.match(src, /max-w-\[660px\] font-sans text-sm leading-relaxed text-charcoal\/80/);
   assert.match(src, /tracking-eyebrow text-teal/);
   assert.match(src, /<DonateCta variant="solid">Support this work<\/DonateCta>/);
 });

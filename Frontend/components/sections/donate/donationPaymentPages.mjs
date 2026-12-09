@@ -9,6 +9,11 @@
 // 'checkout': the on-site form with embedded Razorpay Checkout (needs
 // RAZORPAY_KEY_ID/SECRET on the backend and NEXT_PUBLIC_RAZORPAY_KEY_ID here).
 // Kept so it can be switched back on without a code change.
+//
+// 'danamojo': the Donate box links to /donate/online, which hosts the
+// DanaMojo donation widget the original vyoma.org uses on its scheme pages
+// (NGO ID 1142). DanaMojo takes the payment and sends the donor its own
+// receipt; this site's backend is not involved.
 
 // The live pages already used on https://vyoma.org/donors/.
 export const DEFAULT_PAYMENT_PAGE_URLS = Object.freeze({
@@ -18,8 +23,23 @@ export const DEFAULT_PAYMENT_PAGE_URLS = Object.freeze({
 
 const ALLOWED_HOSTS = new Set(['pages.razorpay.com', 'rzp.io']);
 
+const DONATE_MODES = new Set(['payment-pages', 'checkout', 'danamojo']);
+
 export function resolveDonateMode(raw) {
-  return String(raw || '').trim().toLowerCase() === 'checkout' ? 'checkout' : 'payment-pages';
+  const mode = String(raw || '').trim().toLowerCase();
+  return DONATE_MODES.has(mode) ? mode : 'payment-pages';
+}
+
+// The DanaMojo NGO ID from the widget code the DanaMojo dashboard gives
+// Vyoma (shared by the Technology team, Oct 2026).
+export const DEFAULT_DANAMOJO_NGO_ID = '1142';
+export const DANAMOJO_WIDGET_SRC = 'https://danamojo.org/dm/js/widget.js';
+
+// Digits only -- the value is written into the page as an attribute the
+// widget script reads, so anything else falls back to the known ID.
+export function resolveDanamojoNgoId(raw) {
+  const value = String(raw || '').trim();
+  return /^[0-9]{1,10}$/.test(value) && Number(value) > 0 ? value : DEFAULT_DANAMOJO_NGO_ID;
 }
 
 // Only an https Razorpay-hosted link is accepted, so a typo or a wrong value

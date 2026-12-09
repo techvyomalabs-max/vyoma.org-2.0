@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/common/Button';
 import { createDonationOrder, verifyDonation } from '@/services/donationService';
 import { loadRazorpayScript } from '@/lib/loadRazorpayScript';
+import { danamojoHref } from './danamojoProducts.mjs';
 import { DEFAULT_PAYMENT_PAGE_URLS, resolveDonateMode, resolvePaymentPageUrl } from './donationPaymentPages.mjs';
 
 const PRESETS = [1000, 2500, 5000, 10000];
@@ -26,7 +27,7 @@ const PATHS = [
 
 export function QuickDonate(props) {
   if (DONATE_MODE === 'checkout') return <QuickDonateCheckout {...props} />;
-  if (DONATE_MODE === 'danamojo') return <QuickDonateDanamojo />;
+  if (DONATE_MODE === 'danamojo') return <QuickDonateDanamojo schemeSlug={props.schemeSlug} />;
   return <QuickDonatePaymentPages />;
 }
 
@@ -34,7 +35,7 @@ export function QuickDonate(props) {
 // /donate/online, which hosts the DanaMojo widget. A plain <a> (full page
 // load), not next/link: the widget script only initialises on a fresh page
 // load -- see DanamojoWidget.jsx.
-function QuickDonateDanamojo() {
+function QuickDonateDanamojo({ schemeSlug = null }) {
   return (
     <section className="bg-white px-8 py-12">
       <div className="mx-auto max-w-[460px] rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-6 py-[26px] text-center">
@@ -43,7 +44,7 @@ function QuickDonateDanamojo() {
           Give once or every month, from India or abroad. Your donation receipt is emailed to you after the payment.
         </p>
         <a
-          href="/donate/online"
+          href={danamojoHref(schemeSlug)}
           className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-donation-gold bg-donation-gold px-[22px] py-[11px] font-sans text-base font-semibold text-donation-ink transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:border-donation-gold-hover hover:bg-donation-gold-hover hover:shadow-hover"
         >
           Donate Now

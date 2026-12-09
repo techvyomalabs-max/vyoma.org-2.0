@@ -317,6 +317,28 @@ test('PATCH /admin/donations/schemes/:slug rejects an image without a url, but a
   assert.equal(clearImage.body.data.image, null);
 });
 
+test('PATCH /admin/donations/schemes/:slug sets DanaMojo product IDs from what the admin types, rejects non-numbers, and clears back to the built-in list', async () => {
+  const token = await adminToken('scheme-danamojo');
+  await createScheme(token, { slug: 'danamojo-scheme', name: 'X', description: 'Y' });
+
+  const bad = await updateScheme(token, 'danamojo-scheme', { danamojoProductIds: '7883, abc' });
+  assert.equal(bad.res.status, 422);
+  assert.ok(bad.body.fieldErrors?.danamojoProductIds || bad.body.errors?.danamojoProductIds || bad.body.message);
+
+  const set = await updateScheme(token, 'danamojo-scheme', { danamojoProductIds: '7883, 7884 7885, 7883' });
+  assert.equal(set.res.status, 200);
+  assert.deepEqual(set.body.data.danamojoProductIds, [7883, 7884, 7885]);
+
+  const pub = await fetch(`${env.baseUrl}/api/v1/public/donation-schemes/danamojo-scheme`).then((r) => r.json());
+  assert.deepEqual(pub.data.danamojoProductIds, [7883, 7884, 7885], 'the public scheme carries the admin-set IDs');
+
+  const cleared = await updateScheme(token, 'danamojo-scheme', { danamojoProductIds: '' });
+  assert.equal(cleared.res.status, 200);
+  assert.ok(!cleared.body.data.danamojoProductIds || cleared.body.data.danamojoProductIds.length === 0);
+  const pubCleared = await fetch(`${env.baseUrl}/api/v1/public/donation-schemes/danamojo-scheme`).then((r) => r.json());
+  assert.equal('danamojoProductIds' in pubCleared.data, false, 'cleared -> the site uses its built-in list');
+});
+
 test('PATCH /admin/donations/schemes/:slug on success records an audit log entry listing the changed fields', async () => {
   const user = await createTestUser({ email: 'donations-scheme-audit-update@example.test', roleKey: 'admin' });
   const token = signAccessToken(user, adminRole);

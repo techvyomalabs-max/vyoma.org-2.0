@@ -18,6 +18,11 @@ const donationSchemeSchema = new mongoose.Schema(
     // pre-existing array order in seedData/donate.js (see runSeed.js) so the
     // migration changes nothing visible until an admin actually reorders.
     displayOrder: { type: Number, default: 0 },
+    // DanaMojo product IDs shown on /donate/online?scheme=<slug>, set by an
+    // admin on the Donation Schemes page. Not set (or empty) means the site
+    // uses its built-in list for the scheme (Frontend danamojoProducts.mjs,
+    // copied from the original vyoma.org pages).
+    danamojoProductIds: { type: [Number], default: undefined },
   },
   { timestamps: true }
 );

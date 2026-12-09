@@ -13,11 +13,11 @@ test('defaults to the original vyoma.org Payment Pages (Indian/80G and Foreign/F
   assert.equal(DEFAULT_PAYMENT_PAGE_URLS.foreign, 'https://pages.razorpay.com/pl_NpHy5BACaUHqnH/view');
 });
 
-test('payment-pages is the default mode; only an explicit "checkout" turns the on-site form on', () => {
-  assert.equal(resolveDonateMode(undefined), 'payment-pages');
-  assert.equal(resolveDonateMode(''), 'payment-pages');
+test('danamojo is the default mode; payment-pages and checkout are only used when set explicitly', () => {
+  assert.equal(resolveDonateMode(undefined), 'danamojo');
+  assert.equal(resolveDonateMode(''), 'danamojo');
   assert.equal(resolveDonateMode('payment-pages'), 'payment-pages');
-  assert.equal(resolveDonateMode('something-else'), 'payment-pages');
+  assert.equal(resolveDonateMode('something-else'), 'danamojo');
   assert.equal(resolveDonateMode('checkout'), 'checkout');
   assert.equal(resolveDonateMode(' Checkout '), 'checkout');
 });

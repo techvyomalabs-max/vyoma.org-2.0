@@ -227,6 +227,65 @@ Notes:
 
 ---
 
+## 12. Staging server (staging.vyoma.org)
+
+A **separate** Lightsail instance that runs the `Staging` branch, so changes
+can be checked on a real server before they reach `main`. It uses the same
+scripts as production; nothing is shared with the production instance.
+
+Flow: merge to `Staging` → **CI** → only if CI passes, **Deploy Staging to
+Lightsail** (`.github/workflows/deploy-lightsail-staging.yml`) runs
+`deploy.sh` on the staging server for that exact commit.
+
+1. **Instance:** steps 1–3 above, with **Name** `vyoma-org-staging`, plan
+   **2 GB**, its own **static IP** (`vyoma-org-staging-ip`).
+2. **Atlas:** step 4 with the staging static IP, comment `vyoma-org lightsail staging`.
+3. **Setup:** step 5 with the staging domains:
+   ```bash
+   bash setup-server.sh staging.vyoma.org api.staging.vyoma.org
+   ```
+4. **Environment files:** step 6, copying values from production, except:
+
+   | File | Variable | Staging value |
+   |---|---|---|
+   | backend.env | `NODE_ENV` | `staging` |
+   | backend.env | `CORS_ORIGIN`, `FRONTEND_PUBLIC_URL` | `https://staging.vyoma.org` |
+   | backend.env | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | **new** random values (`openssl rand -hex 48`), never production's |
+   | frontend.env | `NEXT_PUBLIC_API_BASE_URL` | `https://api.staging.vyoma.org/api/v1` |
+
+   While production and staging share one database (`vyoma_2_0_test`),
+   anything changed in the staging admin **also changes the production
+   site**, and staging must use the same S3 bucket/CloudFront settings, or
+   images would be missing on one side.
+5. **DNS** (step 7): `staging.vyoma.org` and `api.staging.vyoma.org` → the
+   **staging** static IP. Leave every other `vyoma.org` record alone.
+6. **HTTPS** (step 8):
+   ```bash
+   sudo certbot --nginx -d staging.vyoma.org -d api.staging.vyoma.org --redirect
+   ```
+7. **First deploy** by hand (step 9):
+   ```bash
+   BACKUP_REF=auto MIGRATION=no bash ~/vyoma/repo/deploy/lightsail/deploy.sh origin/Staging
+   ```
+8. **Automatic deploys:** on the **staging** server run
+   `bash ~/vyoma/repo/deploy/lightsail/setup-deploy-key.sh` (a new key, never
+   production's), then add these GitHub secrets — note the `STAGING` names:
+
+   | Secret | Value |
+   |---|---|
+   | `LIGHTSAIL_STAGING_IP` | the staging static IP |
+   | `LIGHTSAIL_STAGING_USER` | `ubuntu` |
+   | `LIGHTSAIL_STAGING_SSH_KEY` | the private key the script printed (the script labels it `LIGHTSAIL_SSH_KEY`; save it under the `STAGING` name instead) |
+   | `LIGHTSAIL_STAGING_HOST_FINGERPRINT` | optional: the `SHA256:…` line it printed |
+
+   Check: merge anything to `Staging` → Actions shows *CI*, then
+   *Deploy Staging to Lightsail*.
+
+To pause only staging deploys: Actions → *Deploy Staging to Lightsail* →
+**⋯ → Disable workflow**.
+
+---
+
 ## Day-to-day
 
 | Task | Command |

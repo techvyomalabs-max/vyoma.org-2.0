@@ -1,6 +1,22 @@
+// Optional media CDN (CloudFront) hostname, e.g. d1234abcd.cloudfront.net --
+// must match the backend's AWS_S3_PUBLIC_URL. Exact hostname only (never a
+// *.cloudfront.net wildcard: anyone can create a distribution, and next/image
+// would then optimise their images on our server). Read at build time.
+const MEDIA_CDN_HOSTNAME = (() => {
+  const raw = (process.env.NEXT_PUBLIC_MEDIA_CDN_HOSTNAME || '').trim().toLowerCase();
+  return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(raw) ? raw : null;
+})();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
+  },
   images: {
+    minimumCacheTTL: 3600,
     // Matches the URL shape s3.adapter.js builds
     // (https://<bucket>.s3.<region>.amazonaws.com/<key>) once AWS_* env vars
     // are set — next/image refuses any host not explicitly allow-listed here.
@@ -10,6 +26,7 @@ const nextConfig = {
     // Awards photos are still hosted on, pending a future S3 re-host.
     remotePatterns: [
       { protocol: 'https', hostname: '*.s3.*.amazonaws.com' },
+      ...(MEDIA_CDN_HOSTNAME ? [{ protocol: 'https', hostname: MEDIA_CDN_HOSTNAME }] : []),
       { protocol: 'http', hostname: 'vyoma.org' },
       { protocol: 'https', hostname: 'vyoma.org' },
       { protocol: 'http', hostname: 'www.vyoma.org' },

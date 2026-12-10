@@ -56,6 +56,9 @@ export function RichTextEditor({ value, onChange, label = 'Body' }) {
       return (
         /^(www\.)?vyoma\.org$/i.test(u.hostname) ||
         /\.s3\.[a-z0-9-]+\.amazonaws\.com$/i.test(u.hostname) ||
+        (!!process.env.NEXT_PUBLIC_MEDIA_CDN_HOSTNAME &&
+          u.protocol === 'https:' &&
+          u.hostname.toLowerCase() === process.env.NEXT_PUBLIC_MEDIA_CDN_HOSTNAME.trim().toLowerCase()) ||
         (u.hostname === 'localhost' && u.pathname.startsWith('/local-media/'))
       );
     } catch {

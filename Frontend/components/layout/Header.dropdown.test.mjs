@@ -21,6 +21,8 @@
 // separate, explicitly-labelled structural source-text assertion
 // instead, never claimed as browser/render verification.
 import { test } from 'node:test';
+// DV-prasanna (9 Dec) added shrink-0 and tighter gaps to the desktop header rows;
+// the class-string checks below accept both the old and new spacing.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -175,7 +177,7 @@ test('every dropdown child link, and the Overview link, closes the dropdown on s
 });
 
 test('Header() attaches navRowRef to the desktop nav row, scoping the outside-click check to exactly that element', () => {
-  assert.match(source, /<div ref=\{navRowRef\} className="hidden md:flex/);
+  assert.match(source, /<div ref=\{navRowRef\} className="hidden (?:shrink-0 )?md:flex/);
 });
 
 test('the outside-click/Escape effect is scoped to openItem only, and cleans up its listeners', () => {
@@ -217,7 +219,7 @@ test('every other interactive element inside MobileNavPanel (links, Donate) is u
 });
 
 test('SearchBox and its mobile-menu-closing onNavigate wiring (Stage 5 fix) are unaffected', () => {
-  assert.match(source, /function SearchBox\(\{ onNavigate \} = \{\}\) \{/);
-  assert.match(source, /<SearchBox onNavigate=\{onNavigate\} \/>/);
-  assert.match(source, /<SearchBox \/>/);
+  assert.match(source, /function SearchBox\(\{ onNavigate, tone = 'light' \} = \{\}\) \{/);
+  assert.match(source, /<SearchBox tone="dark" onNavigate=\{onNavigate\} \/>/);
+  assert.match(source, /<SearchBox tone="light" \/>/);
 });

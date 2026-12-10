@@ -28,18 +28,23 @@ export default async function MediaPage() {
         body="How Vyoma's work is seen, shared, and remembered, our writing, our press coverage, and moments from the field."
       />
 
-      <section className="bg-white px-8 py-12">
-        <div
-          className="mx-auto grid max-w-[1100px] gap-5"
-          style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}
-        >
+      <section className="bg-white px-6 py-12 sm:px-8">
+        <div className="mx-auto grid max-w-[1240px] gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {MEDIA_SECTIONS.map((s) => (
-            <div key={s.title} className="rounded-md bg-sky-mist p-[24px_22px]">
-              <Link href={s.href} className="font-sans text-lg font-bold text-vyoma-blue">
-                {s.title}
-              </Link>
-              <p className="mt-2 font-sans text-[15px] text-charcoal">{s.body}</p>
-            </div>
+            <Link
+              key={s.title}
+              href={s.href}
+              className="group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] border-t-[3px] border-t-vyoma-blue bg-white p-6 shadow-card transition-all duration-[var(--duration-normal)] hover:-translate-y-0.5 hover:border-vyoma-blue/40 hover:shadow-hover"
+            >
+              <div>
+                <div className="font-display text-xl font-semibold text-vyoma-blue-deep">{s.title}</div>
+                <p className="mt-2 font-sans text-[15px] leading-relaxed text-charcoal/80">{s.body}</p>
+              </div>
+              <span className="mt-5 inline-flex items-center gap-1.5 border-t border-[var(--border-subtle)] pt-3.5 font-sans text-sm font-semibold text-vyoma-blue">
+                <span>View {s.title}</span>
+                <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
+              </span>
+            </Link>
           ))}
         </div>
       </section>

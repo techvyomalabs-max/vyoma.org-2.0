@@ -40,7 +40,7 @@ export function GalleryLightbox({ albums, videos = [] }) {
 
   return (
     <>
-      <div className="grid gap-6" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(320px,1fr))' }}>
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {albums.map((album) => {
           const images = Array.isArray(album.images) ? album.images : null;
           const count = albumPhotoCount(album);
@@ -123,10 +123,7 @@ export function GalleryLightbox({ albums, videos = [] }) {
             </button>
           </div>
 
-          <div
-            className="mx-auto mt-8 grid w-full max-w-[1100px] gap-5"
-            style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))' }}
-          >
+          <div className="mx-auto mt-8 grid w-full max-w-[1100px] grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {Array.isArray(openAlbum.images) ? (
               openAlbum.images.map((img, i) => (
                 <div key={img.attachmentId ?? i}>

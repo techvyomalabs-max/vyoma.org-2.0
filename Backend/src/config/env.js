@@ -212,6 +212,12 @@ export const env = {
     bucket: process.env.AWS_S3_BUCKET || null,
     accessKeyId: process.env.AWS_ACCESS_KEY_ID || null,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || null,
+    // Optional CDN (CloudFront) origin that serves this bucket, e.g.
+    // https://d1234abcd.cloudfront.net or https://media.vyoma.org. When set,
+    // new uploads get links on this origin instead of the direct S3 URL, so
+    // the bucket itself can stay private (CloudFront Origin Access Control).
+    // Unset = old behaviour (direct public S3 links). See mediaPublicOrigin().
+    publicUrl: process.env.AWS_S3_PUBLIC_URL || null,
   },
   smtp: {
     host: process.env.SMTP_HOST || null,
@@ -272,6 +278,31 @@ if (!env.frontendPublicUrl && env.nodeEnv !== 'development') {
 }
 
 export const isRazorpayConfigured = () => !!(env.razorpay.keyId && env.razorpay.keySecret);
+// Normalises AWS_S3_PUBLIC_URL to a bare https origin (no path, query or
+// trailing slash). Anything else -- http, a path, credentials, garbage --
+// is refused (null), so a typo never produces broken or insecure media links:
+// uploads simply keep using direct S3 links and a warning is logged once.
+export function parseMediaPublicOrigin(raw) {
+  if (!raw) return null;
+  let u;
+  try {
+    u = new URL(String(raw).trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash) return null;
+  if (u.pathname !== '/' && u.pathname !== '') return null;
+  return u.origin;
+}
+const MEDIA_PUBLIC_ORIGIN = parseMediaPublicOrigin(env.s3.publicUrl);
+if (env.s3.publicUrl && !MEDIA_PUBLIC_ORIGIN) {
+  console.warn(
+    '[env] AWS_S3_PUBLIC_URL is ignored: it must be a plain https origin such as https://d1234abcd.cloudfront.net (no path). Media links will use the direct S3 URL.'
+  );
+}
+export const mediaPublicOrigin = () => MEDIA_PUBLIC_ORIGIN;
+export const mediaPublicHostname = () => (MEDIA_PUBLIC_ORIGIN ? new URL(MEDIA_PUBLIC_ORIGIN).hostname : null);
+
 export const isS3Configured = () => !!(env.s3.region && env.s3.bucket && env.s3.accessKeyId && env.s3.secretAccessKey);
 export const isBackgroundRemovalEnabled = () => env.backgroundRemovalEnabled;
 // SMTP_FROM is required alongside the connection settings -- a transporter

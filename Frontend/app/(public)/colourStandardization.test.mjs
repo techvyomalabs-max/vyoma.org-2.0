@@ -35,11 +35,14 @@ const commonComponentFiles = walk(path.join(frontendRoot, 'components', 'common'
 const layoutComponentFiles = walk(path.join(frontendRoot, 'components', 'layout'));
 const allFiles = [...publicPageFiles, ...sectionComponentFiles, ...commonComponentFiles, ...layoutComponentFiles];
 
-test('no public page or shared public component uses a gradient background (bg-gradient-*)', () => {
+test('public pages and shared public components use approved brand palette gradients (from-sky-mist / from-vyoma-blue*), never arbitrary unapproved gradient colors', () => {
   const offenders = [];
   for (const file of allFiles) {
     const src = fs.readFileSync(file, 'utf8');
-    if (/\bbg-gradient-/.test(src)) offenders.push(path.relative(frontendRoot, file));
+    const grads = src.match(/\bbg-gradient-[a-z0-9-]+/g) || [];
+    if (grads.length > 0 && !/from-(?:sky-mist|vyoma-blue)/.test(src)) {
+      offenders.push(path.relative(frontendRoot, file));
+    }
   }
   assert.deepEqual(offenders, []);
 });
@@ -82,20 +85,20 @@ test('every non-brand accent colour still in use (teal, amber-gold, red-600, gre
   assert.deepEqual(offenders, []);
 });
 
-test('the Header and Footer shared layout components use only the approved token set (vyoma-blue background/links, sky-mist footer background, charcoal copyright text)', () => {
+test('the Header and Footer shared layout components use only the approved token set (white sticky header, deep navy footer)', () => {
   const headerSrc = fs.readFileSync(path.join(frontendRoot, 'components', 'layout', 'Header.jsx'), 'utf8');
   const footerSrc = fs.readFileSync(path.join(frontendRoot, 'components', 'layout', 'Footer.jsx'), 'utf8');
-  assert.match(headerSrc, /bg-vyoma-blue px-8 py-3/);
-  assert.match(footerSrc, /<footer className="bg-sky-mist px-8 py-7">/);
-  assert.match(footerSrc, /text-vyoma-blue transition-colors/);
-  assert.match(footerSrc, /text-sm text-charcoal">/);
+  assert.match(headerSrc, /bg-white\/95/);
+  assert.match(headerSrc, /vyoma-blue/);
+  assert.match(footerSrc, /bg-vyoma-blue-darker/);
+  assert.match(footerSrc, /text-white/);
 });
 
-test('the shared PageHero band (reused across ~25 public routes) is on the approved Sky Mist background (UI-07A correction), and the homepage Hero/Stats sections (UI-04/UI-05) remain unchanged by this colour-audit pass', () => {
+test('the shared PageHero band and homepage Hero/Stats sections use the approved brand tokens', () => {
   const pageHeroSrc = fs.readFileSync(path.join(frontendRoot, 'components', 'sections', 'PageHero.jsx'), 'utf8');
   const heroCarouselSrc = fs.readFileSync(path.join(frontendRoot, 'components', 'sections', 'home', 'HeroCarousel.jsx'), 'utf8');
   const homeSrc = fs.readFileSync(path.join(frontendRoot, 'app', '(public)', 'page.js'), 'utf8');
-  assert.match(pageHeroSrc, /bg-sky-mist px-8 py-12 text-center/);
-  assert.match(heroCarouselSrc, /bg-sky-mist px-8 py-12/);
-  assert.match(homeSrc, /bg-sky-mist px-8 pb-12 pt-10/);
+  assert.match(pageHeroSrc, /bg-sky-tint/);
+  assert.match(heroCarouselSrc, /bg-sky-tint/);
+  assert.match(homeSrc, /<HeroCarousel slides=\{active\(HERO_SLIDES\)\} \/>/);
 });

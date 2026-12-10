@@ -8,7 +8,7 @@ import { createDonationOrder, verifyDonation } from '@/services/donationService'
 import { loadRazorpayScript } from '@/lib/loadRazorpayScript';
 import { danamojoHref } from './danamojoProducts.mjs';
 import { DONATION_LINK_CLASS } from './donationLink.mjs';
-import { DEFAULT_PAYMENT_PAGE_URLS, resolveDonateMode, resolvePaymentPageUrl } from './donationPaymentPages.mjs';
+import { DEFAULT_PAYMENT_PAGE_URLS, resolveDonateMode, resolvePaymentPageUrl, resolveQuickDonateMode } from './donationPaymentPages.mjs';
 
 const PRESETS = [1000, 2500, 5000, 10000];
 const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || null;
@@ -16,9 +16,14 @@ const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || null;
 // See donationPaymentPages.mjs. Default: hosted Razorpay Payment Pages, the
 // same flow as the original vyoma.org.
 const DONATE_MODE = resolveDonateMode(process.env.NEXT_PUBLIC_DONATE_MODE);
+const QUICK_DONATE_MODE = resolveQuickDonateMode(process.env.NEXT_PUBLIC_QUICK_DONATE);
 const PAYMENT_PAGE_URLS = {
   india: resolvePaymentPageUrl(process.env.NEXT_PUBLIC_RAZORPAY_PAGE_URL_INDIA, DEFAULT_PAYMENT_PAGE_URLS.india),
   foreign: resolvePaymentPageUrl(process.env.NEXT_PUBLIC_RAZORPAY_PAGE_URL_FOREIGN, DEFAULT_PAYMENT_PAGE_URLS.foreign),
+  subscription: resolvePaymentPageUrl(
+    process.env.NEXT_PUBLIC_RAZORPAY_PAGE_URL_SUBSCRIPTION,
+    DEFAULT_PAYMENT_PAGE_URLS.subscription
+  ),
 };
 
 const PATHS = [
@@ -28,7 +33,14 @@ const PATHS = [
 
 export function QuickDonate(props) {
   if (DONATE_MODE === 'checkout') return <QuickDonateCheckout {...props} />;
-  if (DONATE_MODE === 'danamojo') return <QuickDonateDanamojo schemeSlug={props.schemeSlug} />;
+  if (DONATE_MODE === 'danamojo') {
+    // A scheme's own page always uses DanaMojo. The general box on /donate
+    // uses the Razorpay Quick Donate links, like the old /donors/ page,
+    // unless NEXT_PUBLIC_QUICK_DONATE=danamojo (see donationPaymentPages.mjs).
+    if (props.schemeSlug || QUICK_DONATE_MODE === 'danamojo') {
+      return <QuickDonateDanamojo schemeSlug={props.schemeSlug} />;
+    }
+  }
   return <QuickDonatePaymentPages />;
 }
 
@@ -68,25 +80,33 @@ function QuickDonatePaymentPages() {
   return (
     <section className="bg-white px-8 py-12">
       <div className="mx-auto max-w-[1000px]">
-        <h2 className="mb-2 text-center font-sans text-h2 font-bold text-vyoma-blue">Quick & Easy Donate</h2>
-        <p className="mx-auto mb-7 max-w-[560px] text-center font-sans text-[15px] text-charcoal/75">
-          Two paths — the FCRA account for foreign gifts is kept separate from our Indian 80G account.
+        <div className="mb-2 text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-vyoma-blue/15 bg-sky-tint px-3 py-0.5 font-sans text-[11px] font-bold uppercase tracking-eyebrow text-teal">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
+            <span>Direct General Gift</span>
+          </span>
+        </div>
+        <h2 className="mb-2 text-center font-display text-3xl font-semibold tracking-tight text-vyoma-blue-deep sm:text-h2">Quick &amp; Easy Donate</h2>
+        <p className="mx-auto mb-7 max-w-[580px] text-center font-sans text-[15px] text-charcoal/75">
+          Prefer a direct general contribution instead of choosing a specific scheme? Select your donor category below
+          (Indian 80G and Foreign FCRA accounts are kept separate).
         </p>
-        <div className="mx-auto mb-6 flex max-w-[460px] justify-center gap-1 rounded-pill bg-sky-mist p-1">
+        <div className="mx-auto mb-6 flex max-w-[460px] justify-center gap-1 rounded-pill border border-vyoma-blue/10 bg-sky-mist p-1 shadow-xs">
           {PATHS.map(([key, l]) => (
             <button
               key={key}
+              type="button"
               onClick={() => setPath(key)}
               aria-pressed={path === key}
-              className={`flex-1 rounded-pill px-3.5 py-2.5 font-sans text-sm font-bold ${
-                path === key ? 'bg-vyoma-blue text-white' : 'bg-transparent text-vyoma-blue'
+              className={`flex-1 cursor-pointer rounded-pill px-3.5 py-2.5 font-sans text-sm font-bold transition-all duration-[var(--duration-fast)] ${
+                path === key ? 'bg-vyoma-blue text-white shadow-sm' : 'bg-transparent text-vyoma-blue hover:bg-white/60'
               }`}
             >
               {l}
             </button>
           ))}
         </div>
-        <div className="mx-auto max-w-[460px] rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-6 py-[26px] text-center">
+        <div className="mx-auto max-w-[460px] rounded-2xl border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-6 py-7 text-center shadow-card">
           <p className="mb-5 font-sans text-[15px] leading-normal text-charcoal">
             {isIndia
               ? 'You will complete your donation on our secure Razorpay page. Your 80G donation receipt is sent to you after the payment.'
@@ -117,10 +137,22 @@ function QuickDonatePaymentPages() {
               </>
             )}
           </div>
-          <Link href="/donate#bank-transfer" className="mt-2 inline-block font-sans text-[13px] text-vyoma-blue underline">
+          <Link href="/donate#bank-transfer" prefetch={false} className="mt-2 inline-block font-sans text-[13px] text-vyoma-blue underline">
             Prefer a bank transfer? View bank details
           </Link>
         </div>
+        {/* As on the old /donors/ page: the Annual Subscription Plan opens its
+            own Razorpay Payment Page. */}
+        <p className="mt-4 text-center font-sans text-[14px] text-charcoal">
+          <a
+            href={PAYMENT_PAGE_URLS.subscription}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-vyoma-blue underline"
+          >
+            Annual Subscription Plan – Donate Now
+          </a>
+        </p>
       </div>
     </section>
   );
@@ -405,7 +437,7 @@ function QuickDonateCheckout({ schemeSlug = null, initialAmount = null }) {
                 <input
                   type="text"
                   aria-label="Full name"
-                  placeholder="Full name"
+                  placeholder="Your full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   aria-invalid={!!fieldErrors.name}
@@ -417,7 +449,7 @@ function QuickDonateCheckout({ schemeSlug = null, initialAmount = null }) {
                 <input
                   type="email"
                   aria-label="Email"
-                  placeholder="Email"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   aria-invalid={!!fieldErrors.email}
@@ -431,7 +463,7 @@ function QuickDonateCheckout({ schemeSlug = null, initialAmount = null }) {
                   inputMode="tel"
                   autoComplete="tel"
                   aria-label="WhatsApp number"
-                  placeholder="WhatsApp number (receipt is sent here)"
+                  placeholder="WhatsApp number (for receipt)"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   aria-invalid={!!fieldErrors.phone}
@@ -443,7 +475,7 @@ function QuickDonateCheckout({ schemeSlug = null, initialAmount = null }) {
                 <input
                   type="text"
                   aria-label="PAN (optional)"
-                  placeholder="PAN (optional, for 80G)"
+                  placeholder="PAN (optional, e.g. ABCDE1234F)"
                   maxLength={10}
                   value={pan}
                   onChange={(e) => setPan(e.target.value.toUpperCase())}

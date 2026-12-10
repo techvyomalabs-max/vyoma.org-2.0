@@ -33,10 +33,10 @@ export default async function InternshipPage() {
         maxWidth="max-w-[720px]"
       />
 
-      <section className="bg-white px-8 py-12">
+      <section className="bg-white px-4 py-12 sm:px-8">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Why intern at Vyoma?</h2>
-          <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {INTERNSHIP_REASONS.map((r, i) => (
               <div key={i} className="flex gap-3.5 rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white px-[22px] py-6">
                 <p className="m-0 font-sans text-[15px] leading-normal text-charcoal">{r}</p>

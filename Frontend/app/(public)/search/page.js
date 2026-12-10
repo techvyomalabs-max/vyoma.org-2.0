@@ -122,6 +122,10 @@ export default async function SearchPage({ searchParams }) {
       {/* UI-07A: brought in line with the approved Sky Mist/Vyoma
           Blue/Charcoal combination (was solid Vyoma Blue with white text). */}
       <section className="bg-sky-mist px-8 py-12 text-center">
+        <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-vyoma-blue/15 bg-white/80 px-3.5 py-0.5 font-sans text-[11px] font-bold uppercase tracking-eyebrow text-teal shadow-xs">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-vyoma-blue" />
+          <span>Smart Site Search</span>
+        </div>
         <h1 className="mx-auto mb-2 font-sans text-h1 font-bold text-vyoma-blue">Search</h1>
         {!isEmptyQuery && (
           <p className="mx-auto max-w-[620px] font-sans text-lg text-charcoal">
@@ -129,10 +133,45 @@ export default async function SearchPage({ searchParams }) {
             &ldquo;{result.query}&rdquo;
           </p>
         )}
+        <form action="/search" method="GET" className="mx-auto mt-5 flex max-w-[540px] gap-2">
+          <input
+            type="search"
+            name="q"
+            defaultValue={rawQuery}
+            aria-label="Search Vyoma.org"
+            placeholder="Search courses, donations, 80G, reports, leadership…"
+            className="flex-1 rounded-xl border border-vyoma-blue/25 bg-white px-4 py-2.5 font-sans text-sm text-charcoal shadow-xs outline-none focus:border-vyoma-blue"
+          />
+          <button
+            type="submit"
+            className="cursor-pointer rounded-xl bg-vyoma-blue px-5 py-2.5 font-sans text-sm font-semibold text-white shadow-sm transition-colors hover:bg-vyoma-blue-deep"
+          >
+            Search
+          </button>
+        </form>
+        <div className="mx-auto mt-3.5 flex max-w-[640px] flex-wrap items-center justify-center gap-2">
+          {['Donate', 'Free Courses', '80G & FCRA', 'Annual Reports', 'Leadership', 'Volunteer', 'FAQ'].map((topic) => (
+            <Link
+              key={topic}
+              href={pageHref(topic, 1)}
+              prefetch={false}
+              className="rounded-full border border-vyoma-blue/15 bg-white/85 px-3 py-1 font-sans text-xs font-medium text-vyoma-blue-deep transition-colors hover:border-vyoma-blue/40 hover:bg-white"
+            >
+              {topic}
+            </Link>
+          ))}
+        </div>
       </section>
 
       <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[760px]">
+          {result.correctedFrom && result.correctedTo && (
+            <div role="status" className="mb-5 rounded-xl border border-vyoma-blue/25 bg-sky-tint px-4 py-3 font-sans text-sm text-vyoma-blue-deep">
+              Auto-corrected typo from <span className="line-through opacity-75">&ldquo;{result.correctedFrom}&rdquo;</span>{' '}
+              to <strong className="font-semibold">&ldquo;{result.correctedTo}&rdquo;</strong> — showing accurate matching pages below.
+            </div>
+          )}
+
           {result.partial && (
             <p role="status" className="mb-4 rounded-md bg-sky-mist px-4 py-3 font-sans text-[14px] text-charcoal">
               Some results may be temporarily unavailable. Please try again shortly for complete results.
@@ -144,9 +183,50 @@ export default async function SearchPage({ searchParams }) {
             </p>
           )}
 
-          {isEmptyQuery && <p className="font-sans text-[15px] text-charcoal">Enter a search term above to search Vyoma.org.</p>}
+          {isEmptyQuery && (
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-sky-tint/50 p-6">
+              <p className="font-sans text-[15px] text-charcoal">
+                Enter a search term above to search Vyoma.org — you can search pages, donation schemes, FAQs, reports, team members, or blog posts.
+              </p>
+            </div>
+          )}
 
-          {hasNoResultsAtAll && <p className="font-sans text-[15px] text-charcoal">No matching pages, posts, or records were found.</p>}
+          {hasNoResultsAtAll && (
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-sky-tint/50 p-6">
+              <p className="font-sans text-[15px] font-medium text-charcoal">No matching pages, posts, or records were found.</p>
+              {result.suggestions?.length > 0 && (
+                <div className="mt-4">
+                  <div className="mb-2 font-sans text-xs font-bold uppercase tracking-eyebrow text-teal">
+                    Suggested searches
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {result.suggestions.map((s) => (
+                      <Link
+                        key={s}
+                        href={pageHref(s, 1)}
+                        prefetch={false}
+                        className="rounded-full border border-vyoma-blue/20 bg-white px-3 py-1 font-sans text-xs font-semibold text-vyoma-blue hover:bg-sky-mist"
+                      >
+                        {s}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="mt-5 border-t border-[var(--border-subtle)] pt-4">
+                <div className="mb-2 font-sans text-xs font-bold uppercase tracking-eyebrow text-charcoal/65">
+                  Explore key sections
+                </div>
+                <div className="flex flex-wrap gap-3 font-sans text-sm">
+                  <Link href="/donate" prefetch={false} className="font-semibold text-vyoma-blue hover:underline">Donate Schemes</Link>
+                  <Link href="/our-work" prefetch={false} className="font-semibold text-vyoma-blue hover:underline">Our Work</Link>
+                  <Link href="/about/leadership" prefetch={false} className="font-semibold text-vyoma-blue hover:underline">Leadership &amp; Team</Link>
+                  <Link href="/credibility/annual-reports" prefetch={false} className="font-semibold text-vyoma-blue hover:underline">Annual Reports</Link>
+                  <Link href="/faq" prefetch={false} className="font-semibold text-vyoma-blue hover:underline">FAQ</Link>
+                </div>
+              </div>
+            </div>
+          )}
 
           {isOutOfRangePage && (
             <p className="font-sans text-[15px] text-charcoal">
@@ -163,11 +243,16 @@ export default async function SearchPage({ searchParams }) {
               {result.results.map((r) => (
                 <li
                   key={r.href}
-                  className="rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white px-5 py-4"
+                  className="rounded-xl border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white px-5 py-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-vyoma-blue/40 hover:shadow-card"
                 >
-                  <Link href={r.href} className="font-sans text-lg font-bold text-vyoma-blue hover:underline">
-                    {r.title}
-                  </Link>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link href={r.href} prefetch={false} className="font-sans text-lg font-bold text-vyoma-blue hover:underline">
+                      {r.title}
+                    </Link>
+                    <span className="rounded-full bg-sky-tint px-2.5 py-0.5 font-sans text-[11px] font-medium text-vyoma-blue-deep/80">
+                      {r.href}
+                    </span>
+                  </div>
                   {r.text && <p className="mt-1 font-sans text-[14px] text-charcoal">{r.text}</p>}
                   {/* Approved Option 2 (Stage 3B): matchCount can reflect
                       several collapsed records sharing one destination --

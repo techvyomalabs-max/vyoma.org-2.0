@@ -32,6 +32,7 @@ import { resolveApiBase } from '@/lib/apiConfig';
 // can only ever bounce a browser a bounded number of times, never forever.
 const REDIRECT_HOP_COOKIE = 'vyoma_redirect_hops';
 const REDIRECT_LOOP_LIMIT = 5;
+const STATIC_ASSET_RE = /\.(?:png|jpe?g|gif|webp|avif|svg|ico|css|js|map|woff2?|ttf|eot)$/i;
 
 // PERF: a short-lived, bounded per-process cache of lookup results, so a
 // page (and every navbar prefetch of it) costs one Backend round trip per
@@ -86,16 +87,11 @@ function redirectFor(rule, request, search, hopCount) {
 export async function proxy(request) {
   const { pathname, search } = request.nextUrl;
 
-  // Authentication endpoints must bypass public redirect lookups.
-  const authPaths = [
-    '/api/v1/auth/login',
-    '/api/v1/auth/login/mfa',
-    '/api/v1/auth/mfa/enroll/verify',
-    '/api/v1/auth/refresh',
-    '/api/v1/auth/logout',
-  ];
-
-  if (authPaths.includes(pathname.replace(/\/$/, ''))) {
+  // Skip this app's own API routes and static file extensions (e.g. /icon.png).
+  // Router prefetches are deliberately NOT skipped: a prefetch that skipped
+  // the lookup would cache the un-redirected page, and the later click would
+  // then never redirect. The lookup cache keeps prefetches cheap.
+  if (pathname.startsWith('/api/') || STATIC_ASSET_RE.test(pathname)) {
     return NextResponse.next();
   }
 

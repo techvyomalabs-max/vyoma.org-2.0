@@ -42,11 +42,11 @@ function KpiBars({ bars }) {
   const max = Math.max(...bars.map((b) => b.v), 1);
   return (
     <div>
-      <div className="mb-7 font-sans text-[17px] font-bold text-vyoma-blue">The people & work behind Vyoma</div>
+      <div className="mb-7 font-display text-lg font-semibold text-vyoma-blue-deep">The people &amp; work behind Vyoma</div>
       <div className="flex h-[130px] items-end gap-4">
         {bars.map((b, i) => (
           <div key={b.label} className="flex flex-1 flex-col items-center gap-2">
-            <div className="font-sans text-xs font-bold text-charcoal">{b.v}</div>
+            <div className="font-sans text-xs font-semibold text-charcoal tabular-nums">{b.v}</div>
             <div
               className={`w-full max-w-[34px] rounded-t-[5px] ${i % 2 === 0 ? 'bg-vyoma-blue' : 'bg-amber-gold'}`}
               style={{ height: Math.max(6, (b.v / max) * 104) }}
@@ -61,12 +61,12 @@ function KpiBars({ bars }) {
 
 function KpiStat({ value, label }) {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-white p-4 shadow-sm">
       <div>
-        <div className="font-sans text-[30px] font-bold leading-none text-vyoma-blue">{value}</div>
-        <div className="mt-2 font-sans text-sm leading-normal text-charcoal">{label}</div>
+        <div className="font-display text-[28px] font-semibold leading-none text-vyoma-blue-deep tabular-nums">{value}</div>
+        <div className="mt-2 font-sans text-sm leading-normal text-charcoal/80">{label}</div>
       </div>
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--color-vyoma-blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-vyoma-blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M5 12h14M13 6l6 6-6 6" />
       </svg>
     </div>
@@ -76,11 +76,9 @@ function KpiStat({ value, label }) {
 export function KpiDashboard({ input, impact }) {
   const metrics = getDashboardMetrics(input, impact);
   return (
-    <section className="bg-white px-8 pb-2 pt-10">
+    <section className="bg-white px-6 pb-4 pt-7 sm:px-8">
       <div
-        className="mx-auto grid max-w-[1100px] grid-cols-1 items-center gap-8 rounded-lg bg-sky-mist px-[34px] py-8
-          sm:grid-cols-2
-          lg:grid-cols-[minmax(260px,1.3fr)_minmax(220px,1fr)_minmax(160px,0.9fr)_minmax(160px,0.9fr)]"
+        className="mx-auto grid max-w-[1240px] grid-cols-1 items-center gap-7 rounded-2xl border border-vyoma-blue/12 bg-gradient-to-br from-sky-mist/80 via-sky-tint to-white p-6 shadow-card sm:grid-cols-2 sm:p-7 lg:grid-cols-[minmax(260px,1.3fr)_minmax(220px,1fr)_minmax(180px,0.9fr)_minmax(180px,0.9fr)]"
       >
         <KpiBars bars={metrics.bars} />
         <KpiGauge transformedIndividuals={metrics.transformedIndividuals} />

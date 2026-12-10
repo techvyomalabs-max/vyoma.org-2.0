@@ -32,7 +32,7 @@ export default async function NewsletterPage() {
         body="Our journey in Vyoma's own words, milestones, programmes, and moments, issue by issue since 2011."
       />
 
-      <section className="bg-white px-8 py-12">
+      <section className="bg-white px-4 py-12 sm:px-8">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Latest Issue</h2>
           <div
@@ -49,7 +49,7 @@ export default async function NewsletterPage() {
                 <SmartImage src={latest.cover.url} alt={latest.title} />
               </div>
             )}
-            <div className="p-8">
+            <div className="p-5 sm:p-8">
               <div className="font-sans text-sm font-bold uppercase text-charcoal">{latest.label}</div>
               <h3 className="mt-2 font-sans text-[30px] font-bold text-vyoma-blue">{latest.title}</h3>
               <p className="mt-3 font-sans text-[15px] text-charcoal">{latest.summary}</p>

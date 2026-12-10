@@ -71,15 +71,20 @@ test('AUTH01: all five authentication routes bypass public redirect lookups', ()
     '/api/v1/auth/logout',
   ];
 
-  const block = source.match(/const authPaths = \[([\s\S]*?)\];/);
-  assert.ok(block, 'Authentication route allowlist must exist');
+  const block = source.match(/if \(pathname\.startsWith\('([^']+)'\) \|\| STATIC_ASSET_RE\.test\(pathname\)\) \{\s*return NextResponse\.next\(\);\s*\}/);
 
-  const actual = [...block[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
-  assert.deepEqual(actual, paths);
+  assert.ok(block, 'API and static asset bypass must exist');
+  assert.equal(block[1], '/api/');
 
-  const guard = source.indexOf('if (authPaths.includes(');
+  for (const pathname of paths) {
+    assert.ok(pathname.startsWith(block[1]), `${pathname} must bypass redirects`);
+    assert.ok(`${pathname}/`.startsWith(block[1]));
+  }
+
+  const guard = source.indexOf(block[0]);
   const lookup = source.indexOf('const cached = getCachedLookup(pathname)');
+  const fetchCall = source.indexOf('await fetch(lookupUrl');
 
   assert.ok(guard >= 0 && lookup > guard);
-  assert.match(source, /if \(authPaths\.includes[^\n]+\{\s*return NextResponse\.next\(\);\s*\}/);
+  assert.ok(fetchCall > guard);
 });

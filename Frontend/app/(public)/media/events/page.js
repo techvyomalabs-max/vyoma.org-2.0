@@ -46,7 +46,7 @@ export default async function EventsPage() {
               .
             </div>
           ) : (
-            <div className="grid gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {upcoming.map((e) => (
                 <EventCard key={e.title} event={e} />
               ))}
@@ -55,7 +55,7 @@ export default async function EventsPage() {
         </div>
       </section>
 
-      <section className="bg-sky-mist px-8 py-12">
+      <section className="bg-sky-mist px-4 py-12 sm:px-8">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Past Events</h2>
           <EventsPastClient events={past} categories={EVENT_CATEGORIES} />

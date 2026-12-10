@@ -1,6 +1,11 @@
+import { cache } from 'react';
 import { draftMode } from 'next/headers';
 import { apiRequest } from './apiClient.js';
 import { shouldUseMockData } from '../lib/apiConfig.js';
+
+// Deduplicates generateMetadata() + Page() calls for the same content type
+// within a single Next.js server render pass.
+const fetchPublicContent = cache((type, suffix) => apiRequest(`/public/${type}${suffix}`));
 
 // LLD 7.2: GET /api/v1/public/:type — generic published-content reader.
 // TODO: once the Content module (LLD Section 7) is live, every mock import
@@ -46,5 +51,5 @@ export async function getPublicContent(type, mockLoader) {
     );
   }
   const suffix = isEnabled && secret ? `?previewSecret=${encodeURIComponent(secret)}` : '';
-  return apiRequest(`/public/${type}${suffix}`);
+  return fetchPublicContent(type, suffix);
 }

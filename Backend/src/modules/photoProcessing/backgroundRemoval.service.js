@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import sharp from 'sharp';
-import { env, isS3Configured } from '../../config/env.js';
+import { env, isS3Configured, mediaPublicHostname } from '../../config/env.js';
 import { PhotoProcessingJobModel } from './photoProcessingJob.model.js';
 import { saveProcessedImage, isLocalDevStorageAllowed } from './localDev.storageAdapter.js';
 import { uploadObject, buildStorageKey } from '../media/s3.adapter.js';
@@ -81,7 +81,13 @@ export async function assertSafeSourceUrl(rawUrl) {
   }
 
   const isLocalDevHost = url.hostname === 'localhost' && String(url.port || '') === String(env.port) && url.pathname.startsWith('/local-media/');
-  const isAllowedHost = ALLOWED_HOSTS.has(url.hostname) || S3_HOST_RE.test(url.hostname);
+  // Plus the configured media CDN (AWS_S3_PUBLIC_URL), exact hostname only --
+  // never a *.cloudfront.net pattern, since anyone can create a distribution.
+  const cdnHost = mediaPublicHostname();
+  const isAllowedHost =
+    ALLOWED_HOSTS.has(url.hostname) ||
+    S3_HOST_RE.test(url.hostname) ||
+    (cdnHost !== null && url.protocol === 'https:' && url.hostname === cdnHost);
   if (!isLocalDevHost && !isAllowedHost) {
     throw new ApiError(422, 'UNTRUSTED_HOST', 'That image is not on a trusted host -- only the site\'s own media hosts are allowed.');
   }

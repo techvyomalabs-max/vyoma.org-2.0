@@ -27,7 +27,7 @@ export default async function PublicLayout({ children }) {
         </div>
       )}
       <Header />
-      <main id="main-content">{children}</main>
+      <main id="main-content" className="overflow-x-clip">{children}</main>
       <Footer />
       <GlobalModals />
     </ModalProvider>

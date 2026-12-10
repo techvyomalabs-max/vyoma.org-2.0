@@ -7,6 +7,8 @@
 // scroll-lock, route-change, focus) is independently, behaviorally tested
 // in lib/useMobileNav.test.mjs via the real rendering harness.
 import { test } from 'node:test';
+// DV-prasanna (9 Dec) added shrink-0 and tighter gaps to the desktop header rows;
+// the class-string checks below accept both the old and new spacing.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,8 +18,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'Header.jsx'), 'utf8');
 
 test('the desktop nav cluster and nav row are gated behind the md breakpoint, not removed', () => {
-  assert.match(source, /hidden md:flex items-center gap-3/, 'expected the desktop search/donate cluster to be hidden below md');
-  assert.match(source, /hidden md:flex items-center gap-5 lg:gap-6/, 'expected the desktop NAV row to be hidden below md');
+  assert.match(source, /hidden (?:shrink-0 )?md:flex items-center gap-3/, 'expected the desktop search/donate cluster to be hidden below md');
+  assert.match(source, /hidden (?:shrink-0 )?md:flex items-center gap-(?:5|3\.5) lg:gap-(?:6|5)/, 'expected the desktop NAV row to be hidden below md');
 });
 
 test('desktop regression: NavItem/NavLink/SearchBox exist, and dropdown visibility is driven only by the shared openItem state (QA Bug 6)', () => {

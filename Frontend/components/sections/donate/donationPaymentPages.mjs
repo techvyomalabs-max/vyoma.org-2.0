@@ -21,7 +21,22 @@
 export const DEFAULT_PAYMENT_PAGE_URLS = Object.freeze({
   india: 'https://pages.razorpay.com/pl_NfPR7nCZCLOj6m/view',
   foreign: 'https://pages.razorpay.com/pl_NpHy5BACaUHqnH/view',
+  // "Annual Subscription Plan - Donate Now" on the old /donors/ page
+  // (https://rzp.io/l/QY77Y4TDc).
+  subscription: 'https://pages.razorpay.com/pl_NzykS36jImWiGD/view',
 });
+
+// The general "Quick & Easy Donate" box on /donate (no scheme chosen), in
+// danamojo mode. The original vyoma.org /donors/ page used BOTH: its Quick
+// Donate buttons (Indian / Foreign) and the Annual Subscription Plan open
+// Razorpay Payment Pages, while each scheme uses DanaMojo. So:
+//   'razorpay' (default) -- the box shows the Razorpay Payment Page links,
+//                           like the old site; scheme cards and scheme
+//                           pages stay on DanaMojo.
+//   'danamojo'           -- the box also opens DanaMojo (General Donation).
+export function resolveQuickDonateMode(raw) {
+  return String(raw || '').trim().toLowerCase() === 'danamojo' ? 'danamojo' : 'razorpay';
+}
 
 const ALLOWED_HOSTS = new Set(['pages.razorpay.com', 'rzp.io']);
 

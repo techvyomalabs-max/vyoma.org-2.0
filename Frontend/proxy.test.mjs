@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const source = fs.readFileSync(path.join(__dirname, 'middleware.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, 'proxy.js'), 'utf8');
 
 test('the lookup has a bounded timeout generous enough to survive a real network round trip (3000ms, not the too-tight 300ms a prior review round regressed to, which manual retesting proved insufficient and caused every real redirect to 404)', () => {
   assert.match(source, /AbortSignal\.timeout\(3000\)/);
@@ -21,7 +21,7 @@ test('the lookup has a bounded timeout generous enough to survive a real network
 
 test('any lookup failure (timeout, non-2xx, network error, malformed JSON) fails open -- normal routing always proceeds, a real page is never blocked by this check', () => {
   assert.match(source, /if \(!res\.ok\) return NextResponse\.next\(\);/);
-  assert.match(source, /if \(!rule\?\.\btoPath\) return NextResponse\.next\(\);/);
+  assert.match(source, /if \(!rule\?\.toPath\) \{\s*setCachedLookup\(pathname, null\);\s*return NextResponse\.next\(\);\s*\}/);
   assert.match(source, /\} catch \{[\s\S]*return NextResponse\.next\(\);[\s\S]*\}/);
 });
 
@@ -43,4 +43,21 @@ test('review follow-up: the hop cookie is short-lived and httpOnly -- it never l
   assert.match(source, /redirectRes\.cookies\.set\(REDIRECT_HOP_COOKIE, String\(hopCount \+ 1\), \{/);
   assert.match(source, /maxAge: 10,/);
   assert.match(source, /httpOnly: true,/);
+});
+
+test('Next.js 16 convention: the file is proxy.js and exports proxy (middleware.js is deprecated)', () => {
+  assert.match(source, /export async function proxy\(request\)/);
+  assert.equal(fs.existsSync(path.join(__dirname, 'middleware.js')), false, 'middleware.js and proxy.js must not both exist');
+});
+
+test('lookups are cached per path for a short, bounded time, and only after a successful (2xx) lookup', () => {
+  assert.match(source, /const LOOKUP_CACHE_TTL_MS = 60_000;/);
+  assert.match(source, /const LOOKUP_CACHE_MAX_ENTRIES = 500;/);
+  // the cache is consulted before any network call
+  assert.ok(source.indexOf('const cached = getCachedLookup(pathname)') < source.indexOf('await fetch(lookupUrl'));
+  // a failed lookup returns before anything is cached
+  const afterFetch = source.slice(source.indexOf('await fetch(lookupUrl'));
+  assert.ok(afterFetch.indexOf('if (!res.ok) return NextResponse.next();') < afterFetch.indexOf('setCachedLookup('));
+  // the loop guard still runs before a cached redirect is served
+  assert.ok(source.indexOf('if (hopCount >= REDIRECT_LOOP_LIMIT)') < source.indexOf('const cached = getCachedLookup(pathname)'));
 });

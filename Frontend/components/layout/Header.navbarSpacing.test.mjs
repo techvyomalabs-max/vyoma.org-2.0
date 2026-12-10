@@ -4,6 +4,8 @@
 // harness exists in this project yet -- see Header.a11y.test.mjs's own
 // header comment for the same source-assertion pattern).
 import { test } from 'node:test';
+// DV-prasanna (9 Dec) added shrink-0 and tighter gaps to the desktop header rows;
+// the class-string checks below accept both the old and new spacing.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,8 +31,8 @@ test('the header uses standard full-width sticky positioning with utility strip 
 });
 
 test('desktop utility cluster, nav-links row, search box, Contact Us link and Donate button are preserved', () => {
-  assert.match(source, /hidden md:flex items-center gap-3 border-l border-\[var\(--border-subtle\)\] pl-4/);
-  assert.match(source, /hidden md:flex items-center gap-5 lg:gap-6/);
+  assert.match(source, /hidden (?:shrink-0 )?md:flex items-center gap-3 border-l border-\[var\(--border-subtle\)\] pl-4/);
+  assert.match(source, /hidden (?:shrink-0 )?md:flex items-center gap-(?:5|3\.5) lg:gap-(?:6|5)/);
   assert.match(source, /<SearchBox tone="light" \/>/);
   assert.match(source, /<NavLink href=\{CONTACT_LINK\.href\}/);
   assert.match(source, /onClick=\{openDonate\}/);

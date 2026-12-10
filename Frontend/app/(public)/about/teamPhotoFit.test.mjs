@@ -5,7 +5,7 @@
 // safe -- that blurred fallback is what read as "unwanted grey/blurred
 // side borders." fit="flat" shows the exact photo via object-contain
 // (never cropped, never stretched) and fills leftover space with a real
-// solid colour instead. No React-rendering harness exists in this
+// solid colour or transparent backdrop instead. No React-rendering harness exists in this
 // project (see Header.a11y.test.mjs's own header comment); this asserts
 // the real source text of both pages.
 import { test } from 'node:test';
@@ -29,9 +29,9 @@ test('the former Sudhir Patavardhan/Dr. Balaji Srinivasan crop workaround (objec
   assert.doesNotMatch(leadershipSource, /p\.name === 'Sudhir Patavardhan'/);
 });
 
-test('IMG-01 reopened: Core Team now uses fit="flat" with an always-white backdrop -- the SAME treatment as Leadership, not alternating with its own section background any more -- so both pages share one single, consistent photo-container treatment', () => {
+test('IMG-01: Core Team uses flat photo fit with a transparent backdrop matching its section', () => {
   assert.match(coreTeamSource, /fit="flat"/);
-  assert.match(coreTeamSource, /backdropColor="#ffffff"/);
+  assert.match(coreTeamSource, /backdropColor="transparent"/);
   assert.doesNotMatch(coreTeamSource, /backdropColor=\{gi % 2/);
   assert.doesNotMatch(coreTeamSource, /fit=\{isProcessedPhoto/);
 });

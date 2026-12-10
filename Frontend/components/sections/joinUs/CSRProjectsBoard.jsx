@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
@@ -99,6 +99,16 @@ function isValidMobileNumber(raw) {
 }
 
 export function CSRProjectsBoard({ projects: projectsInput }) {
+  // FORM01: unique per-mount prefix for this form's error-element ids --
+  // see ContactForm.jsx's identical comment for the rationale (useId() is
+  // stable per mount and guaranteed unique per component instance).
+  const uid = useId();
+  const nameErrorId = `${uid}-name-error`;
+  const emailErrorId = `${uid}-email-error`;
+  const organisationErrorId = `${uid}-organisation-error`;
+  const mobileErrorId = `${uid}-mobile-error`;
+  const selectedErrorId = `${uid}-selected-error`;
+  const commentErrorId = `${uid}-comment-error`;
   const projects = projectsInput.filter((p) => p.active !== false);
   const [selected, setSelected] = useState('');
   const [fields, setFields] = useState({ name: '', email: '', organisation: '', mobile: '', comment: '' });
@@ -195,6 +205,26 @@ export function CSRProjectsBoard({ projects: projectsInput }) {
     return errors;
   };
 
+  // FORM01: validates a single field on blur, reusing the existing
+  // validate() itself (no separate per-field rules/regexes/messages) --
+  // see ContactForm.jsx's identical comment for the full rationale. Unlike
+  // the other two forms' FormData-based handleBlur, this form's fields are
+  // controlled React state, so validate() (which already closes over
+  // `fields`/`selected`/`mobileRejected`) can be called directly with no
+  // extra value-reading step. Only the one named field is ever touched in
+  // fieldErrors -- every other field's existing error (or lack of one),
+  // including the mobile field's own independent live-typing gate above,
+  // is left completely alone.
+  const handleFieldBlur = (fieldName) => () => {
+    const errors = validate();
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (errors[fieldName]) next[fieldName] = errors[fieldName];
+      else delete next[fieldName];
+      return next;
+    });
+  };
+
   // Reuses the existing generic forms backend (Backend/src/modules/forms —
   // any formKey is accepted, no new module) with a dedicated key rather than
   // folding this into the generic 'contact' form, since it captures fields
@@ -277,10 +307,16 @@ export function CSRProjectsBoard({ projects: projectsInput }) {
                   aria-label="Name"
                   value={fields.name}
                   onChange={setField('name')}
+                  onBlur={handleFieldBlur('name')}
                   aria-invalid={!!fieldErrors.name}
+                  aria-describedby={fieldErrors.name ? nameErrorId : undefined}
                   className="w-full rounded-sm border border-[var(--border-subtle)] px-3.5 py-3 font-sans text-[15px]"
                 />
-                {fieldErrors.name && <p className="mt-1 font-sans text-[13px] text-red-600">{fieldErrors.name}</p>}
+                {fieldErrors.name && (
+                  <p id={nameErrorId} role="alert" className="mt-1 font-sans text-[13px] text-red-600">
+                    {fieldErrors.name}
+                  </p>
+                )}
               </div>
               <div>
                 <input
@@ -289,10 +325,16 @@ export function CSRProjectsBoard({ projects: projectsInput }) {
                   type="email"
                   value={fields.email}
                   onChange={setField('email')}
+                  onBlur={handleFieldBlur('email')}
                   aria-invalid={!!fieldErrors.email}
+                  aria-describedby={fieldErrors.email ? emailErrorId : undefined}
                   className="w-full rounded-sm border border-[var(--border-subtle)] px-3.5 py-3 font-sans text-[15px]"
                 />
-                {fieldErrors.email && <p className="mt-1 font-sans text-[13px] text-red-600">{fieldErrors.email}</p>}
+                {fieldErrors.email && (
+                  <p id={emailErrorId} role="alert" className="mt-1 font-sans text-[13px] text-red-600">
+                    {fieldErrors.email}
+                  </p>
+                )}
               </div>
               <div>
                 <input
@@ -300,10 +342,16 @@ export function CSRProjectsBoard({ projects: projectsInput }) {
                   aria-label="Organisation Name"
                   value={fields.organisation}
                   onChange={setField('organisation')}
+                  onBlur={handleFieldBlur('organisation')}
                   aria-invalid={!!fieldErrors.organisation}
+                  aria-describedby={fieldErrors.organisation ? organisationErrorId : undefined}
                   className="w-full rounded-sm border border-[var(--border-subtle)] px-3.5 py-3 font-sans text-[15px]"
                 />
-                {fieldErrors.organisation && <p className="mt-1 font-sans text-[13px] text-red-600">{fieldErrors.organisation}</p>}
+                {fieldErrors.organisation && (
+                  <p id={organisationErrorId} role="alert" className="mt-1 font-sans text-[13px] text-red-600">
+                    {fieldErrors.organisation}
+                  </p>
+                )}
               </div>
               <div>
                 <input
@@ -313,10 +361,16 @@ export function CSRProjectsBoard({ projects: projectsInput }) {
                   inputMode="tel"
                   value={fields.mobile}
                   onChange={setMobile}
+                  onBlur={handleFieldBlur('mobile')}
                   aria-invalid={!!fieldErrors.mobile}
+                  aria-describedby={fieldErrors.mobile ? mobileErrorId : undefined}
                   className="w-full rounded-sm border border-[var(--border-subtle)] px-3.5 py-3 font-sans text-[15px]"
                 />
-                {fieldErrors.mobile && <p className="mt-1 font-sans text-[13px] text-red-600">{fieldErrors.mobile}</p>}
+                {fieldErrors.mobile && (
+                  <p id={mobileErrorId} role="alert" className="mt-1 font-sans text-[13px] text-red-600">
+                    {fieldErrors.mobile}
+                  </p>
+                )}
               </div>
               <div>
                 <select
@@ -326,8 +380,10 @@ export function CSRProjectsBoard({ projects: projectsInput }) {
                     if (value !== selected) setFieldErrors({});
                     setSelected(value);
                   }}
+                  onBlur={handleFieldBlur('selected')}
                   aria-label="Project of interest"
                   aria-invalid={!!fieldErrors.selected}
+                  aria-describedby={fieldErrors.selected ? selectedErrorId : undefined}
                   className="w-full rounded-sm border border-[var(--border-subtle)] px-3.5 py-3 font-sans text-[15px] text-charcoal"
                 >
                   <option value="">Project of interest</option>
@@ -336,7 +392,11 @@ export function CSRProjectsBoard({ projects: projectsInput }) {
                     <option key={p.name}>{p.name}</option>
                   ))}
                 </select>
-                {fieldErrors.selected && <p className="mt-1 font-sans text-[13px] text-red-600">{fieldErrors.selected}</p>}
+                {fieldErrors.selected && (
+                  <p id={selectedErrorId} role="alert" className="mt-1 font-sans text-[13px] text-red-600">
+                    {fieldErrors.selected}
+                  </p>
+                )}
               </div>
               <div>
                 <textarea
@@ -346,13 +406,19 @@ export function CSRProjectsBoard({ projects: projectsInput }) {
                   maxLength={COMMENT_MAX_LENGTH}
                   value={fields.comment}
                   onChange={setField('comment')}
+                  onBlur={handleFieldBlur('comment')}
                   aria-invalid={!!fieldErrors.comment}
+                  aria-describedby={fieldErrors.comment ? commentErrorId : undefined}
                   className="w-full resize-y rounded-sm border border-[var(--border-subtle)] px-3.5 py-3 font-sans text-[15px]"
                 />
                 <p className="mt-1 font-sans text-xs text-charcoal/60">
                   {fields.comment.length} / {COMMENT_MAX_LENGTH} characters
                 </p>
-                {fieldErrors.comment && <p className="mt-1 font-sans text-[13px] text-red-600">{fieldErrors.comment}</p>}
+                {fieldErrors.comment && (
+                  <p id={commentErrorId} role="alert" className="mt-1 font-sans text-[13px] text-red-600">
+                    {fieldErrors.comment}
+                  </p>
+                )}
               </div>
               {status === 'error' && (
                 <p className="font-sans text-sm text-red-600">Something went wrong — please try again.</p>

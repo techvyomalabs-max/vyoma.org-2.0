@@ -13,7 +13,9 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, bug-fixing]
+    # Staging: every merge there is tested before the staging server deploys
+    # it (deploy-lightsail-staging.yml runs only after this passes).
+    branches: [main, bug-fixing, Staging]
 
 jobs:
   backend-tests:

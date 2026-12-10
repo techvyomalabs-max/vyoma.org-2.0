@@ -35,10 +35,10 @@ export default async function CareersPage() {
 
       <CareersBoard roles={CAREER_ROLES} />
 
-      <section className="bg-sky-mist px-8 py-12">
+      <section className="bg-sky-mist px-4 py-12 sm:px-8">
         <div className="mx-auto max-w-[1000px]">
           <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">How we hire</h2>
-          <div className="mb-5 grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }}>
+          <div className="mb-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {CAREER_STEPS.map((s) => (
               <div key={s.n} className="rounded-md border border-[var(--border-subtle)] bg-white px-5 py-[22px]">
                 <div className="mb-3.5 flex h-9 w-9 items-center justify-center rounded-full bg-vyoma-blue font-sans text-[17px] font-bold text-white">

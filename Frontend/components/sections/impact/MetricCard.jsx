@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-export function MetricCard({ value, label }) {
+const ACCENT_BORDER = {
+  blue: 'border-t-vyoma-blue',
+  teal: 'border-t-teal',
+  gold: 'border-t-amber-gold',
+};
+
+export function MetricCard({ value, label, accent = 'blue' }) {
   const [display, setDisplay] = useState(value);
   const ref = useRef(null);
   const animated = useRef(false);
@@ -40,9 +46,9 @@ export function MetricCard({ value, label }) {
   return (
     <div
       ref={ref}
-      className="flex h-full flex-col justify-between rounded-xl border border-[var(--border-subtle)] border-t-[3px] border-t-vyoma-blue bg-white p-5 shadow-card
+      className={`flex h-full flex-col justify-between rounded-2xl border border-[var(--border-subtle)] border-t-[3px] ${ACCENT_BORDER[accent] || ACCENT_BORDER.blue} bg-white p-5 shadow-card
         transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)]
-        hover:-translate-y-0.5 hover:border-vyoma-blue/40 hover:shadow-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        hover:-translate-y-0.5 hover:border-vyoma-blue/40 hover:shadow-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
     >
       <div className="font-display text-2xl font-semibold tracking-tight text-vyoma-blue-deep tabular-nums sm:text-[28px]">
         {display}

@@ -1,3 +1,5 @@
+// DV-prasanna (9 Dec) added shrink-0 and tighter gaps to the desktop nav row;
+// the class-string checks below accept both the old and new spacing.
 // UI-06 — source-assertion coverage for the desktop navbar logo's vertical
 // centering fix. Header.jsx is a client component wired to Next.js routing
 // and a modal context provider, so it isn't rendered here (no
@@ -32,7 +34,7 @@ test('the logo is the first flex child of the header row before the nav row', ()
 });
 
 test('the desktop nav links live inside navRowRef', () => {
-  assert.match(source, /<div ref=\{navRowRef\} className="hidden md:flex items-center gap-5 lg:gap-6">/);
+  assert.match(source, /<div ref=\{navRowRef\} className="hidden (?:shrink-0 )?md:flex items-center gap-(?:5|3\.5) lg:gap-(?:6|5)(?: xl:gap-6)?">/);
 });
 
 test('centering uses only plain flexbox alignment -- no arbitrary margins or transforms on the logo', () => {
@@ -56,7 +58,7 @@ test('search, Contact Us, Donate, the desktop nav-links row, dropdown positionin
   assert.match(source, /<SearchBox tone="light" \/>/);
   assert.match(source, /<NavLink href=\{CONTACT_LINK\.href\}/);
   assert.match(source, /onClick=\{openDonate\}/);
-  assert.match(source, /<div ref=\{navRowRef\} className="hidden md:flex items-center gap-5 lg:gap-6">/);
+  assert.match(source, /<div ref=\{navRowRef\} className="hidden (?:shrink-0 )?md:flex items-center gap-(?:5|3\.5) lg:gap-(?:6|5)(?: xl:gap-6)?">/);
   assert.match(source, /top-\[calc\(100%\+10px\)\]/);
   assert.match(source, /toggleMobileMenu/);
   assert.match(source, /h-\[64px\]/);

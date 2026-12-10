@@ -16,11 +16,17 @@
 // second, independent safeguard; this one stops the field from ever
 // leaving the server in the first place.
 export function shapePublicScheme(scheme) {
-  return {
+  const shaped = {
     slug: scheme?.slug ?? '',
     name: scheme?.name ?? '',
     body: scheme?.description ?? '',
     image: scheme?.image || undefined,
     status: scheme?.status,
   };
+  // Only when an admin has set them -- the DanaMojo page (/donate/online)
+  // otherwise uses the site's built-in list for the scheme.
+  if (Array.isArray(scheme?.danamojoProductIds) && scheme.danamojoProductIds.length) {
+    shaped.danamojoProductIds = scheme.danamojoProductIds.filter((id) => Number.isInteger(id) && id > 0);
+  }
+  return shaped;
 }

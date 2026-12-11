@@ -52,7 +52,7 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <div className={isSidebar ? 'flex items-stretch overflow-hidden rounded-xl bg-white p-1 shadow-sm' : 'flex flex-wrap justify-center gap-3'}>
+      <div className={isSidebar ? 'flex flex-col gap-2.5' : 'flex flex-wrap justify-center gap-3'}>
         <input
           type="email"
           value={email}
@@ -62,7 +62,7 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
           aria-invalid={!!error}
           className={
             isSidebar
-              ? 'min-w-0 flex-1 bg-transparent px-3 py-2 font-sans text-xs text-charcoal placeholder:text-charcoal/55 focus:outline-none sm:text-[13px]'
+              ? 'w-full rounded-xl border border-white/25 bg-white px-3.5 py-2.5 font-sans text-sm text-charcoal placeholder:text-charcoal/55 shadow-sm focus:outline-none focus:ring-2 focus:ring-donation-gold'
               : 'w-full max-w-[320px] rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 font-sans text-sm text-charcoal'
           }
         />
@@ -80,7 +80,7 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
           <button
             type="submit"
             disabled={status === 'submitting'}
-            className="shrink-0 cursor-pointer rounded-lg bg-donation-gold px-3.5 py-2 font-sans text-xs font-bold text-donation-ink transition-colors hover:bg-donation-gold-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+            className="w-full cursor-pointer rounded-xl bg-donation-gold px-4 py-2.5 font-sans text-sm font-bold text-donation-ink shadow-sm transition-colors hover:bg-donation-gold-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
           >
             {status === 'submitting' ? 'Saving…' : 'Subscribe'}
           </button>

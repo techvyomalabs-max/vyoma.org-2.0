@@ -52,9 +52,25 @@ export function ImagePlaceholder({ src, alt = '', caption, shape = 'rounded', cl
       // Task 7D.12 (A11Y-01/A11Y-02): text-charcoal/50 measured 2.85:1
       // against bg-sky-mist (axe-core, WCAG AA requires 4.5:1) -- /70
       // clears it with margin.
-      className={`w-full h-full flex items-center justify-center bg-sky-mist text-charcoal/70 text-sm font-sans text-center px-3 ${radius} ${className}`}
+      className={`w-full h-full flex flex-col items-center justify-center gap-1.5 bg-sky-mist text-charcoal/70 text-xs font-sans font-medium text-center px-3 ${radius} ${className}`}
     >
-      {caption || 'Image coming soon'}
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="text-vyoma-blue/45"
+        aria-hidden="true"
+      >
+        <rect x="3" y="4" width="18" height="16" rx="2.5" />
+        <circle cx="8.5" cy="9.5" r="1.5" />
+        <path d="m21 15-4.5-4.5a1.5 1.5 0 0 0-2.1 0L7 18" />
+      </svg>
+      <span>{caption || 'Image coming soon'}</span>
     </div>
   );
 }

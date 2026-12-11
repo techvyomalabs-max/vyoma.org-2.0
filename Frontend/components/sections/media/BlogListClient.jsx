@@ -99,7 +99,6 @@ export function BlogListClient({
   activeCategory,
   activeTag,
   activeQuery,
-  recentPosts,
 }) {
   const totalPages = Math.max(1, Math.ceil((meta?.total || 0) / (meta?.limit || 9)));
   const currentPage = meta?.page || 1;
@@ -110,7 +109,7 @@ export function BlogListClient({
     <>
       {/* Horizontal Category Filter Strip — matches visual flow from screenshot */}
       <section className="border-b border-[var(--border-subtle)] bg-white px-4 py-3.5 sm:px-8">
-        <nav aria-label="Blog categories" className="mx-auto flex max-w-[1280px] items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <nav aria-label="Blog categories" className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-2">
           <Link
             href={pageHref({ q: activeQuery, page: 1 })}
             prefetch={false}
@@ -298,7 +297,7 @@ export function BlogListClient({
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-mist text-vyoma-blue">
                         <CategoryIcon name="all posts" />
                       </span>
-                      <span className="truncate">All Articles</span>
+                      <span className="truncate">All Posts</span>
                     </span>
                     <span className="shrink-0 rounded-full bg-sky-mist px-2.5 py-0.5 text-xs font-bold text-vyoma-blue-deep tabular-nums">
                       {totalCount}
@@ -334,31 +333,6 @@ export function BlogListClient({
                 })}
               </ul>
             </div>
-
-            {/* Most Recent Card */}
-            {recentPosts?.length > 0 && (
-              <div className="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 shadow-card">
-                <div className="border-b border-[var(--border-subtle)] pb-3">
-                  <h2 className="font-display text-lg font-semibold text-vyoma-blue-deep">Recent Stories</h2>
-                </div>
-                <ul className="mt-3 flex flex-col divide-y divide-[var(--border-subtle)]">
-                  {recentPosts.map((p) => (
-                    <li key={p.slug} className="py-2.5 first:pt-1 last:pb-0">
-                      <Link
-                        href={`/media/blog/${p.slug}`}
-                        prefetch={false}
-                        className="group flex items-start justify-between gap-2 font-sans text-[13.5px] font-medium leading-snug text-charcoal transition-colors hover:text-vyoma-blue"
-                      >
-                        <span className="line-clamp-2">{p.title}</span>
-                        <span aria-hidden="true" className="mt-0.5 shrink-0 text-xs text-vyoma-blue/70 transition-transform group-hover:translate-x-0.5">
-                          →
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
 
             {/* Stay Connected Royal Navy Card — matches screenshot bottom-right card in Vyoma theme */}
             <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-vyoma-blue-deep via-vyoma-blue-darker to-vyoma-blue-deep p-6 text-center text-white shadow-card">

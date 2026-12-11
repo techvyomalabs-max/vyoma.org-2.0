@@ -69,66 +69,46 @@ export default async function BlogPage({ searchParams }) {
     }
   }
   const totalCount = allMeta?.total || allPosts.length;
-  const recentPosts = allPosts.slice(0, 4);
 
   return (
     <div className="font-sans">
-      {/* Editorial Knowledge Hub Hero Banner aligned with Vyoma theme */}
-      <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-sky-tint px-4 py-7 sm:px-8 sm:py-8">
+      {/* Editorial Knowledge Hub Hero Banner aligned with screenshot & Vyoma theme */}
+      <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-sky-tint px-4 py-8 sm:px-8 sm:py-10">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,var(--color-sky-mist),transparent_68%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,var(--color-sky-mist),transparent_65%)]"
         />
+        {/* Seamless right-aligned heritage manuscript & deepam backdrop on md+ */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-16 -top-12 h-48 w-48 rounded-full bg-gradient-to-br from-sky-mist to-transparent blur-2xl"
-        />
+          className="pointer-events-none absolute inset-y-0 right-0 hidden w-[72%] [mask-image:linear-gradient(to_right,transparent_0%,transparent_12%,black_52%,black_100%)] md:block lg:w-[68%]"
+        >
+          <Image
+            src="/images/blog-hero-banner.jpg"
+            alt=""
+            fill
+            sizes="(min-width: 768px) 68vw, 100vw"
+            className="object-cover object-right"
+            priority
+          />
+        </div>
 
-        <div className="relative mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-6 md:grid-cols-[1.2fr_0.9fr] lg:gap-10">
-          <div className="min-w-0">
-            <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-vyoma-blue/15 bg-white/85 px-3 py-0.5 font-sans text-xs font-bold uppercase tracking-eyebrow text-teal shadow-sm backdrop-blur-sm">
+        <div className="relative z-[2] mx-auto max-w-[1280px]">
+          <div className="max-w-[620px]">
+            <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-vyoma-blue/15 bg-white/90 px-3 py-0.5 font-sans text-xs font-bold uppercase tracking-eyebrow text-teal shadow-sm backdrop-blur-sm">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
               <span>Knowledge Hub · Media</span>
             </div>
-            <h1 className="font-display text-3xl font-semibold leading-[1.12] tracking-tight text-vyoma-blue-deep sm:text-[40px]">
+            <h1 className="font-display text-3xl font-semibold leading-[1.12] tracking-tight text-vyoma-blue-deep sm:text-[42px]">
               Vyoma Blog
             </h1>
             <div
               aria-hidden="true"
               className="mt-3 h-1 w-14 rounded-full bg-gradient-to-r from-vyoma-blue via-teal to-amber-gold"
             />
-            <p className="mt-3 max-w-[580px] font-sans text-sm leading-relaxed text-charcoal/85 sm:text-base">
+            <p className="mt-3 max-w-[540px] font-sans text-sm leading-relaxed text-charcoal sm:text-base">
               Insights, inspiration, and knowledge from classrooms, research, and the world of Sanskrit &amp; beyond.
             </p>
-          </div>
-
-          {/* Right Editorial Highlight Collage matching screenshot hero motif */}
-          <div className="hidden md:block">
-            <div className="relative overflow-hidden rounded-2xl border border-white/95 bg-white/80 p-2 shadow-card ring-1 ring-vyoma-blue/10 backdrop-blur-md">
-              <div className="relative aspect-[16/7] w-full overflow-hidden rounded-xl bg-sky-mist">
-                <Image
-                  src="/images/hero-4.png"
-                  alt="Vyoma Knowledge Hub and Sanskrit manuscript research"
-                  fill
-                  sizes="440px"
-                  className="object-cover"
-                  priority
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-vyoma-blue-darker/45 via-transparent to-vyoma-blue-darker/25"
-                />
-                <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-vyoma-blue-darker/70 px-3 py-1 font-sans text-[11px] font-semibold text-white backdrop-blur-md">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
-                    <span>Saṃskṛta · IKS · Research</span>
-                  </span>
-                  <span className="rounded-full border border-white/30 bg-white/90 px-2.5 py-0.5 font-sans text-[11px] font-bold text-vyoma-blue-deep shadow-sm">
-                    {totalCount} {totalCount === 1 ? 'Article' : 'Articles'}
-                  </span>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
@@ -142,7 +122,6 @@ export default async function BlogPage({ searchParams }) {
         activeCategory={category}
         activeTag={tag}
         activeQuery={q}
-        recentPosts={recentPosts}
       />
 
       <MediaCta />

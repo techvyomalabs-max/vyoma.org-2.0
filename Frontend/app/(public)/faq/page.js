@@ -3,7 +3,7 @@ import { PageHero } from '@/components/sections/PageHero';
 import { CtaStrip } from '@/components/sections/CtaStrip';
 import { ContactCta } from '@/components/sections/CtaButtons';
 import { FaqGroup } from '@/components/sections/faq/FaqGroup';
-import { pageMetadata } from '@/lib/seo';
+import { pageMetadata, faqPageJsonLd, jsonLdScriptProps } from '@/lib/seo';
 import { toActiveContentArray } from '@/lib/contentArrays';
 
 // Task 7R.1: deferred to request time so a build-time-unreachable backend
@@ -31,6 +31,7 @@ export default async function FaqPage() {
 
   return (
     <div className="font-sans">
+      <script type="application/ld+json" {...jsonLdScriptProps(faqPageJsonLd(FAQ_GROUPS))} />
       <PageHero
         eyebrow="Support"
         eyebrowSize="text-[16px]"

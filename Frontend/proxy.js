@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { resolveApiBase } from '@/lib/apiConfig';
+import { inspectEdgeRequest, applySecurityHeaders } from '@/lib/securityWaf';
 
 // RED-01 — root cause: an enabled, correctly-saved redirect rule never
 // actually applied on the public frontend. The Backend already has a real
@@ -87,11 +88,21 @@ function redirectFor(rule, request, search, hopCount) {
 export async function proxy(request) {
   const { pathname, search } = request.nextUrl;
 
-  // Skip this app's own API routes and static file extensions (e.g. /icon.png).
+  const wafVerdict = inspectEdgeRequest(pathname, search);
+  if (wafVerdict.blocked) {
+    return applySecurityHeaders(
+      NextResponse.json(
+        { success: false, code: wafVerdict.reason, message: 'Forbidden security probe blocked.' },
+        { status: 403 }
+      )
+    );
+  }
+
+  // Skip this app's own API routes, GEO manifests, and static file extensions (e.g. /icon.png).
   // Router prefetches are deliberately NOT skipped: a prefetch that skipped
   // the lookup would cache the un-redirected page, and the later click would
   // then never redirect. The lookup cache keeps prefetches cheap.
-  if (pathname.startsWith('/api/') || STATIC_ASSET_RE.test(pathname)) {
+  if (pathname.startsWith('/api/') || pathname === '/llms.txt' || pathname === '/llms-full.txt' || STATIC_ASSET_RE.test(pathname)) {
     return NextResponse.next();
   }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { submitForm } from '@/services/formService';
 import { resolveContactSuccessContent } from './contactSuccessContent.mjs';
@@ -49,6 +49,7 @@ export function ContactForm({ subject = 'General inquiry', showRoleBanner = fals
   // uncontrolled field (read via FormData on submit, like every other field
   // here); this is purely to drive the live "x / 2000 characters" counter.
   const [messageLength, setMessageLength] = useState(0);
+  const mountedAtRef = useRef(Date.now());
 
   // Validates every field at once (not one-at-a-time, which is all the
   // browser's native `required` popups show) and returns all the errors
@@ -199,6 +200,11 @@ export function ContactForm({ subject = 'General inquiry', showRoleBanner = fals
           {submitError}
         </p>
       )}
+      <div aria-hidden="true" className="sr-only">
+        <label htmlFor="modal-contact-hp">Website</label>
+        <input id="modal-contact-hp" name="_hp" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+        <input name="_ts" type="hidden" defaultValue={mountedAtRef.current} />
+      </div>
       <Button type="submit" variant="solid" className="w-full" disabled={pending}>
         {pending ? 'Sending…' : 'Send message'}
       </Button>

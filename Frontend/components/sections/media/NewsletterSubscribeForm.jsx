@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { submitForm } from '@/services/formService';
 
@@ -14,6 +14,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // fake success message.
 export function NewsletterSubscribeForm() {
   const [email, setEmail] = useState('');
+  const [hp, setHp] = useState('');
+  const mountedAtRef = useRef(Date.now());
   const [status, setStatus] = useState('idle'); // idle | submitting | done | error
   const [error, setError] = useState(null);
 
@@ -28,7 +30,10 @@ export function NewsletterSubscribeForm() {
 
     setStatus('submitting');
     try {
-      await submitForm('newsletter', { values: { email: email.trim() }, sourceUrl: typeof window !== 'undefined' ? window.location.href : undefined });
+      await submitForm('newsletter', {
+        values: { email: email.trim(), _hp: hp, _ts: mountedAtRef.current },
+        sourceUrl: typeof window !== 'undefined' ? window.location.href : undefined,
+      });
       setStatus('done');
     } catch (err) {
       setStatus('error');
@@ -52,6 +57,16 @@ export function NewsletterSubscribeForm() {
           aria-invalid={!!error}
           className="w-full max-w-[320px] rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 font-sans text-sm text-charcoal"
         />
+        <div aria-hidden="true" className="sr-only">
+          <input
+            type="text"
+            name="_hp"
+            value={hp}
+            onChange={(e) => setHp(e.target.value)}
+            tabIndex={-1}
+            autoComplete="off"
+          />
+        </div>
         <Button variant="solid" type="submit" disabled={status === 'submitting'}>
           {status === 'submitting' ? 'Submitting…' : 'Subscribe'}
         </Button>

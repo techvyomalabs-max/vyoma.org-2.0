@@ -8,6 +8,7 @@ import { runSeed } from '../scripts/runSeed.js';
 import { seedRoles, bootstrapSuperAdmin } from '../scripts/bootstrapAuth.js';
 import { maybeAutoSeedMockContent } from './startup/autoSeedMockContent.js';
 import { createGracefulShutdown } from './shutdown.js';
+import { syncUrlsToInternet } from './modules/seo/seoSync.service.js';
 
 // Exported (and the auto-run below guarded to only fire when this file is
 // executed directly, not imported -- same pattern already used by
@@ -77,6 +78,17 @@ export async function main() {
   // itself.
   const server = app.listen(env.port, () => {
     console.log(`[server] listening on http://localhost:${env.port}`);
+    if (env.nodeEnv !== 'test') {
+      const bootSyncTimer = setTimeout(() => {
+        syncUrlsToInternet(['/', '/sitemap.xml', '/llms.txt', '/llms-full.txt'], { reason: 'startup' }).catch(() => {});
+      }, 2500);
+      bootSyncTimer.unref?.();
+
+      const periodicSyncTimer = setInterval(() => {
+        syncUrlsToInternet(['/', '/sitemap.xml', '/llms.txt'], { reason: 'periodic-sync' }).catch(() => {});
+      }, 6 * 60 * 60 * 1000);
+      periodicSyncTimer.unref?.();
+    }
   });
 
   // SIGINT (local Ctrl+C / dev interrupt) and SIGTERM (the platform's own

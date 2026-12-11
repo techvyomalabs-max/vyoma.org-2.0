@@ -333,7 +333,12 @@ test('a mocked production URL map resolves all 8 Google-hosted images across all
       productionUrl: `https://mock-bucket.s3.us-east-1.amazonaws.com/media/blog/${row.postSlug}/inline-${n}.png`,
     });
   }
-  const { productionUrlMap, invalidRows } = buildProductionImageUrlMap({ rows: mockProductionRows });
+  // BLOG-MIG-07: status/source are the fail-closed provenance markers only
+  // writeProductionUrlMapAtomic() ever sets on a real mapping file --
+  // required here so this test continues to exercise per-row resolution
+  // (its actual subject) rather than being rejected wholesale at the
+  // top-level provenance gate, which is covered by its own dedicated tests.
+  const { productionUrlMap, invalidRows } = buildProductionImageUrlMap({ status: 'verified', source: 'uploadBlogImagesToS3', rows: mockProductionRows });
   assert.deepEqual(invalidRows, []);
   assert.equal(productionUrlMap.size, 8, 'expected the mock map to cover exactly the 8 known Google-hosted images');
 

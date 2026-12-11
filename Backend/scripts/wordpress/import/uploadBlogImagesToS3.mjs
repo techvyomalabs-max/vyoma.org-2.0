@@ -67,17 +67,28 @@
 //                                                     misleading mapping"
 //                                                     gate in main().
 //   node uploadBlogImagesToS3.mjs --commit
-//        --cleanup-failed                         -> after a --commit
-//                                                     run, additionally
-//                                                     deletes (from S3)
-//                                                     any object whose PUT
+//        --cleanup-failed                         -> BLOG-MIG-03: this flag
+//                                                     is currently DISABLED
+//                                                     (rejected immediately,
+//                                                     before any network
+//                                                     operation). It
+//                                                     previously deleted any
+//                                                     object whose PUT
 //                                                     succeeded but whose
-//                                                     read-back
-//                                                     verification failed
-//                                                     -- so a failed run
-//                                                     never leaves an
-//                                                     unverified, orphaned
-//                                                     object behind.
+//                                                     read-back verification
+//                                                     failed; that delete
+//                                                     could not be made
+//                                                     atomic against a
+//                                                     concurrent overwrite
+//                                                     without confirmed S3
+//                                                     object versioning,
+//                                                     which is not
+//                                                     guaranteed here. An
+//                                                     orphaned object must,
+//                                                     for now, be removed
+//                                                     manually after
+//                                                     independent
+//                                                     confirmation.
 //
 // Overwrite protection / anti-staleness: EVERY commit run, for EVERY
 // planned item, always makes a live, authenticated S3 read of that exact
@@ -178,9 +189,15 @@
 //     Access" at the bucket or account level must be configured to allow
 //     this one, intentional, read-only public policy -- not disabled
 //     wholesale.
-//   - No CloudFront/CDN is required for this to work (see Task 7F.6,
-//     Option B) -- it can be added later purely as a caching/performance
-//     enhancement, never as a correctness requirement for this script.
+//   - BLOG-MIG-01: this migration targets a PRIVATE bucket served only via
+//     CloudFront (AWS_S3_PUBLIC_URL) -- a direct S3 URL is never publicly
+//     reachable here. A --commit run also requires
+//     BLOG_IMAGE_S3_EXPECTED_CDN_ORIGIN to be set to the exact,
+//     operator-approved CloudFront origin (e.g.
+//     https://<your-distribution>.cloudfront.net); see
+//     assertApprovedCdnOrigin() below. Public GetObject on the bucket
+//     itself must therefore be left OFF ("Block Public Access" kept on);
+//     only CloudFront's own origin access needs read permission.
 // ---------------------------------------------------------------------------
 
 import fs from 'node:fs';
@@ -189,15 +206,57 @@ import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 
-import { env, isS3Configured } from '../../../src/config/env.js';
-import { deleteObject } from '../../../src/modules/media/s3.adapter.js';
+import { env, isS3Configured, mediaPublicOrigin } from '../../../src/config/env.js';
+import { deleteObject, publicUrlForKey } from '../../../src/modules/media/s3.adapter.js';
 import { matchesDeclaredFileType } from '../../../src/modules/media/fileSignature.js';
-import { loadBlogImageManifest, isAlreadySafeImageHost, resolveWithinBlogMediaDir, isSafeProductionImageUrl } from './blogImageManifest.js';
+import {
+  loadBlogImageManifest,
+  isAlreadySafeImageHost,
+  resolveWithinBlogMediaDir,
+  isSafeProductionImageUrl,
+  PRODUCTION_IMAGE_URL_MAP_PATH,
+  assertCompatibleExistingProductionUrlMap,
+  acquireProductionUrlMapLock,
+  releaseProductionUrlMapLock,
+  writeProductionUrlMapAtomic,
+} from './blogImageManifest.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const UPLOAD_STATE_PATH = path.resolve(__dirname, '../../../.local-media/blog-image-upload-state.json');
-export const PRODUCTION_URL_MAP_OUTPUT_PATH = path.resolve(__dirname, '../../../.local-media/blog-image-production-urls.json');
+// BLOG-MIG-08: consolidated onto the one shared path constant
+// (blogImageManifest.js) rather than an independently-declared literal, so
+// this and seedBlogInlineImages.mjs's own value can never drift apart --
+// still exported under this script's own established name for backward
+// compatibility with existing imports (e.g. uploadBlogImagesToS3.test.js).
+export const PRODUCTION_URL_MAP_OUTPUT_PATH = PRODUCTION_IMAGE_URL_MAP_PATH;
+
+// BLOG-MIG-01 — this migration targets a private S3 bucket served only via
+// CloudFront; a direct S3 URL would never actually be publicly reachable.
+// Rather than hardcode the operator-approved CloudFront origin (environment-
+// specific infrastructure) into this script, it is read from this dedicated
+// env var at --commit time and compared, exactly, against the ALREADY-
+// configured CDN origin (env.js's AWS_S3_PUBLIC_URL / mediaPublicOrigin()) --
+// e.g. set BLOG_IMAGE_S3_EXPECTED_CDN_ORIGIN=https://<your-distribution>.cloudfront.net.
+// Both missing and mismatched fail closed, before any S3 call is made.
+export const EXPECTED_CDN_ORIGIN_ENV_VAR = 'BLOG_IMAGE_S3_EXPECTED_CDN_ORIGIN';
+
+export function assertApprovedCdnOrigin(configuredOrigin, envObject = process.env) {
+  const expected = envObject[EXPECTED_CDN_ORIGIN_ENV_VAR];
+  if (!expected) {
+    throw new Error(
+      `Refusing to proceed: set ${EXPECTED_CDN_ORIGIN_ENV_VAR} to the operator-approved CloudFront origin for this migration before any --commit run.`
+    );
+  }
+  if (!configuredOrigin) {
+    throw new Error(
+      'Refusing to proceed: AWS_S3_PUBLIC_URL (the CloudFront origin) is not configured. This migration targets a private S3 bucket and must never fall back to a direct S3 URL.'
+    );
+  }
+  if (configuredOrigin !== expected) {
+    throw new Error(`Refusing to proceed: the configured CDN origin ("${configuredOrigin}") does not match the operator-approved origin ("${expected}").`);
+  }
+}
 
 // The exclusive key namespace this script ever reads or writes in S3 --
 // deliberately distinct from s3.adapter.js's own buildStorageKey()
@@ -366,7 +425,12 @@ export function createRealS3Ops() {
         await s3.send(
           new PutObjectCommand({ Bucket: env.s3.bucket, Key: key, Body: buffer, ContentType: mimeType, IfNoneMatch: '*' })
         );
-        return { url: `https://${env.s3.bucket}.s3.${env.s3.region}.amazonaws.com/${key}` };
+        // BLOG-MIG-01: the CDN-aware helper (CloudFront when configured,
+        // direct S3 only as its own fallback) -- never a hardcoded direct-S3
+        // template of this script's own. main()'s assertApprovedCdnOrigin()
+        // gate already guarantees a CloudFront origin is configured before
+        // any commit run reaches this far.
+        return { url: publicUrlForKey(key) };
       } catch (err) {
         if (err.name === 'PreconditionFailed' || err.$metadata?.httpStatusCode === 412) {
           return { conditionalConflict: true };
@@ -388,7 +452,8 @@ export function createRealS3Ops() {
         const response = await s3.send(new GetObjectCommand({ Bucket: env.s3.bucket, Key: key }));
         const chunks = [];
         for await (const chunk of response.Body) chunks.push(chunk);
-        return { buffer: Buffer.concat(chunks), url: `https://${env.s3.bucket}.s3.${env.s3.region}.amazonaws.com/${key}` };
+        // BLOG-MIG-01: same CDN-aware helper as putObject() above.
+        return { buffer: Buffer.concat(chunks), url: publicUrlForKey(key) };
       } catch (err) {
         if (err.name === 'NoSuchKey' || err.$metadata?.httpStatusCode === 404) return null;
         throw err;
@@ -552,9 +617,23 @@ export async function runUploadPlan(plan, { s3Ops, commit, state = {}, maxAttemp
           throw new Error('Post-upload verification failed: the object read back from S3 does not match the local file byte-for-byte.');
         }
       } catch (err) {
-        // sha256 included so rollbackFailedUploads() can re-verify live
-        // content before ever deleting this key -- see that function.
-        results.push({ ...item, status: 'failed', stage: 'verify', putSucceeded: true, url: uploadResult.url, sha256: local.sha256, error: err.message });
+        // BLOG-MIG-02: putSucceeded must reflect whether THIS run's own PUT
+        // actually executed -- NOT whether uploadResult carries a URL at
+        // all. By this point uploadResult may already be the "a racing
+        // process wrote identical content, treated as already-present"
+        // outcome (see the conditionalConflict branch above), in which case
+        // this run's own PUT never landed (it was rejected), and
+        // rollbackFailedUploads() must never be able to treat that
+        // pre-existing object as eligible for deletion.
+        results.push({
+          ...item,
+          status: 'failed',
+          stage: 'verify',
+          putSucceeded: !uploadResult.alreadyPresent,
+          url: uploadResult.url,
+          sha256: local.sha256,
+          error: err.message,
+        });
         nextState[item.key] = { status: 'failed', error: err.message, url: uploadResult.url };
         continue;
       }
@@ -569,9 +648,19 @@ export async function runUploadPlan(plan, { s3Ops, commit, state = {}, maxAttemp
       // eslint-disable-next-line no-await-in-loop
       await withRetries(() => verifyPubliclyRetrievable(uploadResult.url, { fetchImpl, expectedSha256: local.sha256 }), { maxAttempts, sleep });
     } catch (err) {
-      // sha256 included so rollbackFailedUploads() can re-verify live
-      // content before ever deleting this key -- see that function.
-      results.push({ ...item, status: 'failed', stage: 'public-retrieval', putSucceeded: true, url: uploadResult.url, sha256: local.sha256, error: err.message });
+      // BLOG-MIG-02: same fix as the verify-stage catch above -- an
+      // already-present object (this run's own PUT never actually landed)
+      // must never be reported as putSucceeded:true just because its
+      // public-retrieval check happened to fail on this run.
+      results.push({
+        ...item,
+        status: 'failed',
+        stage: 'public-retrieval',
+        putSucceeded: !uploadResult.alreadyPresent,
+        url: uploadResult.url,
+        sha256: local.sha256,
+        error: err.message,
+      });
       nextState[item.key] = { status: 'failed', error: err.message, url: uploadResult.url };
       continue;
     }
@@ -593,40 +682,22 @@ export function buildProductionUrlRows(results) {
   return results.map((r) => ({ postSlug: r.postSlug, originalUrl: r.originalUrl, productionUrl: r.url }));
 }
 
-export function writeProductionUrlMap(rows) {
-  fs.mkdirSync(path.dirname(PRODUCTION_URL_MAP_OUTPUT_PATH), { recursive: true });
-  fs.writeFileSync(PRODUCTION_URL_MAP_OUTPUT_PATH, JSON.stringify({ rows }, null, 2));
-}
-
-// Reverses a partial/failed run's successfully-PUT-but-never-verified
-// objects (putSucceeded:true, status:'failed') by deleting them from S3,
-// so a bucket never accumulates an orphaned, unverified object this script
-// itself cannot account for. Never called automatically -- an operator
-// opts in via --cleanup-failed -- and itself gated by the same `commit`
-// flag real uploads use (a dry-run only reports what WOULD be deleted).
-// Deliberately never attempts to delete a 'failed' item whose PUT itself
-// never succeeded (putSucceeded:false/undefined) -- there is nothing in S3
-// to delete for those, and calling delete on a key that was never written
-// serves no purpose.
-//
-// Task 7F.8C hardening -- concurrent modification after a successful PUT:
-// putSucceeded:true only proves THIS script's own PUT once landed; it says
-// nothing about what is at that key right now. A verify/public-retrieval
-// failure, by definition, already involves a window of time between that
-// PUT and this cleanup step (same run or a later --cleanup-failed run) --
-// if another process wrote its own, different, legitimate object to this
-// exact key during that window, a blind delete-by-key would destroy THAT
-// process's object, not merely "undo" this script's own upload. To make
-// this structurally impossible, every delete is preceded by a live,
-// authenticated re-read of the key, compared byte-for-byte (via sha256)
-// against `r.sha256` (the content THIS script itself uploaded, threaded
-// through from runUploadPlan()'s verify/public-retrieval failure results)
-// -- deletion proceeds only when the object currently there is still
-// exactly what this script wrote. Any mismatch (content differs, the key
-// is now absent entirely, the result carries no sha256 to check against,
-// or the re-check read itself fails) is treated as "do not touch it" and
-// reported as a distinct, non-deleting outcome rather than silently
-// skipped or forced through.
+// BLOG-MIG-03 — automatic destructive cleanup is permanently disabled,
+// INSIDE this function itself, until a verified-safe atomic deletion
+// mechanism exists (e.g. confirmed S3 object versioning, letting a delete
+// be scoped to the exact version just read -- this codebase has no
+// confirmation that versioning is enabled, and must never assume it is).
+// This function is kept, and still performs its live re-check diagnostics
+// (did THIS run's own PUT ever land? does the object currently there still
+// match what was uploaded?), because that information remains useful to an
+// operator deciding what to do manually -- but it is now structurally
+// incapable of calling s3Ops.deleteObject() under any circumstance,
+// regardless of `commit`, and regardless of whether a caller reaches this
+// function directly (bypassing main()'s own --cleanup-failed rejection) or
+// through the CLI. The previous design's own gap -- a plain read-then-
+// delete with no atomicity between the two -- is exactly what this
+// disables, rather than attempting a partial fix this codebase cannot
+// actually guarantee is safe.
 export async function rollbackFailedUploads(results, { s3Ops, commit }) {
   const rolledBack = [];
   for (const r of results) {
@@ -649,13 +720,11 @@ export async function rollbackFailedUploads(results, { s3Ops, commit }) {
       continue;
     }
 
-    try {
-      // eslint-disable-next-line no-await-in-loop
-      await s3Ops.deleteObject({ key: r.key });
-      rolledBack.push({ key: r.key, status: 'deleted' });
-    } catch (err) {
-      rolledBack.push({ key: r.key, status: 'delete-failed', error: err.message });
-    }
+    // Content is confirmed live and unchanged since this script's own
+    // upload -- it WOULD be eligible for deletion under the old design, but
+    // automatic deletion is disabled (see this function's own header
+    // comment). s3Ops.deleteObject() is never called here.
+    rolledBack.push({ key: r.key, status: 'delete-disabled-content-confirmed' });
   }
   return rolledBack;
 }
@@ -667,6 +736,21 @@ export async function rollbackFailedUploads(results, { s3Ops, commit }) {
 async function main() {
   const commit = process.argv.includes('--commit');
   const cleanupFailed = process.argv.includes('--cleanup-failed');
+
+  // BLOG-MIG-03: rejected FIRST, before anything else (even the manifest
+  // load) -- --cleanup-failed is permanently disabled pending a
+  // verified-safe atomic deletion mechanism. See rollbackFailedUploads()'s
+  // own header comment for why.
+  if (cleanupFailed) {
+    console.error(
+      '\nABORT: --cleanup-failed is currently disabled. Automatic destructive cleanup requires a verified-safe atomic deletion ' +
+        'mechanism (e.g. confirmed S3 object versioning) that this codebase does not assume or guarantee. If an orphaned, ' +
+        'unverified object genuinely needs removing, do so manually via the AWS console/CLI after independently confirming its ' +
+        'content and origin.'
+    );
+    process.exitCode = 1;
+    return;
+  }
 
   console.log('='.repeat(72));
   console.log(`Blog image S3 upload — mode: ${commit ? 'COMMIT (will upload to S3)' : 'DRY-RUN (no network requests, no files written)'}`);
@@ -712,44 +796,74 @@ async function main() {
     return;
   }
 
-  const s3Ops = createRealS3Ops();
-  const { results, nextState } = await runUploadPlan(plan, { s3Ops, commit, state });
-
-  console.log('\n--- Results ---');
-  for (const r of results) console.log(`   - ${r.key}: ${r.status}${r.error ? ` (${r.error})` : ''}`);
-
-  if (!commit) {
-    console.log('\n--- DRY-RUN complete: no network requests were made, no file was written. ---');
-    console.log('Re-run with --commit to perform the real uploads (requires AWS_* env vars).');
-    return;
-  }
-
-  saveUploadState(nextState);
-  console.log(`\n[done] Upload state saved to ${UPLOAD_STATE_PATH}`);
-
-  if (cleanupFailed) {
-    const rolledBack = await rollbackFailedUploads(results, { s3Ops, commit });
-    if (rolledBack.length) {
-      console.log('\n--- Rollback of failed-but-partially-uploaded objects ---');
-      for (const r of rolledBack) console.log(`   - ${r.key}: ${r.status}${r.error ? ` (${r.error})` : ''}`);
+  // BLOG-MIG-01: fail closed, before any network operation, if the
+  // operator-approved CloudFront origin isn't both configured and matching.
+  if (commit) {
+    try {
+      assertApprovedCdnOrigin(mediaPublicOrigin(), process.env);
+    } catch (err) {
+      console.error('\nABORT:', err.message);
+      process.exitCode = 1;
+      return;
     }
   }
 
-  const allOk = results.every((r) => r.status === 'uploaded-and-verified' || r.status === 'already-present-and-verified');
-  if (!allOk) {
-    console.error(
-      '\nABORT: not every image is uploaded-and-verified yet — refusing to write blog-image-production-urls.json. ' +
-        'This is the "never write a partial/misleading mapping" guarantee. Investigate the failure(s) above, then re-run ' +
-        '(already-verified images from this run are skipped automatically next time).'
-    );
-    process.exitCode = 1;
-    return;
+  // BLOG-MIG-07/08: reject a conflicting/malformed/unknown-provenance
+  // mapping file, and acquire the shared cross-method lock, BEFORE any S3
+  // operation -- never after.
+  if (commit) {
+    try {
+      assertCompatibleExistingProductionUrlMap('uploadBlogImagesToS3');
+      acquireProductionUrlMapLock();
+    } catch (err) {
+      console.error('\nABORT:', err.message);
+      process.exitCode = 1;
+      return;
+    }
   }
 
-  const rows = buildProductionUrlRows(results);
-  writeProductionUrlMap(rows);
-  console.log(`\n[done] Wrote ${rows.length} verified production URL mapping(s) to ${PRODUCTION_URL_MAP_OUTPUT_PATH}`);
-  console.log('--- COMMIT complete. ---');
+  try {
+    const s3Ops = createRealS3Ops();
+    const { results, nextState } = await runUploadPlan(plan, { s3Ops, commit, state });
+
+    console.log('\n--- Results ---');
+    for (const r of results) console.log(`   - ${r.key}: ${r.status}${r.error ? ` (${r.error})` : ''}`);
+
+    if (!commit) {
+      // BLOG-MIG-06: a dry-run must not report success (exit 0) when any
+      // local image actually failed validation.
+      const anyInvalidLocal = results.some((r) => r.status === 'invalid-local-file');
+      console.log('\n--- DRY-RUN complete: no network requests were made, no file was written. ---');
+      if (anyInvalidLocal) {
+        console.error('\nABORT: one or more local images failed validation -- see "invalid-local-file" entries above.');
+        process.exitCode = 1;
+      } else {
+        console.log('Re-run with --commit to perform the real uploads (requires AWS_* env vars).');
+      }
+      return;
+    }
+
+    saveUploadState(nextState);
+    console.log(`\n[done] Upload state saved to ${UPLOAD_STATE_PATH}`);
+
+    const allOk = results.every((r) => r.status === 'uploaded-and-verified' || r.status === 'already-present-and-verified');
+    if (!allOk) {
+      console.error(
+        '\nABORT: not every image is uploaded-and-verified yet — refusing to write blog-image-production-urls.json. ' +
+          'This is the "never write a partial/misleading mapping" guarantee. Investigate the failure(s) above, then re-run ' +
+          '(already-verified images from this run are skipped automatically next time).'
+      );
+      process.exitCode = 1;
+      return;
+    }
+
+    const rows = buildProductionUrlRows(results);
+    writeProductionUrlMapAtomic(rows, { source: 'uploadBlogImagesToS3' });
+    console.log(`\n[done] Wrote ${rows.length} verified production URL mapping(s) to ${PRODUCTION_URL_MAP_OUTPUT_PATH}`);
+    console.log('--- COMMIT complete. ---');
+  } finally {
+    if (commit) releaseProductionUrlMapLock();
+  }
 }
 
 // Same import-guard convention as every other script in this directory

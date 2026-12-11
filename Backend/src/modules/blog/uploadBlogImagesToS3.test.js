@@ -21,8 +21,10 @@ import crypto from 'node:crypto';
 import {
   UPLOAD_STATE_PATH,
   PRODUCTION_URL_MAP_OUTPUT_PATH,
+  EXPECTED_CDN_ORIGIN_ENV_VAR,
   buildBlogImageKey,
   assertSafeObjectKey,
+  assertApprovedCdnOrigin,
   sha256Hex,
   planUploads,
   loadAndValidateLocalImage,
@@ -36,6 +38,9 @@ import {
 } from '../../../scripts/wordpress/import/uploadBlogImagesToS3.mjs';
 import { loadBlogImageManifest, MANIFEST_PATH } from '../../../scripts/wordpress/import/blogImageManifest.js';
 import { isS3Configured } from '../../../src/config/env.js';
+
+const SCRIPT_SOURCE_PATH = new URL('../../../scripts/wordpress/import/uploadBlogImagesToS3.mjs', import.meta.url);
+const scriptSource = fs.readFileSync(SCRIPT_SOURCE_PATH, 'utf8');
 
 const manifestExists = fs.existsSync(MANIFEST_PATH);
 const MANIFEST_SKIP = 'Backend/.local-media/blog-image-manifest.json is absent (gitignored) -- skipping; not a confirmation image mapping works.';
@@ -701,7 +706,7 @@ test('buildProductionUrlRows produces exactly the {postSlug, originalUrl, produc
 // 13. Rollback / recovery (Task 7F.8A requirement 7 — mocked only, never a real delete)
 // ---------------------------------------------------------------------------
 
-test('rollbackFailedUploads deletes only items that were actually PUT but failed verification, never a never-uploaded or conflicting failure', async () => {
+test('rollbackFailedUploads identifies only items that were actually PUT but failed verification as eligible (diagnostic only -- BLOG-MIG-03: never actually deleted)', async () => {
   const bufA = Buffer.from('content-a-unchanged-since-upload');
   const bufB = Buffer.from('content-b-unchanged-since-upload');
   const fakeS3 = createFakeS3();
@@ -720,7 +725,13 @@ test('rollbackFailedUploads deletes only items that were actually PUT but failed
     rolledBack.map((r) => r.key).sort(),
     ['media/blog/a/inline-1.png', 'media/blog/b/inline-1.png']
   );
-  assert.deepEqual(fakeS3.calls.delete.sort(), ['media/blog/a/inline-1.png', 'media/blog/b/inline-1.png']);
+  assert.ok(
+    rolledBack.every((r) => r.status === 'delete-disabled-content-confirmed'),
+    'both eligible items must be reported as diagnostic-only, never deleted'
+  );
+  assert.equal(fakeS3.calls.delete.length, 0, 'BLOG-MIG-03: deleteObject() must never be called');
+  assert.equal(fakeS3.store.has('media/blog/a/inline-1.png'), true);
+  assert.equal(fakeS3.store.has('media/blog/b/inline-1.png'), true);
 });
 
 test('rollbackFailedUploads in dry-run mode reports intent but never calls deleteObject', async () => {
@@ -782,16 +793,16 @@ test('rollbackFailedUploads skips (never deletes blindly) when the live re-check
   assert.equal(fakeS3.calls.delete.length, 0);
 });
 
-test('rollbackFailedUploads still deletes normally when the object is unchanged since this uploader wrote it', async () => {
+test('rollbackFailedUploads reports eligible-but-never-deletes when the object is unchanged since this uploader wrote it (BLOG-MIG-03)', async () => {
   const key = 'media/blog/a/inline-1.png';
   const buffer = Buffer.from('exactly-what-this-script-uploaded');
   const fakeS3 = createFakeS3();
   fakeS3.store.set(key, buffer);
   const results = [{ key, status: 'failed', stage: 'public-retrieval', putSucceeded: true, sha256: sha256Hex(buffer) }];
   const rolledBack = await rollbackFailedUploads(results, { s3Ops: fakeS3, commit: true });
-  assert.equal(rolledBack[0].status, 'deleted');
-  assert.equal(fakeS3.calls.delete.length, 1);
-  assert.equal(fakeS3.store.has(key), false);
+  assert.equal(rolledBack[0].status, 'delete-disabled-content-confirmed');
+  assert.equal(fakeS3.calls.delete.length, 0, 'automatic deletion is disabled -- deleteObject() must never be called');
+  assert.equal(fakeS3.store.has(key), true, 'the object must remain untouched');
 });
 
 // ---------------------------------------------------------------------------
@@ -811,6 +822,170 @@ test('createRealS3Ops reflects isS3Configured() and never attempts a network cal
   assert.equal(putResult, null, 'uploadObject() must return null (not throw, not call AWS) when unconfigured');
   const getResult = await s3Ops.getObject({ key: 'media/blog/a/inline-1.png' });
   assert.equal(getResult, null, 'getObject() must return null (not throw, not call AWS) when unconfigured');
+});
+
+// ---------------------------------------------------------------------------
+// 15. BLOG-MIG-01 — operator-approved CloudFront origin, fail-closed
+// ---------------------------------------------------------------------------
+
+test('assertApprovedCdnOrigin throws when the expected-origin env var is unset', () => {
+  assert.throws(() => assertApprovedCdnOrigin('https://d212p1v4mp4t9l.cloudfront.net', {}), new RegExp(EXPECTED_CDN_ORIGIN_ENV_VAR));
+});
+
+test('assertApprovedCdnOrigin throws when the expected-origin env var is set but the configured CDN origin is unset', () => {
+  assert.throws(
+    () => assertApprovedCdnOrigin(null, { [EXPECTED_CDN_ORIGIN_ENV_VAR]: 'https://d212p1v4mp4t9l.cloudfront.net' }),
+    /AWS_S3_PUBLIC_URL/
+  );
+});
+
+test('assertApprovedCdnOrigin throws when the configured CDN origin does not match the approved one', () => {
+  assert.throws(
+    () => assertApprovedCdnOrigin('https://some-other-distribution.cloudfront.net', { [EXPECTED_CDN_ORIGIN_ENV_VAR]: 'https://d212p1v4mp4t9l.cloudfront.net' }),
+    /does not match/
+  );
+});
+
+test('assertApprovedCdnOrigin does not throw when both are set and match exactly', () => {
+  assert.doesNotThrow(() =>
+    assertApprovedCdnOrigin('https://d212p1v4mp4t9l.cloudfront.net', { [EXPECTED_CDN_ORIGIN_ENV_VAR]: 'https://d212p1v4mp4t9l.cloudfront.net' })
+  );
+});
+
+test('createRealS3Ops never constructs its own hardcoded direct-S3 URL -- both putObject and getObject resolve the public URL via the shared, CDN-aware publicUrlForKey()', () => {
+  assert.doesNotMatch(scriptSource, /https:\/\/\$\{env\.s3\.bucket\}\.s3\.\$\{env\.s3\.region\}/, 'must not reintroduce a hardcoded direct-S3 URL template');
+  const putMatches = [...scriptSource.matchAll(/return \{ url: publicUrlForKey\(key\) \};/g)];
+  assert.equal(putMatches.length, 1, 'putObject() must build its returned url via publicUrlForKey(key)');
+  assert.match(scriptSource, /return \{ buffer: Buffer\.concat\(chunks\), url: publicUrlForKey\(key\) \};/, 'getObject() must build its returned url via publicUrlForKey(key)');
+});
+
+test('main() checks assertApprovedCdnOrigin() before createRealS3Ops()/runUploadPlan() in source order', () => {
+  const cdnCheckIdx = scriptSource.indexOf('assertApprovedCdnOrigin(mediaPublicOrigin()');
+  const s3OpsIdx = scriptSource.indexOf('createRealS3Ops()', cdnCheckIdx);
+  assert.ok(cdnCheckIdx !== -1 && s3OpsIdx !== -1 && cdnCheckIdx < s3OpsIdx, 'the CDN-origin fail-closed check must run before any S3 operation is constructed');
+});
+
+// ---------------------------------------------------------------------------
+// 16. BLOG-MIG-02 — putSucceeded must never be true for an already-present
+// object whose own PUT never actually executed in this run
+// ---------------------------------------------------------------------------
+
+test('runUploadPlan: a verify-stage failure for a conditional-conflict-recheck-matched ("raced to already-present") object reports putSucceeded:false', async () => {
+  // Reproduces the exact BLOG-MIG-02 scenario for the verify-stage catch
+  // specifically (distinct from the public-retrieval catch tested below):
+  // this run's own PUT is atomically rejected (412) because another process
+  // won the race with IDENTICAL content (uploadResult.alreadyPresent is set
+  // true by the recheck), and THEN the subsequent verify-stage read itself
+  // fails -- putSucceeded must still be false, since this run never
+  // actually wrote anything.
+  const key = 'media/blog/a/inline-1.png';
+  const loadLocalImage = fakeLocalImage('race-then-verify-fail');
+  const localBuffer = Buffer.from('fake-bytes-race-then-verify-fail');
+  const fakeS3 = createFakeS3();
+  const realPutObject = fakeS3.putObject.bind(fakeS3);
+  fakeS3.putObject = async (args) => {
+    fakeS3.store.set(args.key, localBuffer); // another process wins the race with IDENTICAL content
+    return realPutObject(args);
+  };
+  let getCallCount = 0;
+  const realGetObject = fakeS3.getObject.bind(fakeS3);
+  fakeS3.getObject = async (args) => {
+    getCallCount += 1;
+    if (getCallCount <= 2) return realGetObject(args); // 1: preflight (absent), 2: recheck (matches)
+    throw new Error('simulated transient failure on the post-recheck verify read');
+  };
+
+  const { results } = await runUploadPlan([item(key)], {
+    s3Ops: fakeS3,
+    commit: true,
+    loadLocalImage,
+    fetchImpl: mockFetchFromStore(fakeS3.store),
+    maxAttempts: 1,
+    sleep: noopSleep,
+  });
+  assert.equal(results[0].status, 'failed');
+  assert.equal(results[0].stage, 'verify');
+  assert.equal(
+    results[0].putSucceeded,
+    false,
+    "BLOG-MIG-02: this run's own PUT was rejected (412) -- the matching object belongs to the racing process, never eligible for rollback deletion"
+  );
+});
+
+test('runUploadPlan: a public-retrieval failure on an already-present (preflight-matched) object reports putSucceeded:false, never eligible for rollback deletion', async () => {
+  const key = 'media/blog/a/inline-1.png';
+  const loadLocalImage = fakeLocalImage('already-present-public-fail');
+  const matchingBuffer = Buffer.from('fake-bytes-already-present-public-fail');
+  const fakeS3 = createFakeS3();
+  fakeS3.store.set(key, matchingBuffer); // preflight finds this, matching -- "already present", no PUT ever issued
+  const fetchImpl = async () => ({ ok: false, status: 403 }); // simulates a public-retrieval failure (e.g. CDN/bucket-policy misconfiguration)
+
+  const { results } = await runUploadPlan([item(key)], { s3Ops: fakeS3, commit: true, loadLocalImage, fetchImpl, maxAttempts: 1, sleep: noopSleep });
+  assert.equal(results[0].status, 'failed');
+  assert.equal(results[0].stage, 'public-retrieval');
+  assert.equal(fakeS3.calls.put.length, 0, 'no PUT was ever issued for this already-present object');
+  assert.equal(results[0].putSucceeded, false, 'BLOG-MIG-02: this run never actually wrote this object, so it must never be eligible for rollbackFailedUploads() deletion');
+
+  // Confirms the structural consequence: rollbackFailedUploads() skips it
+  // via the putSucceeded gate, before even reaching a live recheck.
+  const rolledBack = await rollbackFailedUploads(results, { s3Ops: fakeS3, commit: true });
+  assert.deepEqual(rolledBack, []);
+  assert.deepEqual(fakeS3.store.get(key), matchingBuffer, 'the pre-existing object must be left completely untouched');
+});
+
+test('runUploadPlan: a public-retrieval failure on a GENUINELY FRESH upload still reports putSucceeded:true (unchanged, non-regressed behavior)', async () => {
+  const key = 'media/blog/a/inline-1.png';
+  const fakeS3 = createFakeS3(); // store starts empty -- genuinely absent at preflight
+  const fetchImpl = async () => ({ ok: false, status: 403 });
+
+  const { results } = await runUploadPlan([item(key)], { s3Ops: fakeS3, commit: true, loadLocalImage: fakeLocalImage('sha-a'), fetchImpl, maxAttempts: 1, sleep: noopSleep });
+  assert.equal(results[0].status, 'failed');
+  assert.equal(results[0].stage, 'public-retrieval');
+  assert.equal(fakeS3.calls.put.length, 1, 'this run genuinely uploaded the object itself');
+  assert.equal(results[0].putSucceeded, true, 'this run\'s own PUT really did land -- correctly still eligible for rollback diagnostics');
+});
+
+// ---------------------------------------------------------------------------
+// 17. BLOG-MIG-03 — automatic destructive cleanup is permanently disabled
+// ---------------------------------------------------------------------------
+
+test('main() rejects --cleanup-failed before loading the manifest or constructing any S3 client (source order)', () => {
+  const rejectIdx = scriptSource.indexOf('if (cleanupFailed)');
+  const manifestLoadIdx = scriptSource.indexOf('const manifest = loadBlogImageManifest();');
+  const s3OpsIdx = scriptSource.indexOf('const s3Ops = createRealS3Ops();');
+  assert.ok(rejectIdx !== -1 && manifestLoadIdx !== -1 && s3OpsIdx !== -1);
+  assert.ok(rejectIdx < manifestLoadIdx, '--cleanup-failed must be rejected before the manifest is even loaded');
+  assert.ok(rejectIdx < s3OpsIdx, '--cleanup-failed must be rejected before any S3 client is constructed');
+});
+
+test('main() no longer contains a reachable call to rollbackFailedUploads() (the CLI entry point for deletion is fully removed, not merely gated)', () => {
+  const occurrences = [...scriptSource.matchAll(/rollbackFailedUploads\(results/g)];
+  assert.equal(occurrences.length, 1, 'the only occurrence of "rollbackFailedUploads(results" must be its own export function definition -- main() must never call it');
+  assert.match(scriptSource, /export async function rollbackFailedUploads\(results, \{ s3Ops, commit \}\) \{/);
+});
+
+test('rollbackFailedUploads never calls s3Ops.deleteObject(), even for an object confirmed live and unchanged since this script\'s own upload', async () => {
+  const key = 'media/blog/a/inline-1.png';
+  const buffer = Buffer.from('exactly-what-this-script-uploaded');
+  const fakeS3 = createFakeS3();
+  fakeS3.store.set(key, buffer);
+  const results = [{ key, status: 'failed', stage: 'public-retrieval', putSucceeded: true, sha256: sha256Hex(buffer) }];
+  const rolledBack = await rollbackFailedUploads(results, { s3Ops: fakeS3, commit: true });
+  assert.equal(rolledBack[0].status, 'delete-disabled-content-confirmed');
+  assert.equal(fakeS3.calls.delete.length, 0, 'BLOG-MIG-03: deleteObject() must never be called, even when content is confirmed eligible');
+  assert.equal(fakeS3.store.has(key), true, 'the object must remain in the store, completely untouched');
+});
+
+// ---------------------------------------------------------------------------
+// 18. BLOG-MIG-06 — dry-run must not exit 0 when a local image is invalid
+// ---------------------------------------------------------------------------
+
+test('main() computes an invalid-local-file check in its dry-run branch and sets a non-zero exit code when any local image failed validation (source check)', () => {
+  const dryRunBranchIdx = scriptSource.indexOf('// BLOG-MIG-06');
+  assert.ok(dryRunBranchIdx !== -1, 'expected the BLOG-MIG-06-labeled dry-run branch to exist');
+  const nearbySlice = scriptSource.slice(dryRunBranchIdx, dryRunBranchIdx + 700);
+  assert.match(nearbySlice, /results\.some\(\(r\) => r\.status === 'invalid-local-file'\)/);
+  assert.match(nearbySlice, /process\.exitCode = 1/);
 });
 
 // Final sanity: this test run (entirely mocked S3 -- see this file's own

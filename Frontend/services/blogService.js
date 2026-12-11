@@ -23,11 +23,11 @@ function mockPost(p) {
     title: p.title,
     excerpt: p.excerpt,
     body: p.body,
-    featuredImage: null,
+    featuredImage: p.featuredImage ?? null,
     author: p.author,
     categories: p.categories,
-    tags: [],
-    seo: {},
+    tags: p.tags ?? [],
+    seo: p.seo ?? {},
   };
 }
 

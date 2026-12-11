@@ -73,7 +73,7 @@ export function BlogCard({ post, large = false }) {
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-vyoma-blue-darker/30 to-transparent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-14 bg-gradient-to-t from-vyoma-blue-darker/35 to-transparent"
             />
           </>
         ) : (
@@ -82,7 +82,7 @@ export function BlogCard({ post, large = false }) {
 
         {post.categories?.[0] && (
           <span
-            className={`absolute left-3 top-3 z-[2] inline-flex items-center rounded-full px-3 py-1 font-sans text-[11px] font-bold tracking-wide shadow-sm ${getCategoryBadgeTone(primaryCategory)}`}
+            className={`absolute left-3 top-3 z-20 inline-flex items-center rounded-full px-3 py-1 font-sans text-[11px] font-bold tracking-wide shadow-md ${getCategoryBadgeTone(primaryCategory)}`}
           >
             {post.categories[0]}
           </span>

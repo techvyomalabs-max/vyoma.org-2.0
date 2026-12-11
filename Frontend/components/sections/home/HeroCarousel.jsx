@@ -205,15 +205,10 @@ export function HeroCarousel({ slides }) {
 
                 {/* Floating Liquid-Glass HUD Caption Bar */}
                 <div className="absolute inset-x-2.5 bottom-2.5 z-[2] overflow-hidden rounded-2xl border border-white/25 bg-vyoma-blue-darker/60 px-3.5 py-2 text-white shadow-card backdrop-blur-xl sm:inset-x-3 sm:bottom-3 sm:px-4 sm:py-2.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-amber-gold shadow-[0_0_8px_rgba(224,153,0,0.8)]" />
-                      <span className="min-w-0 truncate font-sans text-xs font-medium text-white/95 sm:text-[13px]">
-                        {slide.image?.alt || slide.heading}
-                      </span>
-                    </div>
-                    <span className="shrink-0 rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 font-sans text-[11px] font-bold tracking-wider text-white tabular-nums">
-                      {String(currentIdx + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-amber-gold shadow-[0_0_8px_rgba(224,153,0,0.8)]" />
+                    <span className="min-w-0 truncate font-sans text-xs font-medium text-white/95 sm:text-[13px]">
+                      {slide.image?.alt || slide.heading}
                     </span>
                   </div>
                 </div>

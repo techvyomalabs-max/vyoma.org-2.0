@@ -616,13 +616,17 @@
     }
   }
 
-  /* Continuous horizontal marquee for Co-Sponsors on the homepage */
+  /* Smooth single-set horizontal glide for Co-Sponsors on the homepage (no duplicate logos) */
+  .sponsor-marquee {
+    container-type: inline-size;
+  }
+
   @keyframes sponsor-marquee {
-    from {
+    0% {
       transform: translate3d(0, 0, 0);
     }
-    to {
-      transform: translate3d(-50%, 0, 0);
+    100% {
+      transform: translate3d(calc(100cqw - 100%), 0, 0);
     }
   }
 
@@ -630,7 +634,7 @@
     display: flex;
     width: max-content;
     will-change: transform;
-    animation: sponsor-marquee 28s linear infinite;
+    animation: sponsor-marquee 12s ease-in-out infinite alternate;
   }
 
   .sponsor-marquee:hover .sponsor-marquee-track,

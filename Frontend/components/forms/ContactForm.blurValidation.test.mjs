@@ -158,7 +158,8 @@ test('handleBlur ignores blur events with no field name (e.g. the submit button)
 // --- Accessible error wiring: ids + aria-describedby + role="alert" -------
 
 test('useId() is imported and used to build unique, per-mount error-element ids (no duplicate ids if this shared component is mounted twice)', () => {
-  assert.match(source, /import \{ useId, useState \} from 'react';/);
+  // useRef is also imported (anti-spam form-render timestamp); useId must stay.
+  assert.match(source, /import \{ useId,(?: useRef,)? useState \} from 'react';/);
   assert.match(source, /const uid = useId\(\);/);
   assert.match(source, /const nameErrorId = `\$\{uid\}-name-error`;/);
   assert.match(source, /const emailErrorId = `\$\{uid\}-email-error`;/);

@@ -1,10 +1,7 @@
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
-import { sendError } from '../utils/apiResponse.js';
 
-const DEFAULT_MAX_CONCURRENT = Number(process.env.MAX_CONCURRENT_REQUESTS || 150);
-const DEFAULT_MAX_LAG_MS = Number(process.env.MAX_EVENT_LOOP_LAG_MS || 300);
 const PUBLIC_MICRO_CACHE_TTL_MS = 15_000;
 const PUBLIC_MICRO_CACHE_MAX = 200;
 const COMPRESS_MIN_BYTES = 1024;
@@ -20,7 +17,6 @@ try {
 const responseCache = new Map();
 const stats = {
   requests: 0,
-  shedCount: 0,
   cacheHits: 0,
   cacheMisses: 0,
   compressedResponses: 0,
@@ -28,17 +24,6 @@ const stats = {
   activeConcurrency: 0,
   peakConcurrency: 0,
 };
-
-function isPriorityPath(url) {
-  return (
-    url.startsWith('/api/v1/health') ||
-    url.startsWith('/api/v1/ready') ||
-    url.startsWith('/api/v1/donations') ||
-    url.startsWith('/api/v1/webhooks') ||
-    url.startsWith('/api/v1/auth') ||
-    url.startsWith('/api/v1/admin')
-  );
-}
 
 function isCacheablePublicGet(req) {
   if (req.method !== 'GET') return false;
@@ -95,8 +80,7 @@ export function getEventLoopLagMs() {
 }
 
 /**
- * Load-balancing / optimization middleware:
- * 1. Adaptive load shedding based on concurrency + event-loop delay.
+ * Optimization middleware:
  * 2. In-memory public GET micro-cache (disabled under NODE_ENV=test so DB-direct
  *    test inserts always read fresh) + ETag 304 validation.
  * 3. Gzip HTTP compression for responses >= 1KB.
@@ -106,18 +90,10 @@ export function optimizationMiddleware(req, res, next) {
   const url = String(req.originalUrl || req.url || '');
   const startedNs = process.hrtime.bigint();
 
-  // 1. Adaptive Load Shedding for excess non-priority traffic
-  const lagMs = getEventLoopLagMs();
-  if (!isPriorityPath(url) && (stats.activeConcurrency >= DEFAULT_MAX_CONCURRENT || lagMs > DEFAULT_MAX_LAG_MS)) {
-    stats.shedCount += 1;
-    res.setHeader('Retry-After', '2');
-    return sendError(res, {
-      status: 503,
-      code: 'LOAD_SHED_OVERLOAD',
-      message: 'Server is currently balancing high load. Please retry in a moment.',
-    });
-  }
-
+  // No load shedding here: the previous check used the event-loop delay
+  // averaged since process start (never reset), so it could not react to the
+  // current load, and when it tripped it returned 503 to real visitors.
+  // Concurrency is still tracked for the stats below.
   stats.activeConcurrency += 1;
   if (stats.activeConcurrency > stats.peakConcurrency) {
     stats.peakConcurrency = stats.activeConcurrency;
@@ -227,9 +203,7 @@ export function getOptimizationStats() {
     requests: stats.requests,
     activeConcurrency: stats.activeConcurrency,
     peakConcurrency: stats.peakConcurrency,
-    maxConcurrentLimit: DEFAULT_MAX_CONCURRENT,
     eventLoopLagMs: getEventLoopLagMs(),
-    shedCount: stats.shedCount,
     cacheEntries: responseCache.size,
     cacheHits: stats.cacheHits,
     cacheMisses: stats.cacheMisses,
@@ -242,7 +216,6 @@ export function getOptimizationStats() {
 export function resetOptimizationState() {
   responseCache.clear();
   stats.requests = 0;
-  stats.shedCount = 0;
   stats.cacheHits = 0;
   stats.cacheMisses = 0;
   stats.compressedResponses = 0;

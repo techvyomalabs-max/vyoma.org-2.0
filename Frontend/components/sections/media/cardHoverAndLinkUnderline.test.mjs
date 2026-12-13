@@ -29,9 +29,11 @@ const MOTION_REDUCE_FRAGMENT = 'motion-reduce:transition-none motion-reduce:hove
 test('BlogCard: the card wrapper has the hover shadow/lift/border treatment, and "Read more" uses the animated underline (never the title Link)', () => {
   const src = read('BlogCard.jsx');
   assert.match(src, new RegExp(HOVER_FRAGMENT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  assert.match(src, /hover:border-vyoma-blue hover:shadow-hover/);
+  // Border colour may be a softened vyoma-blue (e.g. /45) after the redesign.
+  assert.match(src, /hover:border-vyoma-blue(?:\/\d+)? hover:shadow-hover/);
   assert.match(src, new RegExp(MOTION_REDUCE_FRAGMENT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  assert.match(src, /className="link-underline mt-3 inline-block font-sans text-\[15px\] font-bold text-vyoma-blue">\s*\n\s*Read more/);
+  // "Read more" keeps the animated underline (now an inline-flex link with an arrow).
+  assert.match(src, /className="link-underline[^"]*font-bold text-vyoma-blue"\s*>\s*\n\s*Read more/);
   // The title Link (wrapping post.title inside the <h3>) must stay plain
   // -- it's a heading, not a "Read more"-style action link.
   assert.match(src, /<Link href=\{`\/media\/blog\/\$\{post\.slug\}`\}(?: prefetch=\{false\})?>\{post\.title\}<\/Link>/);

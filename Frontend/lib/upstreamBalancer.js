@@ -11,12 +11,23 @@ const MICRO_CACHE_TTL_MS = 60_000;
 const MICRO_CACHE_STALE_MS = 300_000;
 const MICRO_CACHE_MAX = 300;
 
-const nodeState = new Map();
-const inflightGets = new Map();
-const getCache = new Map();
-let frontendCacheEnabled = true;
-let knownCacheEpoch = null;
-let roundRobinCursor = 0;
+const BALANCER_STATE_KEY = Symbol.for('vyoma.upstreamBalancer.state');
+
+// Store shared state on globalThis so separate Next.js route/API bundles
+// (e.g. /api/admin-cache-reset and /media/blog) operate on the exact same
+// in-memory SWR cache and toggle state.
+const state =
+  globalThis[BALANCER_STATE_KEY] ||
+  (globalThis[BALANCER_STATE_KEY] = {
+    nodeState: new Map(),
+    inflightGets: new Map(),
+    getCache: new Map(),
+    frontendCacheEnabled: true,
+    knownCacheEpoch: null,
+    roundRobinCursor: 0,
+  });
+
+const { nodeState, inflightGets, getCache } = state;
 
 function getOrCreateNode(baseUrl) {
   let state = nodeState.get(baseUrl);
@@ -58,8 +69,8 @@ export function selectOrderedNodes(nodes, now = Date.now()) {
   }
 
   if (healthy.length > 0) {
-    const start = roundRobinCursor % healthy.length;
-    roundRobinCursor += 1;
+    const start = state.roundRobinCursor % healthy.length;
+    state.roundRobinCursor += 1;
     const rotated = [...healthy.slice(start), ...healthy.slice(0, start)];
     rotated.sort((a, b) => a.avgLatencyMs - b.avgLatencyMs);
     return rotated.map((s) => s.baseUrl);
@@ -86,12 +97,12 @@ export function recordNodeFailure(baseUrl, now = Date.now()) {
 }
 
 export function isFrontendCacheEnabled() {
-  return frontendCacheEnabled;
+  return state.frontendCacheEnabled;
 }
 
 export function setFrontendCacheEnabled(enabled) {
-  frontendCacheEnabled = Boolean(enabled);
-  if (!frontendCacheEnabled) {
+  state.frontendCacheEnabled = Boolean(enabled);
+  if (!state.frontendCacheEnabled) {
     getCache.clear();
   }
 }
@@ -102,25 +113,25 @@ export function clearFrontendCache() {
 
 export function syncBackendCacheHeaders(enabledHeader, epochHeader) {
   if (enabledHeader === 'false') {
-    if (frontendCacheEnabled) {
-      frontendCacheEnabled = false;
+    if (state.frontendCacheEnabled) {
+      state.frontendCacheEnabled = false;
       getCache.clear();
     }
   } else if (enabledHeader === 'true') {
-    frontendCacheEnabled = true;
+    state.frontendCacheEnabled = true;
   }
 
   if (epochHeader != null && epochHeader !== '') {
     const nextEpoch = String(epochHeader);
-    if (knownCacheEpoch !== null && knownCacheEpoch !== nextEpoch) {
+    if (state.knownCacheEpoch !== null && state.knownCacheEpoch !== nextEpoch) {
       getCache.clear();
     }
-    knownCacheEpoch = nextEpoch;
+    state.knownCacheEpoch = nextEpoch;
   }
 }
 
 export function getCachedEntry(key, now = Date.now()) {
-  if (!frontendCacheEnabled) return { hit: false };
+  if (!state.frontendCacheEnabled) return { hit: false };
   const entry = getCache.get(key);
   if (!entry) return { hit: false };
   if (now > entry.expiresAt) {
@@ -143,7 +154,7 @@ export function getCachedGet(key, now = Date.now()) {
 }
 
 export function setCachedGet(key, value, now = Date.now()) {
-  if (!frontendCacheEnabled) return;
+  if (!state.frontendCacheEnabled) return;
   if (getCache.size >= MICRO_CACHE_MAX) {
     const oldest = getCache.keys().next().value;
     if (oldest !== undefined) getCache.delete(oldest);
@@ -170,8 +181,8 @@ export function coalesceInflight(key, loader) {
 
 export function getBalancerStats() {
   return {
-    cacheEnabled: frontendCacheEnabled,
-    knownEpoch: knownCacheEpoch,
+    cacheEnabled: state.frontendCacheEnabled,
+    knownEpoch: state.knownCacheEpoch,
     nodes: Array.from(nodeState.values()).map((st) => ({
       baseUrl: st.baseUrl,
       failures: st.failures,
@@ -188,7 +199,7 @@ export function resetBalancerState() {
   nodeState.clear();
   inflightGets.clear();
   getCache.clear();
-  frontendCacheEnabled = true;
-  knownCacheEpoch = null;
-  roundRobinCursor = 0;
+  state.frontendCacheEnabled = true;
+  state.knownCacheEpoch = null;
+  state.roundRobinCursor = 0;
 }

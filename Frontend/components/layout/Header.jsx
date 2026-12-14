@@ -118,6 +118,20 @@ export function Header() {
               Annual Reports
             </Link>
             <span aria-hidden="true" className="h-3 w-px bg-white/20" />
+            <Link
+              href="/media/blog"
+              prefetch={false}
+              aria-current={isActive('/media/blog') ? 'page' : undefined}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-accent ${
+                isActive('/media/blog')
+                  ? 'border-sky-accent bg-vyoma-blue text-white shadow-sm'
+                  : 'border-sky-accent/40 bg-white/12 text-white hover:border-sky-accent hover:bg-white/20'
+              }`}
+            >
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
+              <span>Blog</span>
+            </Link>
+            <span aria-hidden="true" className="h-3 w-px bg-white/20" />
             <a
               href="https://www.sanskritfromhome.org/"
               target="_blank"
@@ -152,16 +166,16 @@ export function Header() {
       </div>
 
       <nav className="border-b border-[var(--border-subtle)] bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-[68px] w-full max-w-[1240px] items-center justify-between gap-2 px-4 sm:px-6 lg:gap-3 lg:px-5 xl:gap-4 xl:px-8">
+        <div className="mx-auto flex h-[68px] w-full max-w-[1240px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
             prefetch={false}
             className="relative z-10 shrink-0 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
           >
-            <Image src="/images/Vyoma_logo.png" alt="Vyoma" width={1552} height={754} priority className="h-9 w-auto xl:h-11" />
+            <Image src="/images/Vyoma_logo.png" alt="Vyoma" width={1552} height={754} priority className="h-10 w-auto sm:h-11" />
           </Link>
 
-          <div ref={navRowRef} className="hidden shrink-0 md:flex items-center gap-2 lg:gap-3 xl:gap-5">
+          <div ref={navRowRef} className="hidden shrink-0 md:flex items-center gap-3.5 lg:gap-5 xl:gap-6">
             {NAV.map((item) => (
               <NavItem
                 key={item.label}
@@ -177,16 +191,16 @@ export function Header() {
             </NavLink>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5 xl:gap-3">
-            <div className="hidden shrink-0 md:flex items-center gap-3 border-l border-[var(--border-subtle)] pl-2.5 xl:pl-4">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <div className="hidden shrink-0 md:flex items-center gap-3 border-l border-[var(--border-subtle)] pl-4">
               <SearchBox tone="light" />
               <button
                 type="button"
                 onClick={openDonate}
-                className="shrink-0 whitespace-nowrap cursor-pointer rounded-lg border border-sky-accent/80 bg-vyoma-blue px-3.5 py-2 font-sans text-[13px] font-semibold text-white ring-2 ring-vyoma-blue/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_2px_8px_rgba(0,113,190,0.28)]
+                className="shrink-0 whitespace-nowrap cursor-pointer rounded-lg border border-sky-accent/80 bg-vyoma-blue px-4.5 py-2 font-sans text-sm font-semibold text-white ring-2 ring-vyoma-blue/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_2px_8px_rgba(0,113,190,0.28)]
                   transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)]
                   hover:border-sky-accent hover:bg-vyoma-blue-deep hover:ring-vyoma-blue/35 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(0,51,136,0.32)]
-                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue xl:px-4.5 xl:text-sm"
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
               >
                 Donate
               </button>
@@ -266,6 +280,22 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
               onNavigate={onNavigate}
             />
           ))}
+          <li className="mt-1">
+            <Link
+              href="/media/blog"
+              onClick={onNavigate}
+              prefetch={false}
+              aria-current={isActive('/media/blog') ? 'page' : undefined}
+              className={`flex items-center gap-2 rounded-md px-3 py-3 font-sans text-[17px] transition-colors duration-[var(--duration-fast)] hover:bg-white/10 ${
+                isActive('/media/blog') ? 'font-bold text-white' : 'font-normal text-white/90'
+              }`}
+            >
+              <span>Blog</span>
+              <span className="inline-flex items-center rounded-full bg-amber-gold/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-gold">
+                Featured
+              </span>
+            </Link>
+          </li>
           <li className="mt-2 border-t border-white/20 pt-2">
             <Link
               href={CONTACT_LINK.href}
@@ -302,10 +332,8 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
 
 function MobileNavItem({ item, isActive, activeSubmenuHref, openGroup, setOpenGroup, onNavigate }) {
   const active = isActive(item.href) || item.children?.some((c) => isActive(c.href));
-  const suppressedByTopSibling = NAV.some(
-    (other) => !other.children && other.href !== item.href && item.href !== '/' && other.href.startsWith(`${item.href}/`) && isActive(other.href)
-  );
-  const effectiveActive = active && !suppressedByTopSibling;
+  const suppressedByUtilityLink = item.href === '/media' && isActive('/media/blog');
+  const effectiveActive = active && !suppressedByUtilityLink;
   const hasChildren = !!item.children;
   const isOpen = hasChildren && openGroup === item.label;
   const panelId = `mobile-subnav-${item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -322,16 +350,11 @@ function MobileNavItem({ item, isActive, activeSubmenuHref, openGroup, setOpenGr
           href={item.href}
           onClick={onNavigate}
           prefetch={false}
-          className={`flex flex-1 items-center gap-2 rounded-md px-3 py-3 font-sans text-[17px] transition-colors duration-[var(--duration-fast)] hover:bg-white/10 ${
+          className={`block flex-1 rounded-md px-3 py-3 font-sans text-[17px] transition-colors duration-[var(--duration-fast)] hover:bg-white/10 ${
             effectiveActive ? 'font-bold text-white' : 'font-normal text-white/90'
           }`}
         >
-          <span>{item.label}</span>
-          {item.highlight && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-gold/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-gold">
-              Featured
-            </span>
-          )}
+          {item.label}
         </Link>
         {hasChildren && (
           <button
@@ -416,10 +439,8 @@ function ChevronIcon(props) {
 // "undone" by, since leaving never changes `openItem` on its own.
 function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
   const active = isActive(item.href) || item.children?.some((c) => isActive(c.href));
-  const suppressedByTopSibling = NAV.some(
-    (other) => !other.children && other.href !== item.href && item.href !== '/' && other.href.startsWith(`${item.href}/`) && isActive(other.href)
-  );
-  const effectiveActive = active && !suppressedByTopSibling;
+  const suppressedByUtilityLink = item.href === '/media' && isActive('/media/blog');
+  const effectiveActive = active && !suppressedByUtilityLink;
   const hasChildren = !!item.children;
 
   if (!hasChildren) {
@@ -458,7 +479,7 @@ function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
         aria-expanded={isOpen}
         aria-controls={dropdownId}
         onClick={() => setOpenItem(isOpen ? null : item.label)}
-        className={`inline-flex shrink-0 whitespace-nowrap cursor-pointer items-center gap-1 border-b-2 bg-transparent px-0.5 py-1.5 font-sans text-[13px] xl:px-1 xl:text-[15px] transition-colors duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+        className={`inline-flex shrink-0 whitespace-nowrap cursor-pointer items-center gap-1 border-b-2 bg-transparent px-1 py-1.5 font-sans text-[14px] xl:text-[15px] transition-colors duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
           effectiveActive || isOpen
             ? 'border-vyoma-blue font-semibold text-vyoma-blue-deep'
             : 'border-transparent font-medium text-charcoal hover:border-vyoma-blue/30 hover:text-vyoma-blue-deep'
@@ -550,30 +571,12 @@ function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
 }
 
 function NavLink({ href, active, children }) {
-  if (href === '/media/blog') {
-    return (
-      <Link
-        href={href}
-        prefetch={false}
-        aria-current={active ? 'page' : undefined}
-        className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 font-sans text-[13px] xl:px-3 xl:text-[14px] font-semibold transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
-          active
-            ? 'border-vyoma-blue bg-vyoma-blue text-white shadow-sm'
-            : 'border-vyoma-blue/30 bg-sky-tint text-vyoma-blue-deep shadow-sm hover:border-vyoma-blue/60 hover:bg-sky-mist hover:text-vyoma-blue'
-        }`}
-      >
-        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
-        <span>{children}</span>
-      </Link>
-    );
-  }
-
   return (
     <Link
       href={href}
       prefetch={false}
       aria-current={active ? 'page' : undefined}
-      className={`shrink-0 whitespace-nowrap border-b-2 px-0.5 py-1.5 font-sans text-[13px] xl:px-1 xl:text-[15px] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+      className={`shrink-0 whitespace-nowrap border-b-2 px-1 py-1.5 font-sans text-[14px] xl:text-[15px] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
         active
           ? 'border-vyoma-blue font-semibold text-vyoma-blue-deep'
           : 'border-transparent font-medium text-charcoal hover:border-vyoma-blue/30 hover:text-vyoma-blue-deep'

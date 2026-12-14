@@ -22,7 +22,7 @@ test('the dropdown panel is height-capped to 6 complete rows (262px) and scrolls
 
 test('the Media dropdown\'s rows 2-6 (in navConfig.js\'s own declared order, row 1 being the synthetic "Media Overview" link NavItem renders from item.href) are Press/Events/Testimonials/Newsletter/Gallery -- Resources (row 7) and everything after it are reachable only by scrolling', () => {
   const navConfigSource = fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'navConfig.js'), 'utf8');
-  const mediaBlock = navConfigSource.slice(navConfigSource.indexOf("label: 'Media'"), navConfigSource.indexOf("label: 'Blog'"));
+  const mediaBlock = navConfigSource.slice(navConfigSource.indexOf("label: 'Media'"), navConfigSource.indexOf("label: 'Join Us'"));
   const labels = [...mediaBlock.matchAll(/label: '([^']+)'/g)].map((m) => m[1]).filter((l) => l !== 'Media');
   assert.deepEqual(labels.slice(0, 5), ['Press', 'Events', 'Testimonials', 'Newsletter', 'Gallery']);
   assert.equal(labels[5], 'Resources', 'Resources must be the first item requiring a scroll (row 7 overall), not visible initially');
@@ -44,9 +44,9 @@ test('`header` establishes its own stacking context (explicit z-40)', () => {
   assert.match(source, /<header className="sticky top-0 z-40">/);
 });
 
-test('the Media nav item retains all 8 remaining children configured inside its dropdown after Blog moved to top-level NAV', () => {
+test('the Media nav item retains all 8 remaining children configured inside its dropdown after Blog moved to the primary utility header', () => {
   const navConfigSource = fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'navConfig.js'), 'utf8');
-  const mediaBlock = navConfigSource.slice(navConfigSource.indexOf("label: 'Media'"), navConfigSource.indexOf("label: 'Blog'"));
+  const mediaBlock = navConfigSource.slice(navConfigSource.indexOf("label: 'Media'"), navConfigSource.indexOf("label: 'Join Us'"));
   const childCount = (mediaBlock.match(/\{ label: '/g) || []).length;
   assert.equal(childCount, 8);
 });

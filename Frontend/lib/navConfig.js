@@ -52,7 +52,6 @@ export const NAV = [
       { label: 'Where IKS', href: '/media/where-iks' },
     ],
   },
-  { label: 'Blog', href: '/media/blog', highlight: true },
   {
     label: 'Join Us',
     href: '/join-us',

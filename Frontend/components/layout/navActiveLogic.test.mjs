@@ -115,12 +115,10 @@ test('/our-work/all — "Seven Schools + Current Work" only, not Seven Schools',
 
 // --- Blog promoted to primary nav + nested Media submenu ownership ---------
 
-test('Blog is a top-level NAV item at /media/blog and matches both /media/blog and nested post slugs', () => {
-  const blog = groupByLabel('Blog');
-  assert.equal(blog.href, '/media/blog');
-  assert.equal(blog.children, undefined);
-  assert.equal(isRouteActive('/media/blog', blog.href), true);
-  assert.equal(isRouteActive('/media/blog/some-post-slug', blog.href), true);
+test('Blog (/media/blog) matches both /media/blog and nested post slugs via isRouteActive', () => {
+  assert.equal(isRouteActive('/media/blog', '/media/blog'), true);
+  assert.equal(isRouteActive('/media/blog/some-post-slug', '/media/blog'), true);
+  assert.equal(isRouteActive('/media/press', '/media/blog'), false);
 });
 
 test('a nested Media submenu route (/media/press) activates Press only, never Media Overview', () => {

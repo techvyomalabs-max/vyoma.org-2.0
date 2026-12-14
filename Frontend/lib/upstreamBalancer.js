@@ -1,5 +1,5 @@
 // Multi-node upstream load balancer, health-aware circuit breaker,
-// in-flight GET request coalescing (singleflight), and short-TTL SWR cache.
+// in-flight GET request coalescing (singleflight), and epoch-synced SWR cache.
 //
 // Preserves single-upstream behavior cleanly (including surfacing real network
 // or 5xx errors in tests when only 1 upstream is configured) while scaling
@@ -7,12 +7,15 @@
 
 const FAILURE_THRESHOLD = 3;
 const CIRCUIT_OPEN_MS = 15_000;
-const MICRO_CACHE_TTL_MS = 8_000;
-const MICRO_CACHE_MAX = 150;
+const MICRO_CACHE_TTL_MS = 60_000;
+const MICRO_CACHE_STALE_MS = 300_000;
+const MICRO_CACHE_MAX = 300;
 
 const nodeState = new Map();
 const inflightGets = new Map();
 const getCache = new Map();
+let frontendCacheEnabled = true;
+let knownCacheEpoch = null;
 let roundRobinCursor = 0;
 
 function getOrCreateNode(baseUrl) {
@@ -55,7 +58,6 @@ export function selectOrderedNodes(nodes, now = Date.now()) {
   }
 
   if (healthy.length > 0) {
-    // Rotate starting offset (round-robin) + sort slightly by EWMA latency
     const start = roundRobinCursor % healthy.length;
     roundRobinCursor += 1;
     const rotated = [...healthy.slice(start), ...healthy.slice(0, start)];
@@ -83,22 +85,75 @@ export function recordNodeFailure(baseUrl, now = Date.now()) {
   }
 }
 
-export function getCachedGet(key, now = Date.now()) {
+export function isFrontendCacheEnabled() {
+  return frontendCacheEnabled;
+}
+
+export function setFrontendCacheEnabled(enabled) {
+  frontendCacheEnabled = Boolean(enabled);
+  if (!frontendCacheEnabled) {
+    getCache.clear();
+  }
+}
+
+export function clearFrontendCache() {
+  getCache.clear();
+}
+
+export function syncBackendCacheHeaders(enabledHeader, epochHeader) {
+  if (enabledHeader === 'false') {
+    if (frontendCacheEnabled) {
+      frontendCacheEnabled = false;
+      getCache.clear();
+    }
+  } else if (enabledHeader === 'true') {
+    frontendCacheEnabled = true;
+  }
+
+  if (epochHeader != null && epochHeader !== '') {
+    const nextEpoch = String(epochHeader);
+    if (knownCacheEpoch !== null && knownCacheEpoch !== nextEpoch) {
+      getCache.clear();
+    }
+    knownCacheEpoch = nextEpoch;
+  }
+}
+
+export function getCachedEntry(key, now = Date.now()) {
+  if (!frontendCacheEnabled) return { hit: false };
   const entry = getCache.get(key);
-  if (!entry) return undefined;
+  if (!entry) return { hit: false };
   if (now > entry.expiresAt) {
     getCache.delete(key);
-    return undefined;
+    return { hit: false };
   }
-  return entry.value;
+  // Touch LRU position
+  getCache.delete(key);
+  getCache.set(key, entry);
+  return {
+    hit: true,
+    value: entry.value,
+    stale: now > entry.freshUntil,
+  };
+}
+
+export function getCachedGet(key, now = Date.now()) {
+  const res = getCachedEntry(key, now);
+  return res.hit ? res.value : undefined;
 }
 
 export function setCachedGet(key, value, now = Date.now()) {
+  if (!frontendCacheEnabled) return;
   if (getCache.size >= MICRO_CACHE_MAX) {
     const oldest = getCache.keys().next().value;
     if (oldest !== undefined) getCache.delete(oldest);
   }
-  getCache.set(key, { value, expiresAt: now + MICRO_CACHE_TTL_MS });
+  getCache.delete(key);
+  getCache.set(key, {
+    value,
+    freshUntil: now + MICRO_CACHE_TTL_MS,
+    expiresAt: now + MICRO_CACHE_STALE_MS,
+  });
 }
 
 export function coalesceInflight(key, loader) {
@@ -115,6 +170,8 @@ export function coalesceInflight(key, loader) {
 
 export function getBalancerStats() {
   return {
+    cacheEnabled: frontendCacheEnabled,
+    knownEpoch: knownCacheEpoch,
     nodes: Array.from(nodeState.values()).map((st) => ({
       baseUrl: st.baseUrl,
       failures: st.failures,
@@ -131,5 +188,7 @@ export function resetBalancerState() {
   nodeState.clear();
   inflightGets.clear();
   getCache.clear();
+  frontendCacheEnabled = true;
+  knownCacheEpoch = null;
   roundRobinCursor = 0;
 }

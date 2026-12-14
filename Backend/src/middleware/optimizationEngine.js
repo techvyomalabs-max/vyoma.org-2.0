@@ -1,9 +1,15 @@
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
+import {
+  clearAllPublicContentCache,
+  isContentCacheEnabled,
+  publicContentCacheSizeForTests,
+  setContentCacheEnabled,
+} from '../modules/content/publicContentCache.js';
 
-const PUBLIC_MICRO_CACHE_TTL_MS = 15_000;
-const PUBLIC_MICRO_CACHE_MAX = 200;
+const PUBLIC_MICRO_CACHE_TTL_MS = 120_000;
+const PUBLIC_MICRO_CACHE_MAX = 400;
 const COMPRESS_MIN_BYTES = 1024;
 
 let loopMonitor = null;
@@ -15,6 +21,9 @@ try {
 }
 
 const responseCache = new Map();
+let cacheEnabled = true;
+let cacheEpoch = 1;
+
 const stats = {
   requests: 0,
   cacheHits: 0,
@@ -60,10 +69,32 @@ function makeWeakEtag(buf) {
   return `W/"${crypto.createHash('sha1').update(buf).digest('base64url').slice(0, 16)}"`;
 }
 
+export function isOptimizationCacheEnabled() {
+  return cacheEnabled;
+}
+
+export function setOptimizationCacheEnabled(enabled) {
+  cacheEnabled = Boolean(enabled);
+  setContentCacheEnabled(cacheEnabled);
+  cacheEpoch += 1;
+  if (!cacheEnabled) {
+    responseCache.clear();
+  }
+  return getOptimizationStats();
+}
+
+export function clearAllOptimizationCaches() {
+  responseCache.clear();
+  clearAllPublicContentCache();
+  cacheEpoch += 1;
+  return getOptimizationStats();
+}
+
 /**
  * Clears cached public HTTP responses when admin CMS/blog content mutates.
  */
 export function invalidateOptimizationCache(prefix = '') {
+  cacheEpoch += 1;
   if (!prefix) {
     responseCache.clear();
     return;
@@ -81,8 +112,8 @@ export function getEventLoopLagMs() {
 
 /**
  * Optimization middleware:
- * 2. In-memory public GET micro-cache (disabled under NODE_ENV=test so DB-direct
- *    test inserts always read fresh) + ETag 304 validation.
+ * 1. Toggleable multi-layer response micro-cache + ETag 304 validation.
+ * 2. Synchronized cache epoch headers so the Frontend cache automatically invalidates.
  * 3. Gzip HTTP compression for responses >= 1KB.
  */
 export function optimizationMiddleware(req, res, next) {
@@ -90,10 +121,6 @@ export function optimizationMiddleware(req, res, next) {
   const url = String(req.originalUrl || req.url || '');
   const startedNs = process.hrtime.bigint();
 
-  // No load shedding here: the previous check used the event-loop delay
-  // averaged since process start (never reset), so it could not react to the
-  // current load, and when it tripped it returned 503 to real visitors.
-  // Concurrency is still tracked for the stats below.
   stats.activeConcurrency += 1;
   if (stats.activeConcurrency > stats.peakConcurrency) {
     stats.peakConcurrency = stats.activeConcurrency;
@@ -108,15 +135,24 @@ export function optimizationMiddleware(req, res, next) {
   res.once('close', release);
   res.once('finish', release);
 
-  const allowMicroCache = process.env.NODE_ENV !== 'test' && isCacheablePublicGet(req);
+  const isPublicGet = isCacheablePublicGet(req);
+  if (isPublicGet && !res.headersSent) {
+    res.setHeader('X-Cache-Enabled', String(cacheEnabled));
+    res.setHeader('X-Cache-Epoch', String(cacheEpoch));
+  }
+
+  const allowMicroCache = cacheEnabled && process.env.NODE_ENV !== 'test' && isPublicGet;
   const cacheKey = url;
 
-  if (allowMicroCache) {
+  if (isPublicGet && !cacheEnabled) {
+    res.setHeader('X-Cache', 'BYPASS');
+    res.setHeader('Cache-Control', 'no-store');
+  } else if (allowMicroCache) {
     const cached = getCacheEntry(cacheKey);
     if (cached) {
       stats.cacheHits += 1;
       res.setHeader('X-Cache', 'HIT');
-      res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
       res.setHeader('ETag', cached.etag);
 
       if (req.headers['if-none-match'] === cached.etag) {
@@ -138,7 +174,6 @@ export function optimizationMiddleware(req, res, next) {
     res.setHeader('X-Cache', 'MISS');
   }
 
-  // Wrap res.json / res.send lightly for ETag, compression & cache population
   const originalJson = res.json.bind(res);
   res.json = (payload) => {
     const elapsedMs = Number(process.hrtime.bigint() - startedNs) / 1e6;
@@ -152,8 +187,11 @@ export function optimizationMiddleware(req, res, next) {
 
     if (!res.headersSent) {
       res.setHeader('ETag', etag);
-      if (isCacheablePublicGet(req) && res.statusCode === 200) {
-        res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
+      if (isPublicGet && res.statusCode === 200) {
+        res.setHeader(
+          'Cache-Control',
+          cacheEnabled ? 'public, max-age=60, stale-while-revalidate=300' : 'no-store'
+        );
       }
     }
 
@@ -199,12 +237,18 @@ export function optimizationMiddleware(req, res, next) {
 export function getOptimizationStats() {
   const totalCacheChecks = stats.cacheHits + stats.cacheMisses;
   return {
-    status: 'active',
+    status: cacheEnabled ? 'active' : 'disabled',
+    cacheEnabled,
+    contentCacheEnabled: isContentCacheEnabled(),
+    cacheEpoch,
+    ttlMs: PUBLIC_MICRO_CACHE_TTL_MS,
+    maxEntries: PUBLIC_MICRO_CACHE_MAX,
     requests: stats.requests,
     activeConcurrency: stats.activeConcurrency,
     peakConcurrency: stats.peakConcurrency,
     eventLoopLagMs: getEventLoopLagMs(),
     cacheEntries: responseCache.size,
+    contentCacheEntries: publicContentCacheSizeForTests(),
     cacheHits: stats.cacheHits,
     cacheMisses: stats.cacheMisses,
     cacheHitRatio: totalCacheChecks > 0 ? Math.round((stats.cacheHits / totalCacheChecks) * 100) : 0,
@@ -215,6 +259,10 @@ export function getOptimizationStats() {
 
 export function resetOptimizationState() {
   responseCache.clear();
+  clearAllPublicContentCache();
+  cacheEnabled = true;
+  setContentCacheEnabled(true);
+  cacheEpoch = 1;
   stats.requests = 0;
   stats.cacheHits = 0;
   stats.cacheMisses = 0;

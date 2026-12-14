@@ -41,16 +41,15 @@ export default async function BlogPage({ searchParams }) {
   const q = typeof sp?.q === 'string' ? sp.q.trim() : '';
   const page = Math.max(1, Number(sp?.page) || 1);
 
-  const [pagedResult, categories, { items: allPosts, meta: allMeta }] = await Promise.all([
-    q ? Promise.resolve(null) : getBlogPosts({ category, tag, page, limit: PAGE_SIZE }),
+  const [categories, { items: allPosts, meta: allMeta }] = await Promise.all([
     getBlogCategories(),
     getBlogPosts({ limit: 50 }),
   ]);
 
   let posts;
   let meta;
-  if (q) {
-    let filtered = allPosts.filter((p) => matchesSearch(p, q));
+  if (q || (allMeta?.total ?? allPosts.length) <= 50) {
+    let filtered = q ? allPosts.filter((p) => matchesSearch(p, q)) : allPosts;
     if (category) filtered = filtered.filter((p) => p.categories?.includes(category));
     if (tag) filtered = filtered.filter((p) => p.tags?.includes(tag));
     const total = filtered.length;
@@ -58,6 +57,7 @@ export default async function BlogPage({ searchParams }) {
     posts = filtered.slice(start, start + PAGE_SIZE);
     meta = { page, limit: PAGE_SIZE, total };
   } else {
+    const pagedResult = await getBlogPosts({ category, tag, page, limit: PAGE_SIZE });
     posts = pagedResult.items;
     meta = pagedResult.meta;
   }

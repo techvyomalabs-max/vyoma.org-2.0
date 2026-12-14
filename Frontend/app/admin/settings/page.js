@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useAdminAuth } from '@/lib/AdminAuthContext';
 import { RequireAdminAuth } from '@/components/admin/RequireAdminAuth';
 import { SettingsForm } from '@/components/admin/settings/SettingsForm';
+import { CacheEnginePanel } from '@/components/admin/settings/CacheEnginePanel';
 
 function SettingsPageContent() {
   const { apiFetch } = useAdminAuth();
@@ -46,8 +47,9 @@ function SettingsPageContent() {
   };
 
   return (
-    <div className="mx-auto mt-10 max-w-[700px] px-4 pb-16">
+    <div className="mx-auto mt-10 max-w-[760px] px-4 pb-16">
       <h1 className="mb-4 font-sans text-h2 font-bold text-vyoma-blue">Settings</h1>
+      <CacheEnginePanel />
       {loading && <p className="font-sans text-sm text-charcoal/60">Loading…</p>}
       {loadError && (
         <p className="mb-3 font-sans text-sm text-red-600">

@@ -4,7 +4,13 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { inspectRequestSecurity, resetFirewallState, getFirewallStats } from './securityFirewall.js';
 import { evaluateSubmissionSpam, resetSpamState } from './spamShield.js';
-import { optimizationMiddleware, resetOptimizationState, getOptimizationStats } from './optimizationEngine.js';
+import {
+  optimizationMiddleware,
+  resetOptimizationState,
+  getOptimizationStats,
+  setOptimizationCacheEnabled,
+  clearAllOptimizationCaches,
+} from './optimizationEngine.js';
 import { syncUrlsToInternet, resetSeoSyncState, getSeoSyncStatus } from '../modules/seo/seoSync.service.js';
 
 let mem;
@@ -171,4 +177,28 @@ test('SEO & GEO Sync Engine (when explicitly enabled): pings IndexNow for PUBLIC
   assert.ok(calls.some((c) => c.url === 'https://api.indexnow.org/indexnow'));
   assert.equal(getSeoSyncStatus().totalSyncs, 1);
   assert.equal(getSeoSyncStatus().lastReason, 'test-publish');
+});
+
+test('Cache Engine controls: requires admin auth on HTTP routes, supports toggle OFF/ON, epoch invalidation, and clear', async () => {
+  assert.equal((await fetch(`${baseUrl}/api/v1/admin/cache/status`)).status, 401);
+  assert.equal((await fetch(`${baseUrl}/api/v1/admin/cache/toggle`, { method: 'PUT', body: '{}' })).status, 401);
+  assert.equal((await fetch(`${baseUrl}/api/v1/admin/cache/clear`, { method: 'POST' })).status, 401);
+
+  const disabledStats = setOptimizationCacheEnabled(false);
+  assert.equal(disabledStats.cacheEnabled, false);
+  assert.equal(disabledStats.status, 'disabled');
+  assert.equal(disabledStats.contentCacheEnabled, false);
+
+  const bypassed = await fetch(`${baseUrl}/api/v1/public/blog`);
+  assert.equal(bypassed.headers.get('x-cache-enabled'), 'false');
+  assert.equal(bypassed.headers.get('x-cache'), 'BYPASS');
+
+  const reenabled = setOptimizationCacheEnabled(true);
+  assert.equal(reenabled.cacheEnabled, true);
+  assert.equal(reenabled.status, 'active');
+
+  const beforeEpoch = getOptimizationStats().cacheEpoch;
+  const cleared = clearAllOptimizationCaches();
+  assert.equal(cleared.cacheEpoch, beforeEpoch + 1);
+  assert.equal(cleared.cacheEntries, 0);
 });

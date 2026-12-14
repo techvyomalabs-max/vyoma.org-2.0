@@ -127,7 +127,12 @@ export function Header() {
             <Link
               href="/credibility/annual-reports"
               prefetch={false}
-              className="rounded-md px-2 py-0.5 font-medium text-white/85 transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-white/12 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-accent"
+              aria-current={isActive('/credibility/annual-reports') ? 'page' : undefined}
+              className={`rounded-md px-2 py-0.5 transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-accent ${
+                isActive('/credibility/annual-reports')
+                  ? 'bg-white/15 font-semibold text-white'
+                  : 'font-medium text-white/85 hover:bg-white/12 hover:text-white'
+              }`}
             >
               Annual Reports
             </Link>
@@ -296,6 +301,19 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
               </span>
             </Link>
           </li>
+          <li>
+            <Link
+              href="/credibility/annual-reports"
+              onClick={onNavigate}
+              prefetch={false}
+              aria-current={isActive('/credibility/annual-reports') ? 'page' : undefined}
+              className={`block rounded-md px-3 py-3 font-sans text-[17px] transition-colors duration-[var(--duration-fast)] hover:bg-white/10 ${
+                isActive('/credibility/annual-reports') ? 'font-bold text-white' : 'font-normal text-white/90'
+              }`}
+            >
+              Annual Reports
+            </Link>
+          </li>
           <li className="mt-2 border-t border-white/20 pt-2">
             <Link
               href={CONTACT_LINK.href}
@@ -332,7 +350,9 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
 
 function MobileNavItem({ item, isActive, activeSubmenuHref, openGroup, setOpenGroup, onNavigate }) {
   const active = isActive(item.href) || item.children?.some((c) => isActive(c.href));
-  const suppressedByUtilityLink = item.href === '/media' && isActive('/media/blog');
+  const suppressedByUtilityLink =
+    (item.href === '/media' && isActive('/media/blog')) ||
+    (item.href === '/credibility' && isActive('/credibility/annual-reports'));
   const effectiveActive = active && !suppressedByUtilityLink;
   const hasChildren = !!item.children;
   const isOpen = hasChildren && openGroup === item.label;
@@ -439,7 +459,9 @@ function ChevronIcon(props) {
 // "undone" by, since leaving never changes `openItem` on its own.
 function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
   const active = isActive(item.href) || item.children?.some((c) => isActive(c.href));
-  const suppressedByUtilityLink = item.href === '/media' && isActive('/media/blog');
+  const suppressedByUtilityLink =
+    (item.href === '/media' && isActive('/media/blog')) ||
+    (item.href === '/credibility' && isActive('/credibility/annual-reports'));
   const effectiveActive = active && !suppressedByUtilityLink;
   const hasChildren = !!item.children;
 

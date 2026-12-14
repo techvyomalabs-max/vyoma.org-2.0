@@ -128,6 +128,15 @@ test('a nested Media submenu route (/media/press) activates Press only, never Me
   assert.equal(active, '/media/press');
 });
 
+test('Credibility submenu excludes Annual Reports (moved to top utility bar) and /credibility/audit-reports activates Audit Reports only', () => {
+  const credibility = groupByLabel('Credibility');
+  assert.ok(
+    !credibility.children.some((c) => c.href === '/credibility/annual-reports'),
+    'Annual Reports must no longer duplicate the utility header link inside Credibility submenu'
+  );
+  assert.equal(getActiveSubmenuHref('/credibility/audit-reports', desktopCandidates(credibility)), '/credibility/audit-reports');
+});
+
 // --- Exhaustive, navConfig-driven sweep (not a hand-typed route count) -----
 // For every dropdown group, and every real desktop candidate href in it,
 // visiting that candidate's own page must activate exactly itself and

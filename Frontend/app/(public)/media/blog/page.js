@@ -2,6 +2,7 @@ import Image from 'next/image';
 import { getBlogPosts, getBlogCategories } from '@/services/blogService';
 import { MediaCta } from '@/components/sections/media/MediaCta';
 import { BlogListClient } from '@/components/sections/media/BlogListClient';
+import { searchBlogPostsSmart, stripHtml } from '@/lib/blogSearchEngine';
 import { pageMetadata } from '@/lib/seo';
 
 const PAGE_SIZE = 9;
@@ -18,27 +19,14 @@ export const metadata = pageMetadata({
   description: 'Insights, stories, and knowledge from the world of Sanskrit, research, and classrooms.',
 });
 
-function matchesSearch(post, q) {
-  const needle = q.toLowerCase();
-  const haystack = [
-    post.title,
-    post.excerpt,
-    ...(post.categories || []),
-    ...(post.tags || []),
-    String(post.body || '').replace(/<[^>]+>/g, ' '),
-  ]
-    .join(' ')
-    .toLowerCase();
-  return haystack.includes(needle);
-}
-
-// Phase E: category filtering, search (?q=), tag filtering and pagination
-// are server-driven via URL searchParams.
+// Phase E: category filtering, smart typo-tolerant search (?q=), tag filtering
+// and pagination are server-driven via URL searchParams.
 export default async function BlogPage({ searchParams }) {
   const sp = await searchParams;
   const category = sp?.category || null;
   const tag = sp?.tag || null;
   const q = typeof sp?.q === 'string' ? sp.q.trim() : '';
+  const literal = sp?.literal === '1';
   const page = Math.max(1, Number(sp?.page) || 1);
 
   const [categories, { items: allPosts, meta: allMeta }] = await Promise.all([
@@ -48,19 +36,45 @@ export default async function BlogPage({ searchParams }) {
 
   let posts;
   let meta;
+  let searchInsights = null;
+
   if (q || (allMeta?.total ?? allPosts.length) <= 50) {
-    let filtered = q ? allPosts.filter((p) => matchesSearch(p, q)) : allPosts;
-    if (category) filtered = filtered.filter((p) => p.categories?.includes(category));
-    if (tag) filtered = filtered.filter((p) => p.tags?.includes(tag));
+    const smart = searchBlogPostsSmart(allPosts, q, { category, tag, literal });
+    const filtered = smart.items;
     const total = filtered.length;
     const start = (page - 1) * PAGE_SIZE;
     posts = filtered.slice(start, start + PAGE_SIZE);
     meta = { page, limit: PAGE_SIZE, total };
+    if (q) {
+      searchInsights = {
+        correctedFrom: smart.correctedFrom,
+        correctedTo: smart.correctedTo,
+        corrections: smart.corrections,
+        autoCorrected: smart.autoCorrected,
+        didYouMean: smart.didYouMean,
+        unfilteredCount: smart.unfilteredCount,
+        recommendations: smart.recommendations,
+        relatedTopics: smart.relatedTopics,
+        literal,
+      };
+    }
   } else {
     const pagedResult = await getBlogPosts({ category, tag, page, limit: PAGE_SIZE });
     posts = pagedResult.items;
     meta = pagedResult.meta;
   }
+
+  // Lightweight search corpus passed to client for zero-latency live keystroke
+  // prediction, typo auto-correction, and AI topic recommendations.
+  const searchCorpus = allPosts.map((p) => ({
+    slug: p.slug,
+    title: p.title,
+    excerpt: p.excerpt,
+    categories: p.categories || [],
+    tags: p.tags || [],
+    featuredImage: p.featuredImage || null,
+    bodyText: stripHtml(p.body).slice(0, 800),
+  }));
 
   const categoryCounts = {};
   for (const post of allPosts) {
@@ -132,6 +146,8 @@ export default async function BlogPage({ searchParams }) {
         activeCategory={category}
         activeTag={tag}
         activeQuery={q}
+        searchCorpus={searchCorpus}
+        searchInsights={searchInsights}
       />
 
       <MediaCta />

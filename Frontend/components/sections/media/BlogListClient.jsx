@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { BlogCard } from './BlogCard';
+import { BlogSearchBox } from './BlogSearchBox';
 import { NewsletterSubscribeForm } from './NewsletterSubscribeForm';
 
-function pageHref({ category, tag, q, page } = {}) {
+function pageHref({ category, tag, q, page, literal = false } = {}) {
   const params = new URLSearchParams();
   if (category) params.set('category', category);
   if (tag) params.set('tag', tag);
   if (q) params.set('q', q);
+  if (literal) params.set('literal', '1');
   if (page && page > 1) params.set('page', String(page));
   const qs = params.toString();
   return qs ? `/media/blog?${qs}` : '/media/blog';
@@ -99,6 +101,8 @@ export function BlogListClient({
   activeCategory,
   activeTag,
   activeQuery,
+  searchCorpus = [],
+  searchInsights = null,
 }) {
   const totalPages = Math.max(1, Math.ceil((meta?.total || 0) / (meta?.limit || 9)));
   const currentPage = meta?.page || 1;
@@ -151,35 +155,89 @@ export function BlogListClient({
       <section className="bg-sky-tint px-4 py-8 sm:px-8 sm:py-10">
         <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0">
+            {/* Mobile / Tablet Smart Search Slot */}
+            <div className="mb-5 lg:hidden">
+              <BlogSearchBox
+                corpus={searchCorpus}
+                categories={categories}
+                activeCategory={activeCategory}
+                activeTag={activeTag}
+                initialQuery={activeQuery}
+                idPrefix="blog-search-mobile"
+              />
+            </div>
+
             {hasFilters && (
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-vyoma-blue/20 bg-white px-4 py-3 font-sans text-sm text-charcoal shadow-sm">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-vyoma-blue-deep">
-                    {meta?.total || 0} {meta?.total === 1 ? 'article' : 'articles'} found
-                  </span>
-                  {activeCategory && (
-                    <span className="rounded-full bg-sky-mist px-2.5 py-0.5 text-xs font-semibold text-vyoma-blue-deep">
-                      Category: {activeCategory}
+              <div className="mb-5 flex flex-col gap-2.5 rounded-2xl border border-vyoma-blue/20 bg-white px-4 py-3 font-sans text-sm text-charcoal shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-vyoma-blue-deep">
+                      {meta?.total || 0} {meta?.total === 1 ? 'article' : 'articles'} found
                     </span>
-                  )}
-                  {activeTag && (
-                    <span className="rounded-full bg-sky-mist px-2.5 py-0.5 text-xs font-semibold text-vyoma-blue-deep">
-                      #{activeTag}
-                    </span>
-                  )}
-                  {activeQuery && (
-                    <span className="rounded-full bg-sky-mist px-2.5 py-0.5 text-xs font-semibold text-vyoma-blue-deep">
-                      Search: &ldquo;{activeQuery}&rdquo;
-                    </span>
-                  )}
+                    {activeCategory && (
+                      <span className="rounded-full bg-sky-mist px-2.5 py-0.5 text-xs font-semibold text-vyoma-blue-deep">
+                        Category: {activeCategory}
+                      </span>
+                    )}
+                    {activeTag && (
+                      <span className="rounded-full bg-sky-mist px-2.5 py-0.5 text-xs font-semibold text-vyoma-blue-deep">
+                        #{activeTag}
+                      </span>
+                    )}
+                    {activeQuery && (
+                      <span className="rounded-full bg-sky-mist px-2.5 py-0.5 text-xs font-semibold text-vyoma-blue-deep">
+                        Search: &ldquo;{searchInsights?.correctedTo || activeQuery}&rdquo;
+                      </span>
+                    )}
+                  </div>
+                  <Link
+                    href="/media/blog"
+                    prefetch={false}
+                    className="font-sans text-xs font-bold uppercase tracking-wide text-vyoma-blue hover:text-vyoma-blue-deep"
+                  >
+                    Clear filters ×
+                  </Link>
                 </div>
-                <Link
-                  href="/media/blog"
-                  prefetch={false}
-                  className="font-sans text-xs font-bold uppercase tracking-wide text-vyoma-blue hover:text-vyoma-blue-deep"
-                >
-                  Clear filters ×
-                </Link>
+
+                {searchInsights?.autoCorrected && searchInsights?.correctedTo && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-vyoma-blue/15 bg-sky-tint px-3 py-2 text-xs text-vyoma-blue-deep">
+                    <span>
+                      Smart typo fix: showing accurate results for{' '}
+                      <strong className="font-bold">&ldquo;{searchInsights.correctedTo}&rdquo;</strong>{' '}
+                      instead of &ldquo;{searchInsights.correctedFrom}&rdquo;
+                    </span>
+                    <Link
+                      href={pageHref({
+                        category: activeCategory,
+                        tag: activeTag,
+                        q: searchInsights.correctedFrom,
+                        literal: true,
+                      })}
+                      prefetch={false}
+                      className="font-semibold text-vyoma-blue underline underline-offset-2 hover:text-vyoma-blue-deep"
+                    >
+                      Search literal &ldquo;{searchInsights.correctedFrom}&rdquo;
+                    </Link>
+                  </div>
+                )}
+
+                {!searchInsights?.autoCorrected && searchInsights?.didYouMean && (
+                  <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-vyoma-blue/15 bg-sky-tint/80 px-3 py-1.5 text-xs text-charcoal">
+                    <span>Did you mean</span>
+                    <Link
+                      href={pageHref({
+                        category: activeCategory,
+                        tag: activeTag,
+                        q: searchInsights.didYouMean,
+                      })}
+                      prefetch={false}
+                      className="font-bold text-vyoma-blue underline underline-offset-2 hover:text-vyoma-blue-deep"
+                    >
+                      {searchInsights.didYouMean}
+                    </Link>
+                    <span>?</span>
+                  </div>
+                )}
               </div>
             )}
 
@@ -190,21 +248,86 @@ export function BlogListClient({
                 ))}
               </div>
             ) : (
-              <div className="rounded-2xl border border-[var(--border-subtle)] bg-white px-6 py-12 text-center shadow-card">
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-white px-6 py-10 text-center shadow-card">
                 <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-sky-mist text-vyoma-blue">
                   <CategoryIcon name="research" />
                 </div>
                 <h2 className="font-display text-xl font-semibold text-vyoma-blue-deep">No matching articles found</h2>
-                <p className="mx-auto mt-2 max-w-[420px] font-sans text-sm text-charcoal/75">
-                  Try clearing your search term or selecting another category from the Knowledge Hub.
+                <p className="mx-auto mt-2 max-w-[460px] font-sans text-sm text-charcoal/75">
+                  Try one of the AI recommended topics below, or clear your active filters to explore the Knowledge Hub.
                 </p>
-                <Link
-                  href="/media/blog"
-                  prefetch={false}
-                  className="mt-5 inline-flex items-center rounded-full bg-vyoma-blue px-5 py-2.5 font-sans text-sm font-semibold text-white transition-colors hover:bg-vyoma-blue-deep"
-                >
-                  View all articles
-                </Link>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                  {activeCategory && searchInsights?.unfilteredCount > 0 && activeQuery && (
+                    <Link
+                      href={pageHref({ q: activeQuery })}
+                      prefetch={false}
+                      className="inline-flex items-center rounded-full bg-vyoma-blue px-5 py-2.5 font-sans text-sm font-semibold text-white transition-colors hover:bg-vyoma-blue-deep"
+                    >
+                      Search all categories ({searchInsights.unfilteredCount} results) →
+                    </Link>
+                  )}
+                  <Link
+                    href="/media/blog"
+                    prefetch={false}
+                    className="inline-flex items-center rounded-full border border-vyoma-blue/25 bg-sky-tint px-5 py-2.5 font-sans text-sm font-semibold text-vyoma-blue-deep transition-colors hover:bg-sky-mist"
+                  >
+                    View all articles
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {/* AI Recommended Next Reads & Related Topics (shown on active search) */}
+            {activeQuery && searchInsights?.recommendations?.length > 0 && (
+              <div className="mt-8 rounded-2xl border border-vyoma-blue/15 bg-white p-5 shadow-sm">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-sky-mist text-vyoma-blue" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z" />
+                      </svg>
+                    </span>
+                    <h2 className="font-display text-lg font-semibold text-vyoma-blue-deep">
+                      AI Recommended for You
+                    </h2>
+                  </div>
+                  {searchInsights.relatedTopics?.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {searchInsights.relatedTopics.slice(0, 4).map((topic) => (
+                        <Link
+                          key={topic}
+                          href={pageHref({ q: topic })}
+                          prefetch={false}
+                          className="rounded-full border border-vyoma-blue/15 bg-sky-tint px-2.5 py-0.5 font-sans text-[11px] font-semibold text-vyoma-blue-deep transition-colors hover:border-vyoma-blue/40 hover:bg-sky-mist"
+                        >
+                          {topic}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {searchInsights.recommendations.map((rec) => (
+                    <Link
+                      key={rec.slug}
+                      href={`/media/blog/${rec.slug}`}
+                      prefetch={false}
+                      className="group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-sky-tint/55 p-3.5 transition-all hover:border-vyoma-blue/35 hover:bg-white hover:shadow-sm"
+                    >
+                      <div>
+                        <span className="inline-block rounded-full bg-sky-mist px-2 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wide text-teal">
+                          {rec.reason}
+                        </span>
+                        <h3 className="mt-2 line-clamp-2 font-display text-sm font-semibold leading-snug text-vyoma-blue-deep group-hover:text-vyoma-blue">
+                          {rec.title}
+                        </h3>
+                      </div>
+                      <span className="mt-2.5 font-sans text-xs font-semibold text-vyoma-blue">
+                        Read article →
+                      </span>
+                    </Link>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -249,34 +372,18 @@ export function BlogListClient({
             )}
           </div>
 
-          <aside className="flex flex-col gap-6 lg:sticky lg:top-24">
-            {/* Search Articles Box */}
-            <form
-              action="/media/blog"
-              method="get"
-              className="flex items-stretch overflow-hidden rounded-2xl border border-vyoma-blue/15 bg-white p-1.5 shadow-[0_8px_24px_-10px_rgba(0,51,136,0.12)] transition-shadow focus-within:border-vyoma-blue focus-within:ring-2 focus-within:ring-vyoma-blue/25"
-            >
-              {activeCategory && <input type="hidden" name="category" value={activeCategory} />}
-              {activeTag && <input type="hidden" name="tag" value={activeTag} />}
-              <input
-                type="search"
-                name="q"
-                defaultValue={activeQuery || ''}
-                placeholder="Search articles…"
-                aria-label="Search blog articles"
-                className="min-w-0 flex-1 bg-transparent px-3 py-2 font-sans text-sm text-charcoal placeholder:text-charcoal/55 focus:outline-none"
+          <aside className="relative z-30 flex flex-col gap-6 lg:sticky lg:top-24">
+            {/* Desktop AI Smart Search Box */}
+            <div className="hidden lg:block">
+              <BlogSearchBox
+                corpus={searchCorpus}
+                categories={categories}
+                activeCategory={activeCategory}
+                activeTag={activeTag}
+                initialQuery={activeQuery}
+                idPrefix="blog-search-sidebar"
               />
-              <button
-                type="submit"
-                aria-label="Search articles"
-                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-gradient-to-br from-vyoma-blue-deep to-vyoma-blue text-white shadow-sm transition-all hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-              </button>
-            </form>
+            </div>
 
             {/* Browse by Category Card */}
             <div className="overflow-hidden rounded-2xl border border-vyoma-blue/15 bg-white shadow-[0_8px_24px_-10px_rgba(0,51,136,0.12)]">

@@ -24,7 +24,7 @@ import { blogInlineImagesPublicRouter } from './modules/blog/blogInlineImage.rou
 import { seoPublicRouter } from './modules/seo/seo.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { adminRouter } from './routes/admin.routes.js';
-import { LOCAL_MEDIA_DIR, isLocalDevStorageAllowed } from './modules/photoProcessing/localDev.storageAdapter.js';
+import { LOCAL_MEDIA_DIR, LOCAL_UPLOAD_MEDIA_DIR, isLocalDevStorageAllowed } from './modules/photoProcessing/localDev.storageAdapter.js';
 import { securityFirewallMiddleware } from './middleware/securityFirewall.js';
 import { optimizationMiddleware } from './middleware/optimizationEngine.js';
 import { redirectMiddleware } from './middleware/redirectMiddleware.js';
@@ -178,6 +178,15 @@ export function createApp() {
         next();
       },
       express.static(LOCAL_BLOG_MEDIA_DIR)
+    );
+
+    app.use(
+      '/local-media/uploads',
+      (req, res, next) => {
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        next();
+      },
+      express.static(LOCAL_UPLOAD_MEDIA_DIR)
     );
   }
 

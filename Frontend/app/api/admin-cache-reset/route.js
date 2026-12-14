@@ -33,6 +33,7 @@ export async function POST(request) {
     setFrontendCacheEnabled(body.enabled);
   }
   clearFrontendCache();
+  revalidatePath('/media/blog', 'layout');
   revalidatePath('/', 'layout');
 
   return Response.json({

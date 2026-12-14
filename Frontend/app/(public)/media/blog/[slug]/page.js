@@ -16,6 +16,8 @@ import { articleJsonLd, breadcrumbJsonLd, jsonLdScriptProps } from '@/lib/seo';
 // backend hiccup here take down the entire site build. Falls back to zero
 // statically-generated posts; every post still renders correctly on-demand
 // at request time.
+export const dynamic = 'force-dynamic';
+
 export async function generateStaticParams() {
   try {
     const { items } = await getBlogPosts({ limit: 50 });

@@ -71,9 +71,27 @@ export default async function BlogPostPage({ params }) {
       <script type="application/ld+json" {...jsonLdScriptProps(breadcrumb)} />
       <PageHero eyebrow="Media" eyebrowSize="text-[16px]" title={post.title} body={post.excerpt} />
 
-      <section className="bg-white px-8 py-12">
-        <div className="mx-auto max-w-[700px]">
-          <div className="h-[360px] border-b-[3px] border-b-amber-gold">
+      <section className="bg-white px-4 py-10 sm:px-8 sm:py-12">
+        <div className="mx-auto max-w-[760px]">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <Link
+              href="/media/blog"
+              prefetch={false}
+              className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/20 bg-sky-tint px-3.5 py-1.5 font-sans text-xs font-semibold text-vyoma-blue-deep transition-colors hover:bg-sky-mist hover:text-vyoma-blue"
+            >
+              ← All Articles
+            </Link>
+            {post.categories?.[0] && (
+              <Link
+                href={`/media/blog?category=${encodeURIComponent(post.categories[0])}`}
+                prefetch={false}
+                className="rounded-full bg-sky-mist px-3 py-1 font-sans text-xs font-bold text-vyoma-blue-deep hover:bg-vyoma-blue hover:text-white"
+              >
+                {post.categories[0]}
+              </Link>
+            )}
+          </div>
+          <div className="h-[360px] overflow-hidden rounded-2xl border border-[var(--border-subtle)] border-b-[3px] border-b-amber-gold bg-sky-mist shadow-card">
             {post.featuredImage?.url ? (
               <SmartImage src={post.featuredImage.url} alt={post.featuredImage.alt || post.title} priority />
             ) : (

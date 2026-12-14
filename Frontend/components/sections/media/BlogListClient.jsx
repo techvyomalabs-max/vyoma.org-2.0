@@ -107,15 +107,15 @@ export function BlogListClient({
 
   return (
     <>
-      {/* Horizontal Category Filter Strip — matches visual flow from screenshot */}
-      <section className="border-b border-[var(--border-subtle)] bg-white px-4 py-3.5 sm:px-8">
+      {/* Horizontal Category Filter Strip — frosted responsive pill bar */}
+      <section className="border-b border-[var(--border-subtle)] bg-white/95 px-4 py-4 shadow-[inset_0_-1px_0_rgba(0,51,136,0.05)] backdrop-blur-sm sm:px-8">
         <nav aria-label="Blog categories" className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-2">
           <Link
             href={pageHref({ q: activeQuery, page: 1 })}
             prefetch={false}
-            className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 font-sans text-[13px] font-semibold transition-all duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+            className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 font-sans text-[13px] font-semibold transition-all duration-[var(--duration-fast)] hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue motion-reduce:hover:translate-y-0 ${
               !activeCategory
-                ? 'border-vyoma-blue-deep bg-vyoma-blue-deep text-white shadow-sm'
+                ? 'border-vyoma-blue-deep bg-gradient-to-r from-vyoma-blue-deep to-vyoma-blue text-white shadow-sm'
                 : 'border-[var(--border-subtle)] bg-white text-charcoal hover:border-vyoma-blue/50 hover:bg-sky-tint hover:text-vyoma-blue-deep'
             }`}
           >
@@ -130,16 +130,17 @@ export function BlogListClient({
                 key={c}
                 href={pageHref({ category: c, tag: activeTag, q: activeQuery, page: 1 })}
                 prefetch={false}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 font-sans text-[13px] font-semibold transition-all duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+                title={c}
+                className={`inline-flex max-w-[210px] shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 font-sans text-[13px] font-semibold transition-all duration-[var(--duration-fast)] hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue motion-reduce:hover:translate-y-0 ${
                   isActive
-                    ? 'border-vyoma-blue-deep bg-vyoma-blue-deep text-white shadow-sm'
+                    ? 'border-vyoma-blue-deep bg-gradient-to-r from-vyoma-blue-deep to-vyoma-blue text-white shadow-sm'
                     : 'border-[var(--border-subtle)] bg-white text-charcoal hover:border-vyoma-blue/50 hover:bg-sky-tint hover:text-vyoma-blue-deep'
                 }`}
               >
-                <span className={isActive ? 'text-white' : 'text-vyoma-blue'}>
+                <span className={`shrink-0 ${isActive ? 'text-white' : 'text-vyoma-blue'}`}>
                   <CategoryIcon name={c} />
                 </span>
-                <span>{c}</span>
+                <span className="truncate">{c}</span>
               </Link>
             );
           })}
@@ -253,7 +254,7 @@ export function BlogListClient({
             <form
               action="/media/blog"
               method="get"
-              className="flex items-stretch overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white p-1.5 shadow-card focus-within:border-vyoma-blue focus-within:ring-2 focus-within:ring-vyoma-blue/20"
+              className="flex items-stretch overflow-hidden rounded-2xl border border-vyoma-blue/15 bg-white p-1.5 shadow-[0_8px_24px_-10px_rgba(0,51,136,0.12)] transition-shadow focus-within:border-vyoma-blue focus-within:ring-2 focus-within:ring-vyoma-blue/25"
             >
               {activeCategory && <input type="hidden" name="category" value={activeCategory} />}
               {activeTag && <input type="hidden" name="tag" value={activeTag} />}
@@ -268,7 +269,7 @@ export function BlogListClient({
               <button
                 type="submit"
                 aria-label="Search articles"
-                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-vyoma-blue-deep text-white transition-colors hover:bg-vyoma-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
+                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-gradient-to-br from-vyoma-blue-deep to-vyoma-blue text-white shadow-sm transition-all hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <circle cx="11" cy="11" r="8" />
@@ -278,11 +279,11 @@ export function BlogListClient({
             </form>
 
             {/* Browse by Category Card */}
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 shadow-card">
-              <div className="border-b border-[var(--border-subtle)] pb-3">
+            <div className="overflow-hidden rounded-2xl border border-vyoma-blue/15 bg-white shadow-[0_8px_24px_-10px_rgba(0,51,136,0.12)]">
+              <div className="border-b border-[var(--border-subtle)] bg-sky-tint/60 px-5 py-3.5">
                 <h2 className="font-display text-lg font-semibold text-vyoma-blue-deep">Browse by Category</h2>
               </div>
-              <ul className="mt-3 flex flex-col gap-1.5">
+              <ul className="flex flex-col gap-1.5 p-4">
                 <li>
                   <Link
                     href={pageHref({ q: activeQuery, page: 1 })}
@@ -335,7 +336,7 @@ export function BlogListClient({
             </div>
 
             {/* Stay Connected Royal Navy Card — matches screenshot bottom-right card in Vyoma theme */}
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-vyoma-blue-deep via-vyoma-blue-darker to-vyoma-blue-deep p-6 text-center text-white shadow-card">
+            <div className="relative overflow-hidden rounded-2xl border border-vyoma-blue-deep/20 bg-gradient-to-br from-vyoma-blue-deep via-vyoma-blue-darker to-vyoma-blue-deep p-6 text-center text-white shadow-[0_18px_40px_-12px_rgba(0,18,52,0.42)]">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -top-10 left-1/2 h-32 w-32 -translate-x-1/2 rounded-full bg-sky-accent/15 blur-2xl"

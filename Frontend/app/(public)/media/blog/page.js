@@ -109,6 +109,16 @@ export default async function BlogPage({ searchParams }) {
             <p className="mt-3 max-w-[540px] font-sans text-sm leading-relaxed text-charcoal sm:text-base">
               Insights, inspiration, and knowledge from classrooms, research, and the world of Sanskrit &amp; beyond.
             </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/15 bg-white/85 px-3 py-1 font-sans text-xs font-semibold text-vyoma-blue-deep shadow-sm backdrop-blur-sm">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-vyoma-blue" />
+                <span>{totalCount} Published Articles</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/15 bg-white/85 px-3 py-1 font-sans text-xs font-semibold text-teal shadow-sm backdrop-blur-sm">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-teal" />
+                <span>{categories.length} Curated Topics</span>
+              </span>
+            </div>
           </div>
         </div>
       </section>

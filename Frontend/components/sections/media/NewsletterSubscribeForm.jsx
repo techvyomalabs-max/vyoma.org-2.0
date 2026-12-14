@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { submitForm } from '@/services/formService';
 
@@ -12,10 +12,13 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // already-built generic forms endpoint (the same one Contact/CSR forms
 // use), which stores the email for follow-up — a real submission, not a
 // fake success message.
-export function NewsletterSubscribeForm() {
+export function NewsletterSubscribeForm({ variant = 'inline' }) {
   const [email, setEmail] = useState('');
+  const [hp, setHp] = useState('');
+  const mountedAtRef = useRef(Date.now());
   const [status, setStatus] = useState('idle'); // idle | submitting | done | error
   const [error, setError] = useState(null);
+  const isSidebar = variant === 'sidebar';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -28,7 +31,10 @@ export function NewsletterSubscribeForm() {
 
     setStatus('submitting');
     try {
-      await submitForm('newsletter', { values: { email: email.trim() }, sourceUrl: typeof window !== 'undefined' ? window.location.href : undefined });
+      await submitForm('newsletter', {
+        values: { email: email.trim(), _hp: hp, _ts: mountedAtRef.current },
+        sourceUrl: typeof window !== 'undefined' ? window.location.href : undefined,
+      });
       setStatus('done');
     } catch (err) {
       setStatus('error');
@@ -37,26 +43,58 @@ export function NewsletterSubscribeForm() {
   };
 
   if (status === 'done') {
-    return <p className="font-sans text-[15px] font-bold text-vyoma-blue">Thank you — you're on the list.</p>;
+    return (
+      <p className={`font-sans text-[14px] font-bold ${isSidebar ? 'rounded-xl bg-white/15 px-3.5 py-2.5 text-white' : 'text-[15px] text-vyoma-blue'}`}>
+        Thank you — you&apos;re on the list.
+      </p>
+    );
   }
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className={isSidebar ? 'flex flex-col gap-2.5' : 'flex flex-wrap justify-center gap-3'}>
         <input
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="Your email"
+          placeholder={isSidebar ? 'Enter your email address' : 'Your email'}
           aria-label="Email"
           aria-invalid={!!error}
-          className="w-full max-w-[320px] rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 font-sans text-sm text-charcoal"
+          className={
+            isSidebar
+              ? 'w-full rounded-xl border border-white/25 bg-white px-3.5 py-2.5 font-sans text-sm text-charcoal placeholder:text-charcoal/55 shadow-sm focus:outline-none focus:ring-2 focus:ring-donation-gold'
+              : 'w-full max-w-[320px] rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 font-sans text-sm text-charcoal'
+          }
         />
-        <Button variant="solid" type="submit" disabled={status === 'submitting'}>
-          {status === 'submitting' ? 'Submitting…' : 'Subscribe'}
-        </Button>
+        <div aria-hidden="true" className="sr-only">
+          <input
+            type="text"
+            name="_hp"
+            value={hp}
+            onChange={(e) => setHp(e.target.value)}
+            tabIndex={-1}
+            autoComplete="off"
+          />
+        </div>
+        {isSidebar ? (
+          <button
+            type="submit"
+            disabled={status === 'submitting'}
+            className="w-full cursor-pointer rounded-xl bg-donation-gold px-4 py-2.5 font-sans text-sm font-bold text-donation-ink shadow-sm transition-colors hover:bg-donation-gold-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+          >
+            {status === 'submitting' ? 'Saving…' : 'Subscribe'}
+          </button>
+        ) : (
+          <Button variant="solid" type="submit" disabled={status === 'submitting'}>
+            {status === 'submitting' ? 'Submitting…' : 'Subscribe'}
+          </Button>
+        )}
       </div>
-      {error && <p className="mt-2 font-sans text-[13px] text-red-600">{error}</p>}
+      {error && (
+        <p className={`mt-2 font-sans text-[12px] ${isSidebar ? 'text-amber-gold' : 'text-[13px] text-red-600'}`}>
+          {error}
+        </p>
+      )}
     </form>
   );
 }

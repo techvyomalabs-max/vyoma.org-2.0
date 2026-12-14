@@ -54,15 +54,41 @@ export function organizationJsonLd(socialLinks = {}) {
   return data;
 }
 
-// No `potentialAction`/SearchAction — the header's search box has no
-// functioning backend yet, so claiming one in structured data would be
-// false, not just premature.
+// Includes SearchAction wired to Vyoma's live Smart Site Search (/search?q=).
 export function websiteJsonLd() {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: SITE_NAME,
     url: SITE_URL,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${SITE_URL}/search?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  };
+}
+
+// FAQPage structured data for rich search snippets and Generative Engine citations.
+export function faqPageJsonLd(groups = []) {
+  const mainEntity = [];
+  for (const g of Array.isArray(groups) ? groups : []) {
+    for (const item of Array.isArray(g?.items) ? g.items : []) {
+      if (!item || item.active === false || !item.q || !item.a) continue;
+      mainEntity.push({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.a,
+        },
+      });
+    }
+  }
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity,
   };
 }
 

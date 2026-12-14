@@ -6,6 +6,8 @@ import { sanitizeBlogBody } from './sanitizeBody.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { expectScalarQueryParam } from '../../utils/queryValidation.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { invalidateOptimizationCache } from '../../middleware/optimizationEngine.js';
+import { notifySeoSyncForBlog } from '../seo/seoSync.service.js';
 
 const MAX_REVISIONS_PER_POST = 20;
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -271,6 +273,8 @@ export async function publishPostAdmin(req, res, next) {
     await pruneOldRevisions(doc._id);
 
     await recordAudit({ actor: actorOf(req), action: 'blogPost.published', targetType: 'BlogPost', targetId: doc._id, details: { version: nextVersion }, req });
+    invalidateOptimizationCache('/public/blog');
+    notifySeoSyncForBlog(doc.slug, 'published');
     return sendSuccess(res, doc);
   } catch (err) {
     next(err);
@@ -287,6 +291,8 @@ export async function unpublishPostAdmin(req, res, next) {
     doc.status = 'draft';
     await doc.save();
     await recordAudit({ actor: actorOf(req), action: 'blogPost.unpublished', targetType: 'BlogPost', targetId: doc._id, req });
+    invalidateOptimizationCache('/public/blog');
+    notifySeoSyncForBlog(doc.slug, 'unpublished');
     return sendSuccess(res, doc);
   } catch (err) {
     next(err);
@@ -345,6 +351,8 @@ export async function restoreRevisionAdmin(req, res, next) {
       details: { restoredFromVersion: revision.version, newVersion: nextVersion },
       req,
     });
+    invalidateOptimizationCache('/public/blog');
+    notifySeoSyncForBlog(doc.slug, 'restored');
     return sendSuccess(res, doc);
   } catch (err) {
     next(err);

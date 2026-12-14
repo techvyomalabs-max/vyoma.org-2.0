@@ -20,12 +20,12 @@ test('the dropdown panel is height-capped to 6 complete rows (262px) and scrolls
   assert.match(source, /'dropdown-scroll invisible pointer-events-none absolute left-0 top-\[calc\(100%\+10px\)\] z-30 max-h-\[262px\] min-w-\[236px\] translate-y-1 overflow-y-auto rounded-xl border border-\[var\(--border-subtle\)\] bg-white\/95 py-2 opacity-0 shadow-hover ring-1 ring-vyoma-blue\/5 backdrop-blur-md transition-all duration-\[var\(--duration-fast\)\]'/);
 });
 
-test('the Media dropdown\'s rows 2-6 (in navConfig.js\'s own declared order, row 1 being the synthetic "Media Overview" link NavItem renders from item.href since Media\'s own href isn\'t one of its children\'s hrefs) are exactly Blog/Press/Events/Testimonials/Newsletter, matching the operator\'s required initial-visibility list -- Gallery (the 6th real child = row 7) and everything after it are reachable only by scrolling', () => {
+test('the Media dropdown\'s rows 2-6 (in navConfig.js\'s own declared order, row 1 being the synthetic "Media Overview" link NavItem renders from item.href) are Press/Events/Testimonials/Newsletter/Gallery -- Resources (row 7) and everything after it are reachable only by scrolling', () => {
   const navConfigSource = fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'navConfig.js'), 'utf8');
-  const mediaBlock = navConfigSource.slice(navConfigSource.indexOf("label: 'Media'"), navConfigSource.indexOf("label: 'Join Us'"));
+  const mediaBlock = navConfigSource.slice(navConfigSource.indexOf("label: 'Media'"), navConfigSource.indexOf("label: 'Blog'"));
   const labels = [...mediaBlock.matchAll(/label: '([^']+)'/g)].map((m) => m[1]).filter((l) => l !== 'Media');
-  assert.deepEqual(labels.slice(0, 5), ['Blog', 'Press', 'Events', 'Testimonials', 'Newsletter']);
-  assert.equal(labels[5], 'Gallery', 'Gallery must be the first item requiring a scroll (row 7 overall), not visible initially');
+  assert.deepEqual(labels.slice(0, 5), ['Press', 'Events', 'Testimonials', 'Newsletter', 'Gallery']);
+  assert.equal(labels[5], 'Resources', 'Resources must be the first item requiring a scroll (row 7 overall), not visible initially');
 });
 
 test('this applies to every multi-child nav item\'s dropdown generically (NavItem is one shared component, not duplicated per label)', () => {
@@ -44,11 +44,11 @@ test('`header` establishes its own stacking context (explicit z-40)', () => {
   assert.match(source, /<header className="sticky top-0 z-40">/);
 });
 
-test('the Media nav item still has all 9 of its children configured -- nothing was removed to work around the overflow instead of fixing it', () => {
+test('the Media nav item retains all 8 remaining children configured inside its dropdown after Blog moved to top-level NAV', () => {
   const navConfigSource = fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'navConfig.js'), 'utf8');
-  const mediaBlock = navConfigSource.slice(navConfigSource.indexOf("label: 'Media'"), navConfigSource.indexOf("label: 'Join Us'"));
+  const mediaBlock = navConfigSource.slice(navConfigSource.indexOf("label: 'Media'"), navConfigSource.indexOf("label: 'Blog'"));
   const childCount = (mediaBlock.match(/\{ label: '/g) || []).length;
-  assert.equal(childCount, 9);
+  assert.equal(childCount, 8);
 });
 
 test('UI-10 Dropdown Option A: every row reserves its 3px left-indicator space unconditionally (border-l-[3px], always present -- transparent by default, blue on hover/focus/active) so the indicator appearing never shifts any row\'s text', () => {

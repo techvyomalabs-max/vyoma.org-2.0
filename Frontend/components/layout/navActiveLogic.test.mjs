@@ -113,12 +113,21 @@ test('/our-work/all — "Seven Schools + Current Work" only, not Seven Schools',
   assert.equal(getActiveSubmenuHref('/our-work/all', desktopCandidates(ourWork)), '/our-work/all');
 });
 
-// --- Dynamic nested route ownership ----------------------------------------
+// --- Blog promoted to primary nav + nested Media submenu ownership ---------
 
-test('a dynamic blog post route (/media/blog/some-post-slug) activates Blog only, never Media Overview', () => {
+test('Blog is a top-level NAV item at /media/blog and matches both /media/blog and nested post slugs', () => {
+  const blog = groupByLabel('Blog');
+  assert.equal(blog.href, '/media/blog');
+  assert.equal(blog.children, undefined);
+  assert.equal(isRouteActive('/media/blog', blog.href), true);
+  assert.equal(isRouteActive('/media/blog/some-post-slug', blog.href), true);
+});
+
+test('a nested Media submenu route (/media/press) activates Press only, never Media Overview', () => {
   const media = groupByLabel('Media');
-  const active = getActiveSubmenuHref('/media/blog/some-post-slug', desktopCandidates(media));
-  assert.equal(active, '/media/blog');
+  assert.ok(!media.children.some((c) => c.href === '/media/blog'), 'Blog must no longer live inside the Media submenu');
+  const active = getActiveSubmenuHref('/media/press', desktopCandidates(media));
+  assert.equal(active, '/media/press');
 });
 
 // --- Exhaustive, navConfig-driven sweep (not a hand-typed route count) -----

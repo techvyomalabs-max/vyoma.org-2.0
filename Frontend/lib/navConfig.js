@@ -42,7 +42,6 @@ export const NAV = [
     label: 'Media',
     href: '/media',
     children: [
-      { label: 'Blog', href: '/media/blog' },
       { label: 'Press', href: '/media/press' },
       { label: 'Events', href: '/media/events' },
       { label: 'Testimonials', href: '/media/testimonials' },
@@ -53,6 +52,7 @@ export const NAV = [
       { label: 'Where IKS', href: '/media/where-iks' },
     ],
   },
+  { label: 'Blog', href: '/media/blog', highlight: true },
   {
     label: 'Join Us',
     href: '/join-us',

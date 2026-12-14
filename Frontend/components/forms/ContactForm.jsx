@@ -201,8 +201,8 @@ export function ContactForm({ subject = 'General inquiry', showRoleBanner = fals
         </p>
       )}
       <div aria-hidden="true" className="sr-only">
-        <label htmlFor="modal-contact-hp">Website</label>
-        <input id="modal-contact-hp" name="_hp" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+        <label htmlFor={`${uid}-hp`}>Website</label>
+        <input id={`${uid}-hp`} name="_hp" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
         <input name="_ts" type="hidden" defaultValue={mountedAtRef.current} />
       </div>
       <Button type="submit" variant="solid" className="w-full" disabled={pending}>

@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import { env } from '../../config/env.js';
 
-const DEFAULT_SITE_URL = 'https://vyoma.org';
 const CONTENT_TYPE_TO_ROUTES = {
   'pages/home': ['/'],
   'pages/about': ['/about', '/about/our-story', '/about/roadmap', '/about/leadership', '/about/core-team', '/about/patrons'],
@@ -34,9 +33,28 @@ const syncState = {
   history: [],
 };
 
+// OFF unless explicitly enabled. Pinging IndexNow submits the site's URLs to
+// search engines, so it must only ever run on the real production site,
+// after go-live, with the key file actually served at PUBLIC_SITE_URL.
+// Never defaults to https://vyoma.org: that is the live WordPress site, which
+// this project must treat as read-only, and test/staging servers must never
+// announce URLs on its behalf.
+//   SEO_SYNC_ENABLED=true
+//   PUBLIC_SITE_URL=https://<the production site>
 export function resolvePublicSiteUrl() {
-  const raw = process.env.PUBLIC_SITE_URL || DEFAULT_SITE_URL;
-  return String(raw).replace(/\/+$/, '');
+  const raw = String(process.env.PUBLIC_SITE_URL || '').trim();
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'https:') return null;
+    return u.origin;
+  } catch {
+    return null;
+  }
+}
+
+export function isSeoSyncEnabled() {
+  return process.env.SEO_SYNC_ENABLED === 'true' && resolvePublicSiteUrl() !== null;
 }
 
 export function resolveIndexNowKey() {
@@ -45,7 +63,9 @@ export function resolveIndexNowKey() {
   }
   // Stable deterministic verification key derived from the site URL when no
   // explicit key env var is supplied.
-  return crypto.createHash('sha256').update(`vyoma-indexnow:${resolvePublicSiteUrl()}`).digest('hex').slice(0, 32);
+  const site = resolvePublicSiteUrl();
+  if (!site) return null;
+  return crypto.createHash('sha256').update(`vyoma-indexnow:${site}`).digest('hex').slice(0, 32);
 }
 
 export function routesForContentType(contentType) {
@@ -53,6 +73,7 @@ export function routesForContentType(contentType) {
 }
 
 export function normalizeCanonicalUrls(pathsOrUrls = [], siteUrl = resolvePublicSiteUrl()) {
+  if (!siteUrl) return [];
   const unique = new Set();
   for (const item of pathsOrUrls) {
     if (!item || typeof item !== 'string') continue;
@@ -68,6 +89,9 @@ export function normalizeCanonicalUrls(pathsOrUrls = [], siteUrl = resolvePublic
  * HTTP handlers.
  */
 export async function syncUrlsToInternet(pathsOrUrls = ['/'], { reason = 'manual', fetchImpl = global.fetch } = {}) {
+  if (!isSeoSyncEnabled()) {
+    return { at: new Date().toISOString(), reason, urlCount: 0, urls: [], mode: 'disabled', indexNowStatus: null };
+  }
   const siteUrl = resolvePublicSiteUrl();
   const host = new URL(siteUrl).hostname;
   const key = resolveIndexNowKey();
@@ -162,13 +186,16 @@ export function notifySeoSyncForBlog(slug, action = 'published') {
 
 export function getSeoSyncStatus() {
   const siteUrl = resolvePublicSiteUrl();
+  if (!isSeoSyncEnabled()) {
+    return { status: 'disabled', siteUrl, lastSyncAt: syncState.lastSyncAt, lastReason: syncState.lastReason, totalSyncs: syncState.totalSyncs };
+  }
   return {
     status: 'active',
     siteUrl,
     sitemapUrl: `${siteUrl}/sitemap.xml`,
     geoManifestUrl: `${siteUrl}/llms.txt`,
     geoFullUrl: `${siteUrl}/llms-full.txt`,
-    indexNowKeyPreview: `${resolveIndexNowKey().slice(0, 6)}...`,
+    indexNowKeyPreview: `${String(resolveIndexNowKey()).slice(0, 6)}...`,
     lastSyncAt: syncState.lastSyncAt,
     lastReason: syncState.lastReason,
     lastStatus: syncState.lastStatus,

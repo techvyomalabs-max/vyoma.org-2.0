@@ -108,6 +108,16 @@ export function optimizationMiddleware(req, res, next) {
   res.once('close', release);
   res.once('finish', release);
 
+  // Any successful write (admin save, publish, delete, ...) can change what
+  // public GETs return, so drop the whole micro-cache. Without this, a public
+  // page could show the pre-save value for up to 15 seconds after an admin
+  // saves. The cache is small and per-process, so a full clear is cheap.
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.once('finish', () => {
+      if (res.statusCode < 400) responseCache.clear();
+    });
+  }
+
   const allowMicroCache = process.env.NODE_ENV !== 'test' && isCacheablePublicGet(req);
   const cacheKey = url;
 

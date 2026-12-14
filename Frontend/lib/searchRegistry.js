@@ -60,7 +60,7 @@ export const SEARCH_REGISTRY = [
   { path: '/join-us/internship', title: 'Internship', description: 'Work on real projects at the meeting point of Sanskrit, Indian Knowledge Systems, education, and technology.' },
   { path: '/join-us/volunteer', title: 'Volunteer', description: "Begin your seva journey. Vyoma's mission runs on people who give their time and skills, and Sanskrit knowledge is not required." },
   { path: '/media', title: 'Media', description: "How Vyoma's work is seen, shared, and remembered — our writing, our press coverage, and moments from the field." },
-  { path: '/media/blog', title: 'Blog', description: 'Long-form stories and updates from classrooms, research, and the field.' },
+  { path: '/media/blog', title: 'Blog', description: 'Insights, stories, and knowledge from the world of Sanskrit, research, and classrooms.' },
   { path: '/media/events', title: 'Events', description: "Where Vyoma's work meets people — talks, workshops, visits, and gatherings through the year." },
   { path: '/media/gallery', title: 'Gallery', description: "Moments from Vyoma's work, events, outreach, and recognition." },
   { path: '/media/newsletter', title: 'Newsletter', description: "Our journey in Vyoma's own words — milestones, programmes, and moments, issue by issue since 2011." },

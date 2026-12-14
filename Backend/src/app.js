@@ -21,9 +21,12 @@ import { blogPublicRouter } from './modules/blog/blog.routes.js';
 import { documentsPublicRouter } from './modules/documents/documents.routes.js';
 import { processedImagesPublicRouter } from './modules/photoProcessing/processedImage.routes.js';
 import { blogInlineImagesPublicRouter } from './modules/blog/blogInlineImage.routes.js';
+import { seoPublicRouter } from './modules/seo/seo.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { LOCAL_MEDIA_DIR, isLocalDevStorageAllowed } from './modules/photoProcessing/localDev.storageAdapter.js';
+import { securityFirewallMiddleware } from './middleware/securityFirewall.js';
+import { optimizationMiddleware } from './middleware/optimizationEngine.js';
 import { redirectMiddleware } from './middleware/redirectMiddleware.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -108,6 +111,8 @@ export function createApp() {
   // Content document's future growth.
   app.use(express.json({ limit: '5mb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
   app.use(cookieParser());
+  app.use(securityFirewallMiddleware);
+  app.use(optimizationMiddleware);
 
   app.get('/api/v1/health', (req, res) => res.json({ success: true, data: { status: 'ok' } }));
 
@@ -185,6 +190,7 @@ export function createApp() {
   app.use('/api/v1/public', documentsPublicRouter);
   app.use('/api/v1/public', processedImagesPublicRouter);
   app.use('/api/v1/public', blogInlineImagesPublicRouter);
+  app.use('/api/v1/public', seoPublicRouter);
   app.use('/api/v1/public', contentRouter);
   app.use('/api/v1/forms', formsRouter);
   app.use('/api/v1/donations', donationsRouter);

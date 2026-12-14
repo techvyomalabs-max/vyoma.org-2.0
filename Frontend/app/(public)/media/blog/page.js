@@ -1,5 +1,5 @@
+import Image from 'next/image';
 import { getBlogPosts, getBlogCategories } from '@/services/blogService';
-import { PageHero } from '@/components/sections/PageHero';
 import { MediaCta } from '@/components/sections/media/MediaCta';
 import { BlogListClient } from '@/components/sections/media/BlogListClient';
 import { pageMetadata } from '@/lib/seo';
@@ -14,35 +14,115 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = pageMetadata({
   path: '/media/blog',
-  title: 'Blog',
-  description: 'Long-form stories and updates from classrooms, research, and the field.',
+  title: 'Vyoma Blog',
+  description: 'Insights, stories, and knowledge from the world of Sanskrit, research, and classrooms.',
 });
 
-// Phase E: category filtering and pagination are now real, server-driven
-// (via ?category=&page=), reading from the dedicated Blog API instead of
-// the previous client-only, single-page mock filter.
+function matchesSearch(post, q) {
+  const needle = q.toLowerCase();
+  const haystack = [
+    post.title,
+    post.excerpt,
+    ...(post.categories || []),
+    ...(post.tags || []),
+    String(post.body || '').replace(/<[^>]+>/g, ' '),
+  ]
+    .join(' ')
+    .toLowerCase();
+  return haystack.includes(needle);
+}
+
+// Phase E: category filtering, search (?q=), tag filtering and pagination
+// are server-driven via URL searchParams.
 export default async function BlogPage({ searchParams }) {
   const sp = await searchParams;
   const category = sp?.category || null;
   const tag = sp?.tag || null;
+  const q = typeof sp?.q === 'string' ? sp.q.trim() : '';
   const page = Math.max(1, Number(sp?.page) || 1);
 
-  const [{ items: posts, meta }, categories, { items: recentPosts }] = await Promise.all([
-    getBlogPosts({ category, tag, page, limit: PAGE_SIZE }),
+  const [pagedResult, categories, { items: allPosts, meta: allMeta }] = await Promise.all([
+    q ? Promise.resolve(null) : getBlogPosts({ category, tag, page, limit: PAGE_SIZE }),
     getBlogCategories(),
-    getBlogPosts({ limit: 5 }),
+    getBlogPosts({ limit: 50 }),
   ]);
+
+  let posts;
+  let meta;
+  if (q) {
+    let filtered = allPosts.filter((p) => matchesSearch(p, q));
+    if (category) filtered = filtered.filter((p) => p.categories?.includes(category));
+    if (tag) filtered = filtered.filter((p) => p.tags?.includes(tag));
+    const total = filtered.length;
+    const start = (page - 1) * PAGE_SIZE;
+    posts = filtered.slice(start, start + PAGE_SIZE);
+    meta = { page, limit: PAGE_SIZE, total };
+  } else {
+    posts = pagedResult.items;
+    meta = pagedResult.meta;
+  }
+
+  const categoryCounts = {};
+  for (const post of allPosts) {
+    for (const c of post.categories || []) {
+      categoryCounts[c] = (categoryCounts[c] || 0) + 1;
+    }
+  }
+  const totalCount = allMeta?.total || allPosts.length;
 
   return (
     <div className="font-sans">
-      <PageHero
-        eyebrow="Media"
-        eyebrowSize="text-[16px]"
-        title="Blog"
-        body="Long-form stories and updates from classrooms, research, and the field."
-      />
+      {/* Editorial Knowledge Hub Hero Banner aligned with screenshot & Vyoma theme */}
+      <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-sky-tint px-4 py-8 sm:px-8 sm:py-10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,var(--color-sky-mist),transparent_65%)]"
+        />
+        {/* Seamless right-aligned heritage manuscript & deepam backdrop on md+ */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 hidden w-[72%] [mask-image:linear-gradient(to_right,transparent_0%,transparent_12%,black_52%,black_100%)] md:block lg:w-[68%]"
+        >
+          <Image
+            src="/images/blog-hero-banner.jpg"
+            alt=""
+            fill
+            sizes="(min-width: 768px) 68vw, 100vw"
+            className="object-cover object-right"
+            priority
+          />
+        </div>
 
-      <BlogListClient posts={posts} meta={meta} categories={categories} activeCategory={category} activeTag={tag} recentPosts={recentPosts} />
+        <div className="relative z-[2] mx-auto max-w-[1280px]">
+          <div className="max-w-[620px]">
+            <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-vyoma-blue/15 bg-white/90 px-3 py-0.5 font-sans text-xs font-bold uppercase tracking-eyebrow text-teal shadow-sm backdrop-blur-sm">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
+              <span>Knowledge Hub · Media</span>
+            </div>
+            <h1 className="font-display text-3xl font-semibold leading-[1.12] tracking-tight text-vyoma-blue-deep sm:text-[42px]">
+              Vyoma Blog
+            </h1>
+            <div
+              aria-hidden="true"
+              className="mt-3 h-1 w-14 rounded-full bg-gradient-to-r from-vyoma-blue via-teal to-amber-gold"
+            />
+            <p className="mt-3 max-w-[540px] font-sans text-sm leading-relaxed text-charcoal sm:text-base">
+              Insights, inspiration, and knowledge from classrooms, research, and the world of Sanskrit &amp; beyond.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <BlogListClient
+        posts={posts}
+        meta={meta}
+        categories={categories}
+        categoryCounts={categoryCounts}
+        totalCount={totalCount}
+        activeCategory={category}
+        activeTag={tag}
+        activeQuery={q}
+      />
 
       <MediaCta />
     </div>

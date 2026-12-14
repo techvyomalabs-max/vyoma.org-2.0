@@ -111,14 +111,6 @@ export function Header() {
           </div>
           <div className="flex items-center gap-1.5">
             <Link
-              href="/credibility/annual-reports"
-              prefetch={false}
-              className="rounded-md px-2 py-0.5 font-medium text-white/85 transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-white/12 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-accent"
-            >
-              Annual Reports
-            </Link>
-            <span aria-hidden="true" className="h-3 w-px bg-white/20" />
-            <Link
               href="/media/blog"
               prefetch={false}
               aria-current={isActive('/media/blog') ? 'page' : undefined}
@@ -130,6 +122,14 @@ export function Header() {
             >
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
               <span>Blog</span>
+            </Link>
+            <span aria-hidden="true" className="h-3 w-px bg-white/20" />
+            <Link
+              href="/credibility/annual-reports"
+              prefetch={false}
+              className="rounded-md px-2 py-0.5 font-medium text-white/85 transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-white/12 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-accent"
+            >
+              Annual Reports
             </Link>
             <span aria-hidden="true" className="h-3 w-px bg-white/20" />
             <a

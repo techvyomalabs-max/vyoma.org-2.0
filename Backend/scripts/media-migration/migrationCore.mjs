@@ -168,6 +168,22 @@ function escapeRegex(s) {
 }
 
 /**
+ * Replaces the href value of <a> tags pointing at originalUrl (http or
+ * https) -- the "click to enlarge" links WordPress wraps around images --
+ * with newUrl. Only the attribute value changes. Returns { html, count }.
+ */
+export function replaceAnchorHref(html, originalUrl, newUrl) {
+  const pathPart = originalUrl.trim().replace(/^https?:\/\//i, '');
+  const re = new RegExp(`(<a\\b[^>]*?\\bhref\\s*=\\s*)(["'])https?://${escapeRegex(pathPart)}\\2`, 'gi');
+  let count = 0;
+  const out = html.replace(re, (_m, pre, q) => {
+    count += 1;
+    return `${pre}${q}${newUrl}${q}`;
+  });
+  return { html: out, count };
+}
+
+/**
  * Replaces the src attribute value of <img> tags pointing at originalUrl
  * (http or https) with newUrl. Only the attribute value changes.
  * Returns { html, count }.

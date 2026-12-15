@@ -337,8 +337,16 @@ export const LOSSLESS_OPTIMIZED_CANDIDATES = new Map([
 // its own independently-recomputed hash/size (never trusts a stale value --
 // re-reads and re-hashes the candidate file every time). Returns all-empty
 // columns for every asset without a registered candidate.
-export function optimizedCandidateColumnsFor(originalSha256) {
-  const candidate = LOSSLESS_OPTIMIZED_CANDIDATES.get(String(originalSha256).toLowerCase());
+//
+// `candidates` defaults to the real, production registry above -- the
+// optional second parameter exists solely so tests can inject an isolated,
+// portable fixture (a temp file + a throwaway Map) instead of depending on
+// the real candidate's machine-local path, which only ever exists on the
+// Windows workstation that produced it and is absent on CI. Production
+// behavior, including the exists-on-disk and hash-integrity checks, is
+// unchanged either way.
+export function optimizedCandidateColumnsFor(originalSha256, candidates = LOSSLESS_OPTIMIZED_CANDIDATES) {
+  const candidate = candidates.get(String(originalSha256).toLowerCase());
   if (!candidate || !fs.existsSync(candidate.localFile)) {
     return { OptimizedLocalFile: '', OptimizedSHA256: '', OptimizedSizeBytes: '', OptimizedMethod: '' };
   }

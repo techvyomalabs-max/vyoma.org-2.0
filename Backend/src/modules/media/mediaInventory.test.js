@@ -14,6 +14,7 @@ import {
   extractAwardsReferences,
   extractTestimonialReferences,
   optimizedCandidateColumnsFor,
+  LOSSLESS_OPTIMIZED_CANDIDATES,
   deduplicateByUrl,
   groupAssetsByHash,
   mimeTypeForUrl,
@@ -274,10 +275,73 @@ test('optimizedCandidateColumnsFor returns all-empty columns for a hash with no 
   assert.deepEqual(columns, { OptimizedLocalFile: '', OptimizedSHA256: '', OptimizedSizeBytes: '', OptimizedMethod: '' });
 });
 
-test('optimizedCandidateColumnsFor is case-insensitive and matches the real registered PNG candidate by its original content hash', () => {
-  const lower = optimizedCandidateColumnsFor('389bcde4da8104c3a9967a35d478906f4b65ea03430c6efde7acc929c4e941bc');
-  const upper = optimizedCandidateColumnsFor('389BCDE4DA8104C3A9967A35D478906F4B65EA03430C6EFDE7ACC929C4E941BC');
-  assert.equal(lower.OptimizedSHA256.toLowerCase(), '45d601b18a58032cb44405712935618e3b5a7c19973113e07d1fa189f8ad1125');
-  assert.equal(lower.OptimizedSizeBytes, '9646700');
+// Filesystem-independent: reads the registry's own metadata only, never
+// touches disk -- so this assertion holds on every machine, including CI,
+// regardless of whether the real optimized file is actually present.
+test('LOSSLESS_OPTIMIZED_CANDIDATES contains the real registered PNG candidate for the known original content hash', () => {
+  const candidate = LOSSLESS_OPTIMIZED_CANDIDATES.get('389bcde4da8104c3a9967a35d478906f4b65ea03430c6efde7acc929c4e941bc');
+  assert.ok(candidate, 'the real Yogas-in-Bhagavad-Gita candidate must remain registered');
+  assert.match(candidate.localFile, /Yogas-in-Bhagavad-Gita-at-Yogavijnana-on-Jul-20th-Aug11th-2024-LOSSLESS-OPTIMIZED\.png$/);
+  assert.match(candidate.method, /sharp PNG re-encode/);
+  assert.match(candidate.method, /pixel-identical/);
+});
+
+// Distinct from the "no registered candidate at all" case above: here a
+// candidate IS registered, but its file does not exist at the given path --
+// must still return all-empty columns rather than throwing or returning a
+// hash for a file that was never read.
+test('optimizedCandidateColumnsFor returns all-empty columns when the registered candidate file does not exist on disk', (t) => {
+  const dir = isolatedDir('optimized-candidate-missing-file');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const nonexistentPath = path.join(dir, 'never-written.png');
+  const candidates = new Map([
+    ['bbbb1111cccc2222dddd3333eeee4444ffff5555aaaa0000111122223333bbbc', { localFile: nonexistentPath, method: 'test fixture' }],
+  ]);
+
+  const columns = optimizedCandidateColumnsFor('bbbb1111cccc2222dddd3333eeee4444ffff5555aaaa0000111122223333bbbc', candidates);
+  assert.deepEqual(columns, { OptimizedLocalFile: '', OptimizedSHA256: '', OptimizedSizeBytes: '', OptimizedMethod: '' });
+});
+
+test('optimizedCandidateColumnsFor is case-insensitive, matches an injected candidate by its original content hash, and always re-reads/re-hashes rather than trusting a stale value', (t) => {
+  // Isolated, portable fixture -- does not depend on the real production
+  // registry's machine-local path (only present on the Windows workstation
+  // that produced it, absent on any other machine including CI). Exercises
+  // the exact same lookup/exists/hash logic via the injectable `candidates`
+  // parameter.
+  const dir = isolatedDir('optimized-candidate');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const optimizedPath = path.join(dir, 'optimized.png');
+  const firstBuffer = Buffer.concat([PNG_SIGNATURE, Buffer.from('deterministic-fixture-bytes')]);
+  fs.writeFileSync(optimizedPath, firstBuffer);
+  const firstExpectedSha256 = crypto.createHash('sha256').update(firstBuffer).digest('hex');
+
+  const candidates = new Map([
+    ['aaaa0000bbbb1111cccc2222dddd3333eeee4444ffff5555000011112222333a', { localFile: optimizedPath, method: 'test fixture' }],
+  ]);
+
+  const lower = optimizedCandidateColumnsFor('aaaa0000bbbb1111cccc2222dddd3333eeee4444ffff5555000011112222333a', candidates);
+  const upper = optimizedCandidateColumnsFor('AAAA0000BBBB1111CCCC2222DDDD3333EEEE4444FFFF5555000011112222333A', candidates);
+  assert.equal(lower.OptimizedSHA256.toLowerCase(), firstExpectedSha256);
+  assert.equal(lower.OptimizedSizeBytes, String(firstBuffer.length));
   assert.deepEqual(lower, upper);
+
+  // Change the fixture's bytes after the first lookup, then look up again:
+  // the function must never cache or trust its earlier result -- it should
+  // return the NEWLY computed hash and size for the file's current content.
+  const secondBuffer = Buffer.concat([PNG_SIGNATURE, Buffer.from('a completely different, longer set of fixture bytes')]);
+  fs.writeFileSync(optimizedPath, secondBuffer);
+  const secondExpectedSha256 = crypto.createHash('sha256').update(secondBuffer).digest('hex');
+  assert.notEqual(secondExpectedSha256, firstExpectedSha256, 'the second fixture must genuinely differ from the first');
+
+  const afterChange = optimizedCandidateColumnsFor('aaaa0000bbbb1111cccc2222dddd3333eeee4444ffff5555000011112222333a', candidates);
+  assert.equal(afterChange.OptimizedSHA256.toLowerCase(), secondExpectedSha256);
+  assert.equal(afterChange.OptimizedSizeBytes, String(secondBuffer.length));
+  assert.notEqual(afterChange.OptimizedSHA256.toLowerCase(), firstExpectedSha256);
+});
+
+test('optimizedCandidateColumnsFor still defaults to the real production registry when no candidates map is injected', () => {
+  const columns = optimizedCandidateColumnsFor('0000000000000000000000000000000000000000000000000000000000000001');
+  assert.deepEqual(columns, { OptimizedLocalFile: '', OptimizedSHA256: '', OptimizedSizeBytes: '', OptimizedMethod: '' });
 });

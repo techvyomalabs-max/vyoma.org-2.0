@@ -63,6 +63,19 @@ const CENTRAL_DIR_HEADER_SIZE = 46;
 // real Office documents have at most a few dozen parts.
 const MAX_CENTRAL_DIR_ENTRIES = 5000;
 
+const ID3 = Buffer.from('ID3', 'ascii');
+
+// MP3: either an ID3v2 tag ("ID3") or an MPEG audio frame header: 11 sync
+// bits set (0xFFE), MPEG version not "reserved" (01), layer not "reserved"
+// (00) -- which also keeps AAC/ADTS (layer bits 00) out.
+function isMp3(buf) {
+  if (startsWith(buf, ID3)) return true;
+  if (buf.length < 2 || buf[0] !== 0xff || (buf[1] & 0xe0) !== 0xe0) return false;
+  const version = (buf[1] >> 3) & 0x03;
+  const layer = (buf[1] >> 1) & 0x03;
+  return version !== 0x01 && layer !== 0x00;
+}
+
 function startsWith(buffer, signature) {
   return buffer.length >= signature.length && buffer.subarray(0, signature.length).equals(signature);
 }
@@ -140,6 +153,7 @@ const SIGNATURE_CHECKS = {
   'image/gif': (buf) => startsWith(buf, GIF87A) || startsWith(buf, GIF89A),
   'image/webp': isWebp,
   'application/pdf': (buf) => startsWith(buf, PDF),
+  'audio/mpeg': isMp3,
   'application/msword': (buf) => startsWith(buf, OLE2),
   'application/vnd.ms-excel': (buf) => startsWith(buf, OLE2),
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': isOoxml,

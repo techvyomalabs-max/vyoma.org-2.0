@@ -7,7 +7,16 @@ import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { matchesDeclaredFileType } from './fileSignature.js';
 
-const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15MB
+const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15MB -- images and other files
+// PDFs (annual reports, newsletters) and audio (press/radio clips) are often
+// larger than 15MB, so they get a higher limit. Multer itself stops at the
+// highest limit; createMedia() then applies the per-type one.
+const LARGE_FILE_BYTES = 40 * 1024 * 1024; // 40MB -- PDF and audio only
+const LARGE_FILE_MIME = new Set(['application/pdf', 'audio/mpeg']);
+
+export function maxBytesFor(mimeType) {
+  return LARGE_FILE_MIME.has(mimeType) ? LARGE_FILE_BYTES : MAX_FILE_BYTES;
+}
 // Extended for the CMS redesign's Document/Excel-resource field types
 // (Credibility reports/collaterals/compliances, Resources page) — images/PDF/
 // text were sufficient for the original Media page alone.
@@ -28,11 +37,13 @@ const ALLOWED_MIME = new Set([
   'application/vnd.ms-excel', // .xls
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // .docx
   'application/msword', // .doc
+  'audio/mpeg', // .mp3 (press/radio clips); content-checked in fileSignature.js
 ]);
 
 function kindOf(mimeType) {
   if (mimeType.startsWith('image/')) return 'image';
   if (mimeType === 'application/pdf') return 'pdf';
+  if (mimeType.startsWith('audio/')) return 'audio';
   if (mimeType === 'text/plain' || mimeType === 'text/csv') return 'document';
   if (mimeType.includes('spreadsheet') || mimeType === 'application/vnd.ms-excel') return 'document';
   if (mimeType.includes('wordprocessingml') || mimeType === 'application/msword') return 'document';
@@ -43,7 +54,7 @@ function actorOf(req) {
   return { _id: req.user.id, email: req.user.email };
 }
 
-const rawUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES } }).single('file');
+const rawUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: LARGE_FILE_BYTES } }).single('file');
 
 // Wraps multer so a too-large/malformed upload becomes the same
 // { success: false, code, message } shape as every other error in this API,
@@ -52,7 +63,7 @@ export function uploadMiddleware(req, res, next) {
   rawUpload(req, res, (err) => {
     if (!err) return next();
     if (err.code === 'LIMIT_FILE_SIZE') {
-      return next(new ApiError(413, 'FILE_TOO_LARGE', `File exceeds the ${MAX_FILE_BYTES / (1024 * 1024)}MB limit.`));
+      return next(new ApiError(413, 'FILE_TOO_LARGE', `File exceeds the ${LARGE_FILE_BYTES / (1024 * 1024)}MB limit.`));
     }
     return next(new ApiError(422, 'UPLOAD_ERROR', err.message || 'Upload failed.'));
   });
@@ -84,6 +95,10 @@ export async function createMedia(req, res, next) {
   try {
     if (!req.file) {
       throw new ApiError(422, 'VALIDATION_ERROR', 'A file is required.', { file: 'Required.' });
+    }
+    const limit = maxBytesFor(req.file.mimetype);
+    if (req.file.size > limit) {
+      throw new ApiError(413, 'FILE_TOO_LARGE', `File exceeds the ${limit / (1024 * 1024)}MB limit for this file type.`);
     }
     if (!ALLOWED_MIME.has(req.file.mimetype)) {
       throw new ApiError(422, 'UNSUPPORTED_FILE_TYPE', `Unsupported file type "${req.file.mimetype}".`);

@@ -57,7 +57,7 @@ server {
 
     # Media uploads are capped at 15 MB in media.admin.controller.js; allow a
     # little over that so the API (not nginx) returns the friendly error.
-    client_max_body_size 16m;
+    client_max_body_size 45m;  # media uploads: PDF/audio up to 40MB
 
     location / {
         proxy_pass http://vyoma_backend;

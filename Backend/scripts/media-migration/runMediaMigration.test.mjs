@@ -9,7 +9,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parseCsv, toCsv, replaceImgSrc, applyUrlUpdates, parseContentPath, sameLegacyUrl } from './migrationCore.mjs';
+import { parseCsv, toCsv, replaceImgSrc, replaceAnchorHref, applyUrlUpdates, parseContentPath, sameLegacyUrl } from './migrationCore.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const runner = path.join(here, 'runMediaMigration.mjs');
@@ -44,6 +44,13 @@ test('replaceImgSrc changes only the src value of matching <img> tags', () => {
   const { html: out, count } = replaceImgSrc(html, 'https://vyoma.org/a.png', 'https://cdn/m.png');
   assert.equal(count, 2);
   assert.equal(out, '<p>Hi <a href="https://vyoma.org/a.png">link</a></p><img alt="x" src="https://cdn/m.png"><img src=\'https://cdn/m.png\' alt="y"><img src="https://vyoma.org/a.png?x">');
+});
+
+test('replaceAnchorHref changes only the href value of matching <a> tags', () => {
+  const html = '<a href="https://vyoma.org/a.jpg" target="_blank"><img src="https://cdn/m.jpg"></a><a href="https://vyoma.org/a.jpg?x">x</a><p>https://vyoma.org/a.jpg</p>';
+  const { html: out, count } = replaceAnchorHref(html, 'http://vyoma.org/a.jpg', 'https://cdn/m.jpg');
+  assert.equal(count, 1);
+  assert.equal(out, '<a href="https://cdn/m.jpg" target="_blank"><img src="https://cdn/m.jpg"></a><a href="https://vyoma.org/a.jpg?x">x</a><p>https://vyoma.org/a.jpg</p>');
 });
 
 // --- end to end ------------------------------------------------------------------------
@@ -88,7 +95,7 @@ function startFakeSite(L) {
       'pages/about': { type: 'pages/about', data: { PARTNERS: [{ name: 'SAP', logo: { url: 'https://vyoma.org/wp-content/uploads/b.jpg' } }] }, draftData: null, exists: true },
     },
     blog: [
-      { _id: 'p1', slug: 'post-one', data: { title: 'T', featuredImage: { url: L('c.png'), alt: 'f' }, body: `<p>x</p><img src="${L('a.png')}" alt="i">` }, draftData: null },
+      { _id: 'p1', slug: 'post-one', data: { title: 'T', featuredImage: { url: L('c.png'), alt: 'f' }, body: `<p>x</p><a href="${L('a.png')}"><img src="${L('a.png')}" alt="i"></a>` }, draftData: null },
       // Its stored body has an <iframe> the server would strip on any body save.
       { _id: 'p2', slug: 'post-two', data: { title: 'T2', featuredImage: { url: L('b2.png') }, body: '<p>y</p><iframe src="https://youtube.com/x"></iframe>' }, draftData: null },
     ],
@@ -231,7 +238,7 @@ test('check -> upload -> draft -> publish migrates every reference once, keeping
     assert.equal(state.content['pages/about'].data.PARTNERS[0].name, 'SAP');
     assert.equal(state.blog[0].data.featuredImage.url, urlOf('images/CCC.png'));
     assert.equal(state.blog[0].data.featuredImage.alt, 'f');
-    assert.equal(state.blog[0].data.body, `<p>x</p><img src="${urlOf('images/AAA.png')}" alt="i">`);
+    assert.equal(state.blog[0].data.body, `<p>x</p><a href="${urlOf('images/AAA.png')}"><img src="${urlOf('images/AAA.png')}" alt="i"></a>`);
     assert.equal(state.schemes[0].image.url, urlOf('images/CCC.png'));
     assert.equal(state.blog[1].data.featuredImage.url, urlOf('images/BBB.jpg'), 'featured-only post migrated');
     assert.equal(state.blog[1].data.body, '<p>y</p><iframe src="https://youtube.com/x"></iframe>', 'its body was never re-sent');

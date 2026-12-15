@@ -45,6 +45,7 @@ import {
   applyUrlUpdates,
   diffPaths,
   replaceImgSrc,
+  replaceAnchorHref,
   sameLegacyUrl,
 } from './migrationCore.mjs';
 
@@ -350,11 +351,14 @@ function planBlogPost(post, rows, newUrlFor) {
         changed += 1;
       } else problems.push({ label: `featured image`, found: cur ?? '(none)' });
     } else if (r.ReferenceType === 'inline') {
+      // The <img src> and any <a href> "click to enlarge" link around it
+      // point at the same legacy file, so both move to the same new URL.
       const body = String(next.body || '');
-      const { html, count } = replaceImgSrc(body, r.OriginalURL, newUrl);
-      if (count > 0) {
-        next.body = html;
-        changed += count;
+      const img = replaceImgSrc(body, r.OriginalURL, newUrl);
+      const link = replaceAnchorHref(img.html, r.OriginalURL, newUrl);
+      if (img.count + link.count > 0) {
+        next.body = link.html;
+        changed += img.count + link.count;
       } else if (body.includes(newUrl)) already += 1;
       else problems.push({ label: `inline image ${r.OriginalURL}`, found: 'not found in body' });
     } else problems.push({ label: `unknown reference type ${r.ReferenceType}`, found: '' });
@@ -575,6 +579,10 @@ async function stageDraft(pkg, opts, session) {
       log(`  ${type}: draft already saved`);
       continue;
     }
+    if (plan.changed === 0) {
+      log(`  ${type}: nothing to change`);
+      continue;
+    }
     writeSnapshot(snaps, `content-${type}`, doc);
     const r = await session.request('PUT', '/admin/content', { json: { type, data: plan.next } });
     if (!r.ok) fail(`Saving draft for ${type} failed (${r.status} ${r.body.code || ''} ${r.body.message || ''}).`);
@@ -609,6 +617,10 @@ async function stageDraft(pkg, opts, session) {
     }
     if (state === 'ours') {
       log(`  ${slug}: draft already saved`);
+      continue;
+    }
+    if (plan.changed === 0) {
+      log(`  ${slug}: nothing to change`);
       continue;
     }
     writeSnapshot(snaps, `blog-${slug}`, post);

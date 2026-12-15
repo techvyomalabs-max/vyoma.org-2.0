@@ -8,7 +8,7 @@ const mediaSchema = new mongoose.Schema(
     filename: { type: String, required: true },
     mimeType: { type: String, required: true },
     size: { type: Number, required: true },
-    kind: { type: String, enum: ['image', 'pdf', 'document', 'other'], required: true },
+    kind: { type: String, enum: ['image', 'pdf', 'document', 'audio', 'other'], required: true },
     storageKey: { type: String, required: true, unique: true },
     url: { type: String, default: null },
     altText: { type: String, default: '' },

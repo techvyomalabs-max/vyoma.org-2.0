@@ -246,6 +246,14 @@ test('check -> upload -> draft -> publish migrates every reference once, keeping
     const rerun = await run('publish', pkg, origin);
     assert.equal(rerun.code, 0, rerun.out);
     assert.match(rerun.out, /already published/);
+
+    // A draft run with nothing left to change must not create any drafts.
+    const redraft = await run('draft', pkg, origin);
+    assert.equal(redraft.code, 0, redraft.out);
+    assert.match(redraft.out, /nothing to change/);
+    assert.equal(state.content['pages/about'].draftData, null);
+    assert.equal(state.content['pages/media'].draftData, null);
+    assert.ok(state.blog.every((b) => b.draftData === null));
   } finally {
     server.close();
   }

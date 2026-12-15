@@ -579,6 +579,10 @@ async function stageDraft(pkg, opts, session) {
       log(`  ${type}: draft already saved`);
       continue;
     }
+    if (plan.changed === 0) {
+      log(`  ${type}: nothing to change`);
+      continue;
+    }
     writeSnapshot(snaps, `content-${type}`, doc);
     const r = await session.request('PUT', '/admin/content', { json: { type, data: plan.next } });
     if (!r.ok) fail(`Saving draft for ${type} failed (${r.status} ${r.body.code || ''} ${r.body.message || ''}).`);
@@ -613,6 +617,10 @@ async function stageDraft(pkg, opts, session) {
     }
     if (state === 'ours') {
       log(`  ${slug}: draft already saved`);
+      continue;
+    }
+    if (plan.changed === 0) {
+      log(`  ${slug}: nothing to change`);
       continue;
     }
     writeSnapshot(snaps, `blog-${slug}`, post);

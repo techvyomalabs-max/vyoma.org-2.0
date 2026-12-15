@@ -72,6 +72,7 @@ function makePackage(dir) {
   w('blog-reference-manifest.csv', [
     { PackageFilename: 'images/CCC.png', BlogSlug: 'post-one', ReferenceType: 'featured', ExactFieldPath: 'data.featuredImage.url', OriginalURL: L('c.png') },
     { PackageFilename: 'images/AAA.png', BlogSlug: 'post-one', ReferenceType: 'inline', ExactFieldPath: 'data.body (inline <img src>)', OriginalURL: L('a.png') },
+    { PackageFilename: 'images/BBB.jpg', BlogSlug: 'post-two', ReferenceType: 'featured', ExactFieldPath: 'data.featuredImage.url', OriginalURL: L('b2.png') },
   ], ['PackageFilename', 'SHA256', 'BlogSlug', 'ReferenceType', 'ExactFieldPath', 'OriginalURL', 'MigrationStatus']);
   return L;
 }
@@ -86,7 +87,11 @@ function startFakeSite(L) {
       media: { type: 'media', data: { GALLERY: [{ url: L('a.png'), caption: 'keep' }], OTHER: 'x' }, draftData: null, exists: true },
       'pages/about': { type: 'pages/about', data: { PARTNERS: [{ name: 'SAP', logo: { url: 'https://vyoma.org/wp-content/uploads/b.jpg' } }] }, draftData: null, exists: true },
     },
-    blog: [{ _id: 'p1', slug: 'post-one', data: { title: 'T', featuredImage: { url: L('c.png'), alt: 'f' }, body: `<p>x</p><img src="${L('a.png')}" alt="i">` }, draftData: null }],
+    blog: [
+      { _id: 'p1', slug: 'post-one', data: { title: 'T', featuredImage: { url: L('c.png'), alt: 'f' }, body: `<p>x</p><img src="${L('a.png')}" alt="i">` }, draftData: null },
+      // Its stored body has an <iframe> the server would strip on any body save.
+      { _id: 'p2', slug: 'post-two', data: { title: 'T2', featuredImage: { url: L('b2.png') }, body: '<p>y</p><iframe src="https://youtube.com/x"></iframe>' }, draftData: null },
+    ],
     schemes: [{ slug: 'guru-dakshina', image: { url: L('c.png') } }],
   };
   const send = (res, status, data) => {
@@ -150,7 +155,14 @@ function startFakeSite(L) {
         post.draftData = null;
         return send(res, 200, post);
       }
-      if (req.method === 'PUT') post.draftData = { ...(post.draftData ?? post.data), ...json() };
+      if (req.method === 'PUT') {
+        const patch = json();
+        if (patch.body !== undefined && patch.body.includes('<iframe')) {
+          res.writeHead(409, { 'content-type': 'application/json' });
+          return res.end(JSON.stringify({ success: false, code: 'STRUCTURAL_CONTENT_LOSS' }));
+        }
+        post.draftData = { ...(post.draftData ?? post.data), ...patch };
+      }
       return send(res, 200, post);
     }
     if (p === '/api/v1/admin/donations/schemes') return send(res, 200, state.schemes);
@@ -221,6 +233,8 @@ test('check -> upload -> draft -> publish migrates every reference once, keeping
     assert.equal(state.blog[0].data.featuredImage.alt, 'f');
     assert.equal(state.blog[0].data.body, `<p>x</p><img src="${urlOf('images/AAA.png')}" alt="i">`);
     assert.equal(state.schemes[0].image.url, urlOf('images/CCC.png'));
+    assert.equal(state.blog[1].data.featuredImage.url, urlOf('images/BBB.jpg'), 'featured-only post migrated');
+    assert.equal(state.blog[1].data.body, '<p>y</p><iframe src="https://youtube.com/x"></iframe>', 'its body was never re-sent');
 
     const rerun = await run('publish', pkg, origin);
     assert.equal(rerun.code, 0, rerun.out);

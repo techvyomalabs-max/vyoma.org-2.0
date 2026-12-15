@@ -612,9 +612,14 @@ async function stageDraft(pkg, opts, session) {
       continue;
     }
     writeSnapshot(snaps, `blog-${slug}`, post);
-    const r = await session.request('PUT', `/admin/blog/${listed._id}`, {
-      json: { featuredImage: plan.next.featuredImage ?? null, body: plan.next.body ?? '' },
-    });
+    // Send only the fields this migration changes. Re-sending an unchanged
+    // body makes the server re-clean it, which can drop content that an
+    // older import allowed (the server then refuses the save).
+    const base = post.draftData ?? post.data ?? {};
+    const patch = {};
+    if (!sameJson(plan.next.featuredImage ?? null, base.featuredImage ?? null)) patch.featuredImage = plan.next.featuredImage ?? null;
+    if ((plan.next.body ?? '') !== (base.body ?? '')) patch.body = plan.next.body ?? '';
+    const r = await session.request('PUT', `/admin/blog/${listed._id}`, { json: patch });
     if (!r.ok) fail(`Saving draft for blog ${slug} failed (${r.status} ${r.body.code || ''} ${r.body.message || ''}).`);
     const back = await session.get(`/admin/blog/${listed._id}`);
     const changedFields = diffPaths(plan.next, back.draftData);

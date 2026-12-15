@@ -41,10 +41,36 @@ export default async function TestimonialsPage() {
         body="In their own words, learners across India and the world on what Vyoma has meant to them."
       />
 
-      <section className="bg-white px-4 py-12 sm:px-8">
-        <div className="mx-auto max-w-[1100px]">
-          <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Featured</h2>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <section className="relative overflow-hidden bg-sky-tint px-4 py-12 sm:px-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,var(--color-sky-mist),transparent_65%)]"
+        />
+        <div className="relative mx-auto max-w-[1160px]">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/15 bg-white px-3 py-0.5 font-sans text-[11px] font-bold uppercase tracking-eyebrow text-teal shadow-sm">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
+                <span>Spotlight Reflections</span>
+              </div>
+              <h2 className="font-display text-h2 font-semibold text-vyoma-blue-deep">Featured</h2>
+              <p className="mt-1.5 max-w-[540px] font-sans text-sm text-charcoal/80">
+                Reflections from scholars, educators, physicians, and lifelong Sanskrit learners across the globe.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/15 bg-white px-3 py-1 font-sans text-xs font-bold text-vyoma-blue-deep shadow-sm">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-vyoma-blue" />
+                <span>{activeFeatured.length} Featured Voices</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/15 bg-white px-3 py-1 font-sans text-xs font-semibold text-teal shadow-sm">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-teal" />
+                <span>{activeAll.length} Community Stories</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {activeFeatured.map((item) => (
               // QA Bug 19 Stage 5C: prefers the Stage 5B stable `id` when
               // present, same reasoning as TestimonialsAllGrid.jsx's
@@ -57,8 +83,17 @@ export default async function TestimonialsPage() {
       </section>
 
       <section className="bg-sky-mist px-4 py-12 sm:px-8">
-        <div className="mx-auto max-w-[1100px]">
-          <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">All Testimonials</h2>
+        <div className="mx-auto max-w-[1160px]">
+          <div className="mb-8 text-center">
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/15 bg-white px-3 py-0.5 font-sans text-[11px] font-bold uppercase tracking-eyebrow text-teal shadow-sm">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
+              <span>Global Learner Community</span>
+            </div>
+            <h2 className="font-display text-h2 font-semibold text-vyoma-blue-deep">All Testimonials</h2>
+            <p className="mx-auto mt-1.5 max-w-[540px] font-sans text-sm text-charcoal/80">
+              Written notes, video reflections, and letters shared by students, teachers, and volunteers.
+            </p>
+          </div>
           <TestimonialsAllGrid items={activeAll} />
         </div>
       </section>

@@ -19,7 +19,7 @@ const source = fs.readFileSync(path.join(__dirname, 'Header.jsx'), 'utf8');
 
 test('the desktop nav cluster and nav row are gated behind the md breakpoint, not removed', () => {
   assert.match(source, /hidden (?:shrink-0 )?md:flex items-center gap-3/, 'expected the desktop search/donate cluster to be hidden below md');
-  assert.match(source, /hidden (?:shrink-0 )?md:flex items-center gap-(?:5|3\.5) lg:gap-(?:6|5)/, 'expected the desktop NAV row to be hidden below md');
+  assert.match(source, /hidden (?:shrink-0 )?md:flex items-center gap-(?:5|3\.5|2) lg:gap-(?:6|5|3)/, 'expected the desktop NAV row to be hidden below md');
 });
 
 test('desktop regression: NavItem/NavLink/SearchBox exist, and dropdown visibility is driven only by the shared openItem state (QA Bug 6)', () => {

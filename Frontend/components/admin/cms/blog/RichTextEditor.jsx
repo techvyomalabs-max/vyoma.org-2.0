@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import { blogEditorExtensions } from './richTextEditorExtensions.mjs';
+import { MediaPicker } from '@/components/admin/ui/MediaPicker';
 
 const btnClass = (active) =>
   `rounded-md border px-2.5 py-1 font-sans text-xs font-semibold ${
@@ -22,6 +23,7 @@ export function RichTextEditor({ value, onChange, label = 'Body' }) {
   const [imageOpen, setImageOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
   const [imageAlt, setImageAlt] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -29,6 +31,14 @@ export function RichTextEditor({ value, onChange, label = 'Body' }) {
     content: value || '',
     onUpdate: ({ editor: ed }) => onChange(ed.getHTML()),
   });
+
+  // Sync external value updates (e.g. restoring an older revision or reloading saved draft)
+  useEffect(() => {
+    if (!editor || typeof value !== 'string') return;
+    if (value !== editor.getHTML()) {
+      editor.commands.setContent(value, false);
+    }
+  }, [editor, value]);
 
   if (!editor) return null;
 
@@ -56,10 +66,11 @@ export function RichTextEditor({ value, onChange, label = 'Body' }) {
       return (
         /^(www\.)?vyoma\.org$/i.test(u.hostname) ||
         /\.s3\.[a-z0-9-]+\.amazonaws\.com$/i.test(u.hostname) ||
+        u.pathname.startsWith('/api/v1/public/blog-inline-images/') ||
         (!!process.env.NEXT_PUBLIC_MEDIA_CDN_HOSTNAME &&
           u.protocol === 'https:' &&
           u.hostname.toLowerCase() === process.env.NEXT_PUBLIC_MEDIA_CDN_HOSTNAME.trim().toLowerCase()) ||
-        (u.hostname === 'localhost' && u.pathname.startsWith('/local-media/'))
+        ((u.hostname === 'localhost' || u.hostname === '127.0.0.1') && u.pathname.startsWith('/local-media/'))
       );
     } catch {
       return false;
@@ -204,7 +215,14 @@ export function RichTextEditor({ value, onChange, label = 'Body' }) {
                 This host isn&apos;t on the trusted list — the image will be removed when the draft is saved.
               </p>
             )}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="rounded-md border border-vyoma-blue px-2.5 py-1 font-sans text-xs font-semibold text-vyoma-blue hover:bg-sky-tint"
+              >
+                Upload / Choose from Media Library
+              </button>
               <button type="button" onClick={applyImage} className="rounded-md bg-vyoma-blue px-2.5 py-1 font-sans text-xs font-semibold text-white">
                 Insert
               </button>
@@ -217,6 +235,18 @@ export function RichTextEditor({ value, onChange, label = 'Body' }) {
 
         <EditorContent editor={editor} className="prose-blog min-h-[220px] px-3 py-2.5 font-sans text-sm text-charcoal" />
       </div>
+      <MediaPicker
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        accept="image"
+        onSelect={(picked) => {
+          setPickerOpen(false);
+          if (picked?.url) {
+            editor.chain().focus().setImage({ src: picked.url, alt: picked.filename || imageAlt.trim() }).run();
+            setImageOpen(false);
+          }
+        }}
+      />
     </div>
   );
 }

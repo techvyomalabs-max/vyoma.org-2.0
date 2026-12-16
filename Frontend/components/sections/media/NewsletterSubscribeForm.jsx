@@ -19,6 +19,8 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
   const [status, setStatus] = useState('idle'); // idle | submitting | done | error
   const [error, setError] = useState(null);
   const isSidebar = variant === 'sidebar';
+  const isBanner = variant === 'banner';
+  const isDarkSurface = isSidebar || isBanner;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -44,7 +46,7 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
 
   if (status === 'done') {
     return (
-      <p className={`font-sans text-[14px] font-bold ${isSidebar ? 'rounded-xl bg-white/15 px-3.5 py-2.5 text-white' : 'text-[15px] text-vyoma-blue'}`}>
+      <p className={`font-sans text-[14px] font-bold ${isDarkSurface ? 'rounded-xl bg-white/15 px-3.5 py-2.5 text-white' : 'text-[15px] text-vyoma-blue'}`}>
         Thank you — you&apos;re on the list.
       </p>
     );
@@ -52,17 +54,25 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <div className={isSidebar ? 'flex flex-col gap-2.5' : 'flex flex-wrap justify-center gap-3'}>
+      <div
+        className={
+          isSidebar
+            ? 'flex flex-col gap-2.5'
+            : isBanner
+              ? 'flex flex-col gap-2.5 sm:flex-row sm:items-center'
+              : 'flex flex-wrap justify-center gap-3'
+        }
+      >
         <input
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder={isSidebar ? 'Enter your email address' : 'Your email'}
+          placeholder={isDarkSurface ? 'Enter your email address' : 'Your email'}
           aria-label="Email"
           aria-invalid={!!error}
           className={
-            isSidebar
-              ? 'w-full rounded-xl border border-white/25 bg-white px-3.5 py-2.5 font-sans text-sm text-charcoal placeholder:text-charcoal/55 shadow-sm focus:outline-none focus:ring-2 focus:ring-donation-gold'
+            isDarkSurface
+              ? 'w-full flex-1 rounded-xl border border-white/25 bg-white px-4 py-2.5 font-sans text-sm text-charcoal placeholder:text-charcoal/55 shadow-sm focus:outline-none focus:ring-2 focus:ring-donation-gold'
               : 'w-full max-w-[320px] rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 font-sans text-sm text-charcoal'
           }
         />
@@ -76,11 +86,13 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
             autoComplete="off"
           />
         </div>
-        {isSidebar ? (
+        {isDarkSurface ? (
           <button
             type="submit"
             disabled={status === 'submitting'}
-            className="w-full cursor-pointer rounded-xl bg-donation-gold px-4 py-2.5 font-sans text-sm font-bold text-donation-ink shadow-sm transition-colors hover:bg-donation-gold-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+            className={`cursor-pointer rounded-xl bg-donation-gold px-5 py-2.5 font-sans text-sm font-bold text-donation-ink shadow-sm transition-colors hover:bg-donation-gold-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60 ${
+              isSidebar ? 'w-full' : 'w-full shrink-0 sm:w-auto'
+            }`}
           >
             {status === 'submitting' ? 'Saving…' : 'Subscribe'}
           </button>
@@ -91,7 +103,7 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
         )}
       </div>
       {error && (
-        <p className={`mt-2 font-sans text-[12px] ${isSidebar ? 'text-amber-gold' : 'text-[13px] text-red-600'}`}>
+        <p className={`mt-2 font-sans text-[12px] ${isDarkSurface ? 'text-amber-gold' : 'text-[13px] text-red-600'}`}>
           {error}
         </p>
       )}

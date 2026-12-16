@@ -11,6 +11,7 @@ import { donationsAdminRouter } from '../modules/donations/donations.admin.route
 import { mediaAdminRouter } from '../modules/media/media.admin.routes.js';
 import { blogAdminRouter } from '../modules/blog/blog.admin.routes.js';
 import { photoProcessingAdminRouter } from '../modules/photoProcessing/photoProcessing.admin.routes.js';
+import { cacheAdminRouter } from '../modules/cache/cache.routes.js';
 
 // Single choke point for every /api/v1/admin/* route: requireAuth runs once
 // here, so leaf routers below only need to add the specific requireRole /
@@ -33,3 +34,4 @@ adminRouter.use('/donations', donationsAdminRouter);
 adminRouter.use('/media', mediaAdminRouter);
 adminRouter.use('/blog', blogAdminRouter);
 adminRouter.use('/photo-processing', photoProcessingAdminRouter);
+adminRouter.use('/cache', cacheAdminRouter);

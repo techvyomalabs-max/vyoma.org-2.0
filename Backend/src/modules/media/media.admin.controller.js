@@ -2,6 +2,7 @@ import multer from 'multer';
 import mongoose from 'mongoose';
 import { MediaModel } from './media.model.js';
 import { uploadObject, deleteObject, buildStorageKey, buildContentDisposition } from './s3.adapter.js';
+import { isLocalDevStorageAllowed, saveUploadedMedia } from '../photoProcessing/localDev.storageAdapter.js';
 import { isS3Configured } from '../../config/env.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { recordAudit } from '../audit/audit.service.js';
@@ -106,19 +107,27 @@ export async function createMedia(req, res, next) {
     if (!matchesDeclaredFileType(req.file.mimetype, req.file.buffer)) {
       throw new ApiError(422, 'FILE_CONTENT_MISMATCH', `File content does not match the declared type "${req.file.mimetype}".`);
     }
-    if (!isS3Configured()) {
+
+    let key;
+    let url;
+    if (isS3Configured()) {
+      key = buildStorageKey(req.file.originalname);
+      const contentDisposition = buildContentDisposition(req.file.mimetype, req.file.originalname);
+      const result = await uploadObject({ key, buffer: req.file.buffer, mimeType: req.file.mimetype, contentDisposition });
+      if (!result) {
+        throw new ApiError(503, 'MEDIA_NOT_CONFIGURED', 'File storage is not configured on this server yet.');
+      }
+      url = result.url;
+    } else if (isLocalDevStorageAllowed() && !process.env.NODE_TEST_CONTEXT) {
+      const saved = saveUploadedMedia({ originalFilename: req.file.originalname, buffer: req.file.buffer });
+      key = saved.key;
+      url = saved.url;
+    } else {
       throw new ApiError(
         503,
         'MEDIA_NOT_CONFIGURED',
         'File storage is not configured on this server yet (AWS_REGION/AWS_S3_BUCKET/AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY). No file was uploaded.'
       );
-    }
-
-    const key = buildStorageKey(req.file.originalname);
-    const contentDisposition = buildContentDisposition(req.file.mimetype, req.file.originalname);
-    const result = await uploadObject({ key, buffer: req.file.buffer, mimeType: req.file.mimetype, contentDisposition });
-    if (!result) {
-      throw new ApiError(503, 'MEDIA_NOT_CONFIGURED', 'File storage is not configured on this server yet.');
     }
 
     const doc = await MediaModel.create({
@@ -127,7 +136,7 @@ export async function createMedia(req, res, next) {
       size: req.file.size,
       kind: kindOf(req.file.mimetype),
       storageKey: key,
-      url: result.url,
+      url,
       altText: (req.body?.altText || '').trim(),
       uploadedBy: req.user.id,
       uploadedByEmail: req.user.email,

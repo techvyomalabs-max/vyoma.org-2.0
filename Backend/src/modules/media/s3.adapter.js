@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import { env, isS3Configured } from '../../config/env.js';
+import { env, isS3Configured, mediaPublicOrigin } from '../../config/env.js';
 
 // Same lazy-client pattern as razorpay.adapter.js: the real SDK is always
 // imported, but never constructed (let alone called) until AWS_* env vars
@@ -147,7 +147,16 @@ export async function uploadObject({ key, buffer, mimeType, contentDisposition }
       ...(contentDisposition ? { ContentDisposition: contentDisposition } : {}),
     })
   );
-  return { url: `https://${env.s3.bucket}.s3.${env.s3.region}.amazonaws.com/${key}` };
+  return { url: publicUrlForKey(key) };
+}
+
+// CloudFront (AWS_S3_PUBLIC_URL) when configured, otherwise the direct S3
+// URL. The key is used as-is in both: CloudFront's S3 origin maps the
+// request path straight to the object key.
+export function publicUrlForKey(key) {
+  const cdn = mediaPublicOrigin();
+  if (cdn) return `${cdn}/${key}`;
+  return `https://${env.s3.bucket}.s3.${env.s3.region}.amazonaws.com/${key}`;
 }
 
 export async function deleteObject({ key }) {

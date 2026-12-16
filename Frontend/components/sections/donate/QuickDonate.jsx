@@ -8,7 +8,7 @@ import { createDonationOrder, verifyDonation } from '@/services/donationService'
 import { loadRazorpayScript } from '@/lib/loadRazorpayScript';
 import { danamojoHref } from './danamojoProducts.mjs';
 import { DONATION_LINK_CLASS } from './donationLink.mjs';
-import { DEFAULT_PAYMENT_PAGE_URLS, resolveDonateMode, resolvePaymentPageUrl } from './donationPaymentPages.mjs';
+import { DEFAULT_PAYMENT_PAGE_URLS, resolveDonateMode, resolvePaymentPageUrl, resolveQuickDonateMode } from './donationPaymentPages.mjs';
 
 const PRESETS = [1000, 2500, 5000, 10000];
 const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || null;
@@ -16,9 +16,14 @@ const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || null;
 // See donationPaymentPages.mjs. Default: hosted Razorpay Payment Pages, the
 // same flow as the original vyoma.org.
 const DONATE_MODE = resolveDonateMode(process.env.NEXT_PUBLIC_DONATE_MODE);
+const QUICK_DONATE_MODE = resolveQuickDonateMode(process.env.NEXT_PUBLIC_QUICK_DONATE);
 const PAYMENT_PAGE_URLS = {
   india: resolvePaymentPageUrl(process.env.NEXT_PUBLIC_RAZORPAY_PAGE_URL_INDIA, DEFAULT_PAYMENT_PAGE_URLS.india),
   foreign: resolvePaymentPageUrl(process.env.NEXT_PUBLIC_RAZORPAY_PAGE_URL_FOREIGN, DEFAULT_PAYMENT_PAGE_URLS.foreign),
+  subscription: resolvePaymentPageUrl(
+    process.env.NEXT_PUBLIC_RAZORPAY_PAGE_URL_SUBSCRIPTION,
+    DEFAULT_PAYMENT_PAGE_URLS.subscription
+  ),
 };
 
 const PATHS = [
@@ -28,7 +33,14 @@ const PATHS = [
 
 export function QuickDonate(props) {
   if (DONATE_MODE === 'checkout') return <QuickDonateCheckout {...props} />;
-  if (DONATE_MODE === 'danamojo') return <QuickDonateDanamojo schemeSlug={props.schemeSlug} />;
+  if (DONATE_MODE === 'danamojo') {
+    // A scheme's own page always uses DanaMojo. The general box on /donate
+    // uses the Razorpay Quick Donate links, like the old /donors/ page,
+    // unless NEXT_PUBLIC_QUICK_DONATE=danamojo (see donationPaymentPages.mjs).
+    if (props.schemeSlug || QUICK_DONATE_MODE === 'danamojo') {
+      return <QuickDonateDanamojo schemeSlug={props.schemeSlug} />;
+    }
+  }
   return <QuickDonatePaymentPages />;
 }
 
@@ -129,6 +141,18 @@ function QuickDonatePaymentPages() {
             Prefer a bank transfer? View bank details
           </Link>
         </div>
+        {/* As on the old /donors/ page: the Annual Subscription Plan opens its
+            own Razorpay Payment Page. */}
+        <p className="mt-4 text-center font-sans text-[14px] text-charcoal">
+          <a
+            href={PAYMENT_PAGE_URLS.subscription}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-vyoma-blue underline"
+          >
+            Annual Subscription Plan – Donate Now
+          </a>
+        </p>
       </div>
     </section>
   );

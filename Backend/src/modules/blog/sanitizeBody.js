@@ -1,6 +1,6 @@
 import sanitizeHtml from 'sanitize-html';
 
-import { env } from '../../config/env.js';
+import { env, mediaPublicHostname } from '../../config/env.js';
 
 // Phase E Decision D-BLOG1: a basic rich-text editor (Tiptap StarterKit +
 // Link only). This allowlist is the server-side enforcement of that
@@ -101,6 +101,10 @@ function isSafeImageSrc(src) {
     isLocalDevHost ||
     IMAGE_ALLOWED_HOSTS.has(url.hostname) ||
     IMAGE_S3_HOST_RE.test(url.hostname) ||
+    // The configured media CDN (AWS_S3_PUBLIC_URL) -- an exact hostname
+    // match only, never a *.cloudfront.net pattern (anyone can create a
+    // CloudFront distribution).
+    (url.protocol === 'https:' && url.hostname === mediaPublicHostname()) ||
     isBlogInlineImageSrc(url)
   );
 }

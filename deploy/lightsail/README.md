@@ -258,7 +258,7 @@ backups.
 | Backend exits at boot with a NODE_ENV / JWT / FRONTEND_PUBLIC_URL error | Fix `backend.env` (those checks are deliberate — `Backend/STAGING.md`) |
 | Site shows "This page couldn't load" | `NEXT_PUBLIC_API_BASE_URL` missing `/api/v1`, or CORS_ORIGIN doesn't match the frontend URL — fix and redeploy |
 | 502 Bad Gateway | An app is down: `pm2 status`, `pm2 logs` |
-| 413 on image upload | Upload over 16 MB (`client_max_body_size` in the nginx site) |
+| 413 on upload | Images over 15 MB, or PDF/MP3 over 40 MB (backend limit); anything over 45 MB is refused by nginx (`client_max_body_size` in the nginx site) |
 | Deploy workflow: "Deploy skipped" notice | `LIGHTSAIL_IP` / `LIGHTSAIL_SSH_KEY` secrets not added yet |
 | Deploy workflow: `ssh: handshake failed` / `unable to authenticate` | Wrong `LIGHTSAIL_SSH_KEY` (must include BEGIN/END lines) or `LIGHTSAIL_USER`; or `host key fingerprint mismatch`: set `LIGHTSAIL_HOST_FINGERPRINT` to the ECDSA one (`ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub -E sha256`) |
 | Deploy workflow: `ci-deploy: refused ...` | `backend.env` doesn't set `NODE_ENV=staging` or `production`, or the request wasn't a plain deploy |

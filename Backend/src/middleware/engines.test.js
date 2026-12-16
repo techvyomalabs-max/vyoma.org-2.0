@@ -42,10 +42,11 @@ beforeEach(() => {
   resetSeoSyncState();
 });
 
-test('Request guard: blocks scanner probe paths, prototype-pollution keys and query operators, never ordinary text', () => {
+test('Request guard: blocks scanner probe paths and prototype-pollution keys, never ordinary text', () => {
   assert.equal(inspectRequestSecurity({ originalUrl: '/api/v1/public/../../.env' }).ok, false);
   assert.equal(inspectRequestSecurity({ originalUrl: '/wp-login.php' }).ok, false);
-  assert.equal(inspectRequestSecurity({ originalUrl: '/api/v1/public/pages/home', query: { filter: { $where: 'sleep(5000)' } } }).rule, 'NOSQL_OPERATOR');
+  // Operator-shaped query values are left to each endpoint's own validation (422).
+  assert.equal(inspectRequestSecurity({ originalUrl: '/api/v1/public/blog', query: { category: { $ne: 'x' } } }).ok, true);
   assert.equal(
     inspectRequestSecurity({ originalUrl: '/api/v1/forms/contact/submissions', body: JSON.parse('{"__proto__":{"admin":true}}') }).rule,
     'PROTOTYPE_POLLUTION',
@@ -201,4 +202,52 @@ test('Cache Engine controls: requires admin auth on HTTP routes, supports toggle
   const cleared = clearAllOptimizationCaches();
   assert.equal(cleared.cacheEpoch, beforeEpoch + 1);
   assert.equal(cleared.cacheEntries, 0);
+});
+
+test('Micro-cache: a successful write clears cached public GETs, so admin saves show immediately', async () => {
+  const savedEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'development'; // the cache is off under NODE_ENV=test
+  const { default: express } = await import('express');
+  const { resetOptimizationState } = await import('./optimizationEngine.js');
+  resetOptimizationState();
+  let value = 'before';
+  const mini = express();
+  mini.use(express.json());
+  mini.use(optimizationMiddleware);
+  mini.get('/api/v1/public/settings', (_req, res) => res.json({ success: true, data: { value } }));
+  mini.put('/api/v1/admin/settings', (req, res) => {
+    value = req.body.value;
+    res.json({ success: true });
+  });
+  mini.put('/api/v1/admin/fails', (_req, res) => res.status(422).json({ success: false }));
+  const srv = await new Promise((r) => {
+    const s = mini.listen(0, () => r(s));
+  });
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    const first = await (await fetch(`${base}/api/v1/public/settings`)).json();
+    assert.equal(first.data.value, 'before');
+    const cachedRes = await fetch(`${base}/api/v1/public/settings`);
+    assert.equal(cachedRes.headers.get('x-cache'), 'HIT');
+
+    // A failed write must not clear the cache.
+    await fetch(`${base}/api/v1/admin/fails`, { method: 'PUT' });
+    assert.equal((await fetch(`${base}/api/v1/public/settings`)).headers.get('x-cache'), 'HIT');
+
+    const epochBefore = getOptimizationStats().cacheEpoch;
+    await fetch(`${base}/api/v1/admin/settings`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ value: 'after' }),
+    });
+    const afterRes = await fetch(`${base}/api/v1/public/settings`);
+    const after = await afterRes.json();
+    assert.equal(after.data.value, 'after');
+    assert.equal(getOptimizationStats().cacheEpoch, epochBefore + 1, 'a save bumps the epoch so the Frontend cache refreshes too');
+    assert.equal(afterRes.headers.get('x-cache-epoch'), String(epochBefore + 1));
+  } finally {
+    await new Promise((r) => srv.close(r));
+    process.env.NODE_ENV = savedEnv;
+    resetOptimizationState();
+  }
 });

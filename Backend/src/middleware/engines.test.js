@@ -4,7 +4,13 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { inspectRequestSecurity, resetFirewallState, getFirewallStats } from './securityFirewall.js';
 import { evaluateSubmissionSpam, resetSpamState } from './spamShield.js';
-import { optimizationMiddleware, resetOptimizationState, getOptimizationStats } from './optimizationEngine.js';
+import {
+  optimizationMiddleware,
+  resetOptimizationState,
+  getOptimizationStats,
+  setOptimizationCacheEnabled,
+  clearAllOptimizationCaches,
+} from './optimizationEngine.js';
 import { syncUrlsToInternet, resetSeoSyncState, getSeoSyncStatus } from '../modules/seo/seoSync.service.js';
 
 let mem;
@@ -174,6 +180,30 @@ test('SEO & GEO Sync Engine (when explicitly enabled): pings IndexNow for PUBLIC
   assert.equal(getSeoSyncStatus().lastReason, 'test-publish');
 });
 
+test('Cache Engine controls: requires admin auth on HTTP routes, supports toggle OFF/ON, epoch invalidation, and clear', async () => {
+  assert.equal((await fetch(`${baseUrl}/api/v1/admin/cache/status`)).status, 401);
+  assert.equal((await fetch(`${baseUrl}/api/v1/admin/cache/toggle`, { method: 'PUT', body: '{}' })).status, 401);
+  assert.equal((await fetch(`${baseUrl}/api/v1/admin/cache/clear`, { method: 'POST' })).status, 401);
+
+  const disabledStats = setOptimizationCacheEnabled(false);
+  assert.equal(disabledStats.cacheEnabled, false);
+  assert.equal(disabledStats.status, 'disabled');
+  assert.equal(disabledStats.contentCacheEnabled, false);
+
+  const bypassed = await fetch(`${baseUrl}/api/v1/public/blog`);
+  assert.equal(bypassed.headers.get('x-cache-enabled'), 'false');
+  assert.equal(bypassed.headers.get('x-cache'), 'BYPASS');
+
+  const reenabled = setOptimizationCacheEnabled(true);
+  assert.equal(reenabled.cacheEnabled, true);
+  assert.equal(reenabled.status, 'active');
+
+  const beforeEpoch = getOptimizationStats().cacheEpoch;
+  const cleared = clearAllOptimizationCaches();
+  assert.equal(cleared.cacheEpoch, beforeEpoch + 1);
+  assert.equal(cleared.cacheEntries, 0);
+});
+
 test('Micro-cache: a successful write clears cached public GETs, so admin saves show immediately', async () => {
   const savedEnv = process.env.NODE_ENV;
   process.env.NODE_ENV = 'development'; // the cache is off under NODE_ENV=test
@@ -204,13 +234,17 @@ test('Micro-cache: a successful write clears cached public GETs, so admin saves 
     await fetch(`${base}/api/v1/admin/fails`, { method: 'PUT' });
     assert.equal((await fetch(`${base}/api/v1/public/settings`)).headers.get('x-cache'), 'HIT');
 
+    const epochBefore = getOptimizationStats().cacheEpoch;
     await fetch(`${base}/api/v1/admin/settings`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ value: 'after' }),
     });
-    const after = await (await fetch(`${base}/api/v1/public/settings`)).json();
+    const afterRes = await fetch(`${base}/api/v1/public/settings`);
+    const after = await afterRes.json();
     assert.equal(after.data.value, 'after');
+    assert.equal(getOptimizationStats().cacheEpoch, epochBefore + 1, 'a save bumps the epoch so the Frontend cache refreshes too');
+    assert.equal(afterRes.headers.get('x-cache-epoch'), String(epochBefore + 1));
   } finally {
     await new Promise((r) => srv.close(r));
     process.env.NODE_ENV = savedEnv;

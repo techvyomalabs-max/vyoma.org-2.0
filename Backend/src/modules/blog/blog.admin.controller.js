@@ -438,6 +438,7 @@ export async function renameCategoryAdmin(req, res, next) {
       details: { from: oldName, to: nextName },
       req,
     });
+    invalidateOptimizationCache('/public/blog');
     return sendSuccess(res, category);
   } catch (err) {
     next(err);

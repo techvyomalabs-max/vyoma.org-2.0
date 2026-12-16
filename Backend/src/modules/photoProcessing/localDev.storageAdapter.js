@@ -18,9 +18,10 @@ import { env } from '../../config/env.js';
 // restart -- a plain blob: URL or an in-memory buffer would not survive
 // that, which is exactly what was ruled out for this feature.
 export const LOCAL_MEDIA_DIR = path.resolve(process.cwd(), '.local-media', 'processed');
+export const LOCAL_UPLOAD_MEDIA_DIR = path.resolve(process.cwd(), '.local-media', 'uploads');
 
-function ensureDir() {
-  fs.mkdirSync(LOCAL_MEDIA_DIR, { recursive: true });
+function ensureDir(dir = LOCAL_MEDIA_DIR) {
+  fs.mkdirSync(dir, { recursive: true });
 }
 
 // Guards against ever being wired into a real deployment by accident --
@@ -54,4 +55,24 @@ export function saveProcessedImage(buffer) {
   // renders this directly as an <img src>, same as any S3 URL would be.
   const base = `http://localhost:${env.port}`;
   return { url: `${base}/local-media/processed/${filename}` };
+}
+
+/**
+ * Local-development-only media library storage fallback when AWS S3 is not configured.
+ * Strictly gated behind isLocalDevStorageAllowed() (NODE_ENV === 'development').
+ */
+export function saveUploadedMedia({ originalFilename, buffer }) {
+  if (!isLocalDevStorageAllowed()) {
+    throw new Error('Local filesystem storage is disabled outside development.');
+  }
+  ensureDir(LOCAL_UPLOAD_MEDIA_DIR);
+  const rawExt = path.extname(String(originalFilename || '')).toLowerCase();
+  const safeExt = /^[.a-z0-9]{1,10}$/i.test(rawExt) ? rawExt : '';
+  const filename = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${safeExt}`;
+  fs.writeFileSync(path.join(LOCAL_UPLOAD_MEDIA_DIR, filename), buffer);
+  const base = `http://localhost:${env.port}`;
+  return {
+    key: `local-uploads/${filename}`,
+    url: `${base}/local-media/uploads/${filename}`,
+  };
 }

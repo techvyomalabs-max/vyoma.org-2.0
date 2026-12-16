@@ -22,7 +22,6 @@ export const NAV = [
     children: [
       { label: 'Seven Schools', href: '/our-work' },
       { label: 'Current Work', href: '/our-work/current', pending: true },
-      { label: 'Seven Schools + Current Work', href: '/our-work/all', pending: true },
     ],
   },
   { label: 'Impact', href: '/impact' },
@@ -31,7 +30,6 @@ export const NAV = [
     href: '/credibility',
     children: [
       { label: 'Collaterals', href: '/credibility/collaterals', pending: true },
-      { label: 'Annual Reports', href: '/credibility/annual-reports' },
       { label: 'Audit Reports', href: '/credibility/audit-reports' },
       { label: 'Social Impact Report', href: '/credibility/social-impact-report' },
       { label: 'Compliances & Registrations', href: '/credibility/compliances-registrations' },
@@ -42,7 +40,6 @@ export const NAV = [
     label: 'Media',
     href: '/media',
     children: [
-      { label: 'Blog', href: '/media/blog' },
       { label: 'Press', href: '/media/press' },
       { label: 'Events', href: '/media/events' },
       { label: 'Testimonials', href: '/media/testimonials' },

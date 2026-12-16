@@ -27,7 +27,7 @@ export function useContentEditor(typeOrTypes) {
   const types = Array.isArray(typeOrTypes) ? typeOrTypes : [typeOrTypes];
   const type = types[0];
   const secondaryTypes = types.slice(1);
-  const { apiFetch } = useAdminAuth();
+  const { apiFetch, syncFrontendCache } = useAdminAuth();
   const toast = useToast();
   const [doc, setDoc] = useState(null);
   const [draftValue, setDraftValue] = useState(null);
@@ -167,6 +167,7 @@ export function useContentEditor(typeOrTypes) {
             secondaryTypes.map((t) => apiFetch('/admin/content/publish', { method: 'POST', body: { type: t } }))
           );
         }
+        await syncFrontendCache?.('clear').catch(() => {});
         await load();
       },
       'Published — now live on the public site.'
@@ -181,6 +182,7 @@ export function useContentEditor(typeOrTypes) {
         await Promise.all(
           secondaryTypes.map((t) => apiFetch('/admin/content/unpublish', { method: 'POST', body: { type: t } }))
         );
+        await syncFrontendCache?.('clear').catch(() => {});
         await load();
       },
       'Unpublished — hidden from the public site.'
@@ -198,6 +200,7 @@ export function useContentEditor(typeOrTypes) {
             secondaryTypes.map((t) => apiFetch('/admin/content/publish', { method: 'POST', body: { type: t } }))
           );
         }
+        await syncFrontendCache?.('clear').catch(() => {});
         await load();
       },
       `Restored version ${revision.version}.`

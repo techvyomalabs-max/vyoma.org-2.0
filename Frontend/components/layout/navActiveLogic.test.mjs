@@ -108,9 +108,13 @@ test('/our-work — Seven Schools only', () => {
   assert.equal(getActiveSubmenuHref('/our-work', desktopCandidates(ourWork)), '/our-work');
 });
 
-test('/our-work/all — "Seven Schools + Current Work" only, not Seven Schools', () => {
+// The "Seven Schools + Current Work" (/our-work/all) menu item was removed
+// from Our Work on 14 Dec 2026. The page itself still exists; when it's
+// open, the closest remaining item -- Seven Schools (/our-work) -- is active.
+test('/our-work/all — no menu item of its own any more; Seven Schools is active', () => {
   const ourWork = groupByLabel('Our Work');
-  assert.equal(getActiveSubmenuHref('/our-work/all', desktopCandidates(ourWork)), '/our-work/all');
+  assert.equal(ourWork.children.some((c) => c.href === '/our-work/all'), false);
+  assert.equal(getActiveSubmenuHref('/our-work/all', desktopCandidates(ourWork)), '/our-work');
 });
 
 // --- Blog promoted to primary nav + nested Media submenu ownership ---------
@@ -160,10 +164,10 @@ test('mobile Our Work — /our-work/current activates Current Work only (no Over
   assert.equal(active, '/our-work/current');
 });
 
-test('mobile Our Work — /our-work/all activates "Seven Schools + Current Work" only', () => {
+test('mobile Our Work — /our-work/all (menu item removed) activates Seven Schools', () => {
   const ourWork = groupByLabel('Our Work');
   const active = getActiveSubmenuHref('/our-work/all', mobileCandidates(ourWork));
-  assert.equal(active, '/our-work/all');
+  assert.equal(active, '/our-work');
 });
 
 test('mobile — groups with no Overview link (About/Credibility/Media/Join Us) never had the duplicate bug, confirmed still exactly one match', () => {

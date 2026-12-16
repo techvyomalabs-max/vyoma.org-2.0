@@ -51,7 +51,7 @@ const QUICK_LINKS = [
   { href: '/admin/media', title: 'Media Library', desc: 'Upload and manage images & assets' },
   { href: '/admin/forms', title: 'Form Submissions', desc: 'Review contact, volunteer, and CSR inquiries' },
   { href: '/admin/donations/schemes', title: 'Donation Schemes', desc: 'Configure causes and suggested amounts' },
-  { href: '/admin/settings#cache-engine', title: 'Cache & Speed Engine', desc: 'Turn cache ON/OFF, clear cache & view hit stats' },
+  { href: '/admin/settings#speed-engine', title: 'Cache & Speed Engine', desc: 'Turn cache ON/OFF, clear cache & view hit stats' },
   { href: '/admin/settings', title: 'Site Settings', desc: 'Manage social links and global preferences' },
 ];
 

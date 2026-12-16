@@ -118,6 +118,13 @@ function startFakeSite(L) {
       res.writeHead(200, { 'content-type': o.type });
       return res.end(o.bytes);
     }
+    const im = /^\/api\/v1\/public\/blog-inline-images\/([0-9a-f]{24})$/.exec(p);
+    if (im) {
+      const img = state.inlineImages?.[im[1]];
+      if (!img) return send(res, 404, 'NOT_FOUND');
+      res.writeHead(200, { 'content-type': 'image/png' });
+      return res.end(img);
+    }
     if (p === '/api/v1/auth/login') {
       res.setHeader('set-cookie', 'vyoma_refresh=r1; Path=/api/v1/auth; HttpOnly');
       return send(res, 200, { accessToken: 'tok', user: { email: 'a@b', roleKey: 'admin' } });
@@ -190,9 +197,9 @@ function startFakeSite(L) {
   );
 }
 
-function run(stage, pkg, origin) {
+function run(stage, pkg, origin, extra = []) {
   return new Promise((resolve) => {
-    execFile(process.execPath, [runner, stage, '--package', pkg], {
+    execFile(process.execPath, [runner, stage, '--package', pkg, ...extra], {
       env: { ...process.env, MEDIA_MIGRATION_LOCAL_TEST_ORIGIN: origin, MEDIA_MIGRATION_LOCAL_TEST_EMAIL: 'a@b', MEDIA_MIGRATION_LOCAL_TEST_PASSWORD: 'pw' },
     }, (err, stdout, stderr) => resolve({ code: err ? err.code : 0, out: stdout + stderr }));
   });
@@ -271,6 +278,50 @@ test('draft skips a page that has someone else\'s unpublished draft and leaves i
     assert.equal(draft.code, 0, draft.out);
     assert.match(draft.out, /pages\/about: SKIPPED \(unpublished draft by someone else\)/);
     assert.equal(state.content['pages/about'].draftData.PARTNERS[0].name, 'Edited by someone');
+  } finally {
+    server.close();
+  }
+});
+
+test('build-render-package finds Render-hosted blog images and the normal stages move them to the CDN', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-'));
+  const L = makePackage(path.join(tmp, 'unused'));
+  const { server, state, origin } = await startFakeSite(L);
+  const RENDER = 'https://vyoma-2-0-backend-test.onrender.com/api/v1/public/blog-inline-images';
+  const id1 = 'a'.repeat(24);
+  const id2 = 'b'.repeat(24);
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('jpeg-bytes')]);
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('png-bytes')]);
+  // Stored type says png for both; the first is really a JPEG.
+  state.inlineImages = { [id1]: jpeg, [id2]: png };
+  state.blog = [
+    { _id: 'r1', slug: 'render-post', data: { title: 'R', featuredImage: { url: `${RENDER}/${id2}` }, body: `<p>a</p><a href="${RENDER}/${id1}"><img src="${RENDER}/${id1}" alt="x"></a><img src="${RENDER}/${id2}">` }, draftData: null },
+    { _id: 'r2', slug: 'clean-post', data: { title: 'C', body: '<p>no images</p>' }, draftData: null },
+  ];
+  const pkg = path.join(tmp, 'render-pkg');
+  const work = ['--work', path.join(tmp, 'render-work')];
+  try {
+    const built = await run('build-render-package', pkg, origin);
+    assert.equal(built.code, 0, built.out);
+    assert.match(built.out, /Found 2 image\(s\) in 1 post\(s\)/);
+    assert.ok(fs.existsSync(path.join(pkg, 'images', `${id1}.jpg`)), 'JPEG detected from bytes');
+    assert.ok(fs.existsSync(path.join(pkg, 'images', `${id2}.png`)));
+    const again = await run('build-render-package', pkg, origin);
+    assert.notEqual(again.code, 0, 'refuses to overwrite an existing package');
+
+    for (const stage of ['check', 'upload', 'draft', 'publish']) {
+      const r = await run(stage, pkg, origin, work);
+      assert.equal(r.code, 0, `${stage}: ${r.out}`);
+    }
+    const body = state.blog[0].data.body;
+    assert.doesNotMatch(body, /onrender\.com/);
+    assert.doesNotMatch(state.blog[0].data.featuredImage.url, /onrender\.com/);
+    assert.match(body, new RegExp(`<a href="${origin}/cdn/media/[^"]+\\.jpg"><img src="${origin}/cdn/media/[^"]+\\.jpg" alt="x"></a>`));
+    assert.equal(state.blog[1].data.body, '<p>no images</p>');
+    assert.equal(state.uploads, 2);
+
+    const final = await run('check', pkg, origin, work);
+    assert.match(final.out, /No problems found/);
   } finally {
     server.close();
   }

@@ -198,3 +198,27 @@ export function replaceImgSrc(html, originalUrl, newUrl) {
   });
   return { html: out, count };
 }
+
+// --- Render-hosted blog inline images -----------------------------------------
+// An earlier blog import wrote inline images as absolute links to the Render
+// TEST backend, e.g.
+//   https://vyoma-2-0-backend-test.onrender.com/api/v1/public/blog-inline-images/<24-hex id>
+// The same image records exist in the production database, so the bytes can
+// be read from the production API instead.
+
+export const RENDER_INLINE_IMAGE_RE = /https?:\/\/[a-z0-9-]+\.onrender\.com\/api\/v1\/public\/blog-inline-images\/([0-9a-f]{24})\b/gi;
+
+export function findRenderInlineImageUrls(text) {
+  const out = new Map();
+  for (const m of String(text || '').matchAll(RENDER_INLINE_IMAGE_RE)) out.set(m[0], m[1].toLowerCase());
+  return out; // url -> id
+}
+
+// Real image type from the first bytes (the stored mimeType may be a default).
+export function sniffImageType(buf) {
+  if (buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { mime: 'image/png', ext: 'png' };
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return { mime: 'image/jpeg', ext: 'jpg' };
+  if (buf.length >= 6 && /^GIF8[79]a$/.test(buf.subarray(0, 6).toString('latin1'))) return { mime: 'image/gif', ext: 'gif' };
+  if (buf.length >= 12 && buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') return { mime: 'image/webp', ext: 'webp' };
+  return null;
+}

@@ -83,7 +83,7 @@ export function CacheEnginePanel() {
 
   return (
     <section
-      id="cache-engine"
+      id="speed-engine"
       className="mb-8 rounded-xl border border-[var(--border-subtle)] bg-white p-5 shadow-card"
     >
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">

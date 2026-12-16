@@ -141,6 +141,20 @@ export function optimizationMiddleware(req, res, next) {
     res.setHeader('X-Cache-Epoch', String(cacheEpoch));
   }
 
+  // Any successful write (admin save, publish, delete, ...) can change what
+  // public GETs return, so drop the whole micro-cache and bump the epoch (the
+  // Frontend's SWR cache watches X-Cache-Epoch and drops its copies too).
+  // Without this, settings/schemes/pages could show the pre-save value until
+  // the cache expired. The cache is per-process, so a full clear is cheap.
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.once('finish', () => {
+      if (res.statusCode < 400) {
+        responseCache.clear();
+        cacheEpoch += 1;
+      }
+    });
+  }
+
   const allowMicroCache = cacheEnabled && process.env.NODE_ENV !== 'test' && isPublicGet;
   const cacheKey = url;
 

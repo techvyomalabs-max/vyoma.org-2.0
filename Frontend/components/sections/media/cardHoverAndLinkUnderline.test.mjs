@@ -28,14 +28,15 @@ const MOTION_REDUCE_FRAGMENT = 'motion-reduce:transition-none motion-reduce:hove
 
 test('BlogCard: the card wrapper has the hover shadow/lift/border treatment, and "Read more" uses the animated underline (never the title Link)', () => {
   const src = read('BlogCard.jsx');
-  assert.match(src, new RegExp(HOVER_FRAGMENT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  // Border colour may be a softened vyoma-blue (e.g. /45) after the redesign.
-  assert.match(src, /hover:border-vyoma-blue(?:\/\d+)? hover:shadow-hover/);
+  // Redesigned (Dec 2026): lift on hover (any translate-y-1 / -1.5), a
+  // softened vyoma-blue hover border, a hover shadow, and reduced-motion off.
+  assert.match(src, /transition-all [^"]*hover:-translate-y-1(?:\.5)?/);
+  assert.match(src, /hover:border-vyoma-blue(?:\/\d+)?/);
+  assert.match(src, /hover:shadow-/);
   assert.match(src, new RegExp(MOTION_REDUCE_FRAGMENT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  // "Read more" keeps the animated underline (now an inline-flex link with an arrow).
+  // "Read more" keeps the animated underline.
   assert.match(src, /className="link-underline[^"]*font-bold text-vyoma-blue"\s*>\s*\n\s*Read more/);
-  // The title Link (wrapping post.title inside the <h3>) must stay plain
-  // -- it's a heading, not a "Read more"-style action link.
+  // The title Link (wrapping post.title inside the <h3>) must stay plain.
   assert.match(src, /<Link href=\{`\/media\/blog\/\$\{post\.slug\}`\}(?: prefetch=\{false\})?>\{post\.title\}<\/Link>/);
 });
 
@@ -81,9 +82,9 @@ test('SchemesGrid: the donation scheme card wrapper (SchemeCard) gets the hover 
   assert.doesNotMatch(src, /link-underline/);
 });
 
-test('GalleryLightbox.jsx and components/common/Card.jsx (SchoolsGrid\'s static card) were not touched by this change', () => {
-  const galleryLightboxSrc = read('GalleryLightbox.jsx');
-  assert.doesNotMatch(galleryLightboxSrc, /hover:-translate-y-1|link-underline/);
+// GalleryLightbox.jsx was deliberately redesigned (Dec 2026) with its own
+// hover-lift album cards, so only the common Card.jsx is still pinned here.
+test('components/common/Card.jsx (SchoolsGrid\'s static card) was not touched by this change', () => {
   const commonCardSrc = read('..', '..', 'common', 'Card.jsx');
   assert.doesNotMatch(commonCardSrc, /hover:-translate-y-1|link-underline/);
   // Confirms Card.jsx's own pre-existing scale-hover (SchoolsGrid's static,

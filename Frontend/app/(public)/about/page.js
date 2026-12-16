@@ -60,7 +60,7 @@ export default async function AboutPage() {
         <div className="mx-auto grid max-w-[1240px] items-center gap-10 sm:grid-cols-2 lg:gap-12">
           <div className="h-[290px] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white p-1.5 shadow-card">
             <ImagePlaceholder
-              src="https://vyoma.org/wp-content/uploads/2022/06/Mission-Vision-Goal-latest.png"
+              src="https://d212p1v4mp4t9l.cloudfront.net/media/1797334258232-07de2386e4f86895.png"
               alt="Vyoma's mission, vision, and goal"
               shape="rounded"
               caption="Drop a real photo of Vyoma's classes or scholars here"

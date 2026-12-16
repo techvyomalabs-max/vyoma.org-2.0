@@ -16,10 +16,9 @@ import { sendError } from '../utils/apiResponse.js';
 //     page for every visitor.
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-// Query-string objects (?filter[$where]=...) are never a legitimate input to
-// any public endpoint; admin list filters are plain strings too, but admin
-// routes are already authenticated, so they are left alone.
-const NOSQL_OPERATOR_KEY_RE = /^\$/;
+// MongoDB operator keys (?category[$ne]=...) are NOT rejected here: each
+// endpoint's own query validation already turns them into a 422
+// VALIDATION_ERROR with field details, which clients and tests rely on.
 
 const PROBE_PATH_RE =
   /(?:\.\.[/\\]|%2e%2e|\/\.env(?:$|\/|\.)|\/\.git(?:$|\/)|\/wp-login\.php|\/wp-admin|\/xmlrpc\.php|\/phpinfo(?:\.php)?|\/\.aws\/|\/\.ssh\/|\/etc\/passwd|\/cgi-bin\/)/i;
@@ -30,12 +29,11 @@ const stats = {
   byRule: {},
 };
 
-function findBadKey(value, { rejectOperators, depth = 0 }) {
+function findBadKey(value, depth = 0) {
   if (depth > 12 || value == null || typeof value !== 'object') return null;
   for (const key of Object.getOwnPropertyNames(value)) {
     if (FORBIDDEN_KEYS.has(key)) return 'PROTOTYPE_POLLUTION';
-    if (rejectOperators && NOSQL_OPERATOR_KEY_RE.test(key)) return 'NOSQL_OPERATOR';
-    const hit = findBadKey(value[key], { rejectOperators, depth: depth + 1 });
+    const hit = findBadKey(value[key], depth + 1);
     if (hit) return hit;
   }
   return null;
@@ -58,13 +56,12 @@ export function inspectRequestSecurity(req) {
     return { ok: false, rule: 'PATH_PROBE', message: 'Forbidden path.' };
   }
 
-  const isAdmin = url.startsWith('/api/v1/admin/');
-  const queryHit = findBadKey(req.query, { rejectOperators: !isAdmin });
+  const queryHit = findBadKey(req.query);
   if (queryHit) {
     return { ok: false, rule: queryHit, message: 'Unsupported query parameter.' };
   }
 
-  const bodyHit = findBadKey(req.body, { rejectOperators: false });
+  const bodyHit = findBadKey(req.body);
   if (bodyHit) {
     return { ok: false, rule: bodyHit, message: 'Unsupported request payload.' };
   }

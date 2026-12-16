@@ -51,7 +51,7 @@ test('a widget that never renders shows a fallback with the bank-transfer option
 });
 
 test('danamojo mode: the Donate box links to /donate/online with a full page load (plain <a>, not next/link)', () => {
-  assert.match(quickDonate, /if \(DONATE_MODE === 'danamojo'\) return <QuickDonateDanamojo schemeSlug=\{props\.schemeSlug\} \/>;/);
+  assert.match(quickDonate, /if \(props\.schemeSlug \|\| QUICK_DONATE_MODE === 'danamojo'\) \{\s*return <QuickDonateDanamojo schemeSlug=\{props\.schemeSlug\} \/>;/);
   assert.match(quickDonate, /<a\s+href=\{danamojoHref\(schemeSlug\)\}/);
   assert.doesNotMatch(quickDonate, /<Link[^>]*href=\{danamojoHref/);
 });
@@ -65,4 +65,17 @@ test('danamojo mode: each scheme card on /donate opens that scheme\'s DanaMojo p
   assert.match(grid, /const DIRECT_TO_DANAMOJO = resolveDonateMode\(process\.env\.NEXT_PUBLIC_DONATE_MODE\) === 'danamojo';/);
   assert.match(grid, /<a href=\{danamojoHref\(s\.slug\)\} className=\{DONATION_LINK_CLASS\}>/);
   assert.match(grid, /<a href=\{`\/donate\/\$\{s\.slug\}`\}/);
+});
+
+test('danamojo mode, like the old /donors/ page: the general Quick Donate box on /donate shows the Razorpay Indian/Foreign links (and the Annual Subscription Plan); scheme pages stay on DanaMojo', async () => {
+  const { resolveQuickDonateMode, DEFAULT_PAYMENT_PAGE_URLS } = await import('./donationPaymentPages.mjs');
+  assert.equal(resolveQuickDonateMode(undefined), 'razorpay');
+  assert.equal(resolveQuickDonateMode(''), 'razorpay');
+  assert.equal(resolveQuickDonateMode('danamojo'), 'danamojo');
+  assert.equal(resolveQuickDonateMode('anything-else'), 'razorpay');
+  assert.equal(DEFAULT_PAYMENT_PAGE_URLS.subscription, 'https://pages.razorpay.com/pl_NzykS36jImWiGD/view');
+  assert.match(quickDonate, /QUICK_DONATE_MODE = resolveQuickDonateMode\(process\.env\.NEXT_PUBLIC_QUICK_DONATE\)/);
+  assert.match(quickDonate, /href=\{PAYMENT_PAGE_URLS\.subscription\}/);
+  // falls through to the Razorpay box when there is no scheme
+  assert.match(quickDonate, /\n  return <QuickDonatePaymentPages \/>;\n\}/);
 });

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/svg+xml,application/pdf,text/plain';
+const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/svg+xml,application/pdf,text/plain,audio/mpeg';
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml']);
 
 // MED-01: a selected file previously had no visible confirmation at all

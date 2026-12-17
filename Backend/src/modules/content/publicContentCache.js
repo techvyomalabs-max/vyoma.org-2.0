@@ -22,6 +22,25 @@ const MAX_ENTRIES = 50;
 const TTL_MS = 60_000;
 
 const store = new Map(); // key -> { value, expiresAt }
+let contentCacheEnabled = true;
+
+export function isContentCacheEnabled() {
+  return contentCacheEnabled;
+}
+
+export function setContentCacheEnabled(enabled) {
+  contentCacheEnabled = Boolean(enabled);
+  if (!contentCacheEnabled) {
+    clearAllPublicContentCache();
+  }
+}
+
+export function clearAllPublicContentCache() {
+  store.clear();
+  for (const type of generations.keys()) {
+    generations.set(type, currentCacheGeneration(type) + 1);
+  }
+}
 
 // Review follow-up — a confirmed cache-aside race: a cache-miss request
 // reads the DB, and *separately* an admin publish/unpublish/restore runs
@@ -69,6 +88,7 @@ export function publicContentCacheKey(type) {
 }
 
 export function getCachedPublicContent(key) {
+  if (!contentCacheEnabled) return undefined;
   evictExpired(key);
   const entry = store.get(key);
   if (!entry) return undefined;
@@ -84,6 +104,7 @@ export function getCachedPublicContent(key) {
 // guard for that call. content.controller.js's real call site always
 // passes both.
 export function setCachedPublicContent(key, value, expectedGeneration, type) {
+  if (!contentCacheEnabled) return;
   if (type !== undefined && expectedGeneration !== currentCacheGeneration(type)) {
     return;
   }

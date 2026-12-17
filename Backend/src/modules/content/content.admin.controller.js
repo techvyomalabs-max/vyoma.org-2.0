@@ -5,6 +5,8 @@ import { recordAudit } from '../audit/audit.service.js';
 import { sanitizeLegalBody } from './sanitizeLegalBody.js';
 import { validateTestimonialContent, isTestimonialContentType } from './validateTestimonialContent.js';
 import { invalidatePublicContentCache } from './publicContentCache.js';
+import { invalidateOptimizationCache } from '../../middleware/optimizationEngine.js';
+import { notifySeoSyncForContentType } from '../seo/seoSync.service.js';
 
 const MAX_REVISIONS_PER_TYPE = 20;
 
@@ -363,6 +365,8 @@ export async function publishContent(req, res, next) {
 
     await recordAudit({ actor: actorOf(req), action: 'content.published', targetType: 'Content', targetId: type, details: { version: nextVersion }, req });
     invalidatePublicContentCache(type);
+    invalidateOptimizationCache(`/public/${type}`);
+    notifySeoSyncForContentType(type);
     return sendSuccess(res, doc);
   } catch (err) {
     next(err);
@@ -383,6 +387,8 @@ export async function unpublishContent(req, res, next) {
 
     await recordAudit({ actor: actorOf(req), action: 'content.unpublished', targetType: 'Content', targetId: type, req });
     invalidatePublicContentCache(type);
+    invalidateOptimizationCache(`/public/${type}`);
+    notifySeoSyncForContentType(type);
     return sendSuccess(res, doc);
   } catch (err) {
     next(err);
@@ -483,6 +489,8 @@ export async function restoreRevision(req, res, next) {
       req,
     });
     invalidatePublicContentCache(type);
+    invalidateOptimizationCache(`/public/${type}`);
+    notifySeoSyncForContentType(type);
     return sendSuccess(res, doc);
   } catch (err) {
     next(err);

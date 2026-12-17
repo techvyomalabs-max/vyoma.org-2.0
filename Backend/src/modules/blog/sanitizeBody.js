@@ -93,7 +93,7 @@ function isSafeImageSrc(src) {
 
   const isLocalDevHost =
     env.nodeEnv !== 'production' &&
-    url.hostname === 'localhost' &&
+    (url.hostname === 'localhost' || url.hostname === '127.0.0.1') &&
     String(url.port || '') === String(env.port) &&
     url.pathname.startsWith('/local-media/');
 

@@ -13,7 +13,7 @@ const inputClass = 'w-full rounded-md border border-[var(--border-subtle)] px-2.
 const LIMIT = 20;
 
 function CategoriesPanel() {
-  const { apiFetch } = useAdminAuth();
+  const { apiFetch, syncFrontendCache } = useAdminAuth();
   const toast = useToast();
   const [categories, setCategories] = useState(null);
   const [newName, setNewName] = useState('');
@@ -49,6 +49,7 @@ function CategoriesPanel() {
     setBusyId(cat._id);
     try {
       await apiFetch(`/admin/blog/categories/${cat._id}`, { method: 'PATCH', body: { name: name.trim() } });
+      await syncFrontendCache?.('clear').catch(() => {});
       toast.success('Category renamed — every post using it was updated too.');
       load();
     } catch (err) {

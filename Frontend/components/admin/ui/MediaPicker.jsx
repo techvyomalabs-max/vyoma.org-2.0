@@ -43,6 +43,10 @@ export function MediaPicker({ open, onClose, onSelect, accept }) {
       body.append('file', file);
       const doc = await apiFetch('/admin/media', { method: 'POST', body });
       setItems((prev) => [doc, ...prev]);
+      const acceptKinds = accept ? (Array.isArray(accept) ? accept : [accept]) : null;
+      if (!acceptKinds || acceptKinds.includes(doc.kind)) {
+        onSelect({ mediaId: doc._id, url: doc.url, filename: doc.filename, mimeType: doc.mimeType, size: doc.size });
+      }
     } catch (err) {
       if (err.code === 'MEDIA_NOT_CONFIGURED') {
         setNotice('File storage isn’t connected yet. Pick an already-uploaded file below, or use the External URL tab for now.');
@@ -92,9 +96,15 @@ export function MediaPicker({ open, onClose, onSelect, accept }) {
 
         {tab === 'library' && (
           <div className="flex-1 overflow-y-auto">
-            <label className="mb-3 inline-block rounded-md border border-vyoma-blue px-3 py-1.5 font-sans text-sm font-semibold text-vyoma-blue">
+            <label className="mb-3 inline-block cursor-pointer rounded-md border border-vyoma-blue px-3 py-1.5 font-sans text-sm font-semibold text-vyoma-blue">
               {uploading ? 'Uploading…' : 'Upload new file'}
-              <input type="file" onChange={handleUpload} disabled={uploading} className="hidden" />
+              <input
+                type="file"
+                accept={accept === 'image' ? 'image/*' : undefined}
+                onChange={handleUpload}
+                disabled={uploading}
+                className="hidden"
+              />
             </label>
             {loading && <p className="font-sans text-sm text-charcoal/60">Loading…</p>}
             {!loading && !items.length && (

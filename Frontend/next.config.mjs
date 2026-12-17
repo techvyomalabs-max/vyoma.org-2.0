@@ -11,8 +11,8 @@ const MEDIA_CDN_HOSTNAME = (() => {
 const nextConfig = {
   experimental: {
     staleTimes: {
-      dynamic: 30,
-      static: 180,
+      dynamic: 60,
+      static: 300,
     },
   },
   images: {
@@ -27,6 +27,11 @@ const nextConfig = {
     remotePatterns: [
       { protocol: 'https', hostname: '*.s3.*.amazonaws.com' },
       ...(MEDIA_CDN_HOSTNAME ? [{ protocol: 'https', hostname: MEDIA_CDN_HOSTNAME }] : []),
+      // The site's own media CloudFront distribution, also listed explicitly:
+      // code (e.g. the About page) points at it directly, and this must keep
+      // working on any deployment even if NEXT_PUBLIC_MEDIA_CDN_HOSTNAME
+      // isn't set there.
+      { protocol: 'https', hostname: 'd212p1v4mp4t9l.cloudfront.net' },
       { protocol: 'http', hostname: 'vyoma.org' },
       { protocol: 'https', hostname: 'vyoma.org' },
       { protocol: 'http', hostname: 'www.vyoma.org' },
@@ -45,6 +50,15 @@ const nextConfig = {
   // same flow, so it gets the same treatment for consistency, at no cost.
   async headers() {
     return [
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+        ],
+      },
       {
         source: '/admin/reset-password',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],

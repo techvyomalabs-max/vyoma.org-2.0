@@ -150,8 +150,14 @@ export default async function HomePage() {
   const topics = active(TOPICS);
   const activities = active(HOME_ACTIVITIES);
   const testimonials = active(HOME_TESTIMONIALS);
-  const sponsors = active(SPONSORS);
-  const sponsorRepeatCount = sponsors.length > 0 ? Math.max(1, Math.ceil(6 / sponsors.length)) : 0;
+  const rawSponsors = active(SPONSORS);
+  const seenSponsors = new Set();
+  const sponsors = rawSponsors.filter((s) => {
+    const key = `${(s.name || '').trim().toLowerCase()}|${(s.logo?.url || '').trim().toLowerCase()}`;
+    if (!key || seenSponsors.has(key)) return false;
+    seenSponsors.add(key);
+    return true;
+  });
 
   return (
     <div className="font-sans">
@@ -372,22 +378,11 @@ export default async function HomePage() {
         <div className="mx-auto flex max-w-[1240px] flex-col items-center gap-5">
           <div className="font-sans text-xs font-bold uppercase tracking-eyebrow text-charcoal/75">Co-Sponsors</div>
           {sponsors.length > 0 && (
-            <div className="sponsor-marquee w-full overflow-hidden py-1 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)] motion-reduce:[mask-image:none]">
-              <div className="sponsor-marquee-track">
-                {Array.from({ length: sponsorRepeatCount * 2 }, (_, copyIndex) => {
-                  const isDuplicate = copyIndex > 0;
-                  return (
-                    <div
-                      key={`sponsor-copy-${copyIndex}`}
-                      aria-hidden={isDuplicate || undefined}
-                      className={`flex shrink-0 items-center gap-5 pr-5 ${isDuplicate ? 'motion-reduce:hidden' : 'motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:pr-0'}`}
-                    >
-                      {sponsors.map((s) => (
-                        <SponsorLogo key={`${copyIndex}-${s.name}`} s={s} tabbable={!isDuplicate} />
-                      ))}
-                    </div>
-                  );
-                })}
+            <div className="sponsor-marquee w-full overflow-hidden py-1 [mask-image:linear-gradient(to_right,transparent,black_2%,black_98%,transparent)] motion-reduce:[mask-image:none]">
+              <div className="sponsor-marquee-track flex items-center gap-5 px-4 sm:px-6 motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:px-0">
+                {sponsors.map((s) => (
+                  <SponsorLogo key={`${s.name}-${s.logo?.url || ''}`} s={s} />
+                ))}
               </div>
             </div>
           )}

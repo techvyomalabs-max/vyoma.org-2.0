@@ -89,10 +89,43 @@ function noStoreJson(body, status) {
 // a stricter-than-existing-practice rule. This exists specifically because
 // the task's own requirement says not to rely on SameSite=Lax alone for
 // CSRF protection on these state-changing endpoints.
+//
+// Behind a reverse proxy (AWS Lightsail: nginx -> `next start -H 127.0.0.1`),
+// request.nextUrl.origin is the internal bind address (http://127.0.0.1:3000),
+// never the public one the browser sends as Origin. The public origin is
+// therefore also accepted, rebuilt from the Host / X-Forwarded-Host and
+// X-Forwarded-Proto headers the proxy sets -- the same comparison Next.js
+// itself uses for Server Actions' CSRF check. A cross-site attacker cannot
+// make a victim's browser send an Origin equal to the site's own host, so
+// this keeps the check's CSRF guarantee intact.
+function firstHeaderValue(request, name) {
+  const value = request.headers.get(name);
+  if (!value) return null;
+  const first = value.split(',')[0].trim();
+  return first.length > 0 ? first : null;
+}
+
+function allowedOrigins(request) {
+  const allowed = new Set([request.nextUrl.origin]);
+  const host = firstHeaderValue(request, 'x-forwarded-host') || firstHeaderValue(request, 'host');
+  if (host) {
+    const forwardedProto = (firstHeaderValue(request, 'x-forwarded-proto') || '').toLowerCase();
+    const proto = forwardedProto === 'https' || forwardedProto === 'http'
+      ? forwardedProto
+      : request.nextUrl.protocol.replace(/:$/, '');
+    try {
+      allowed.add(new URL(`${proto}://${host}`).origin);
+    } catch {
+      // Malformed Host header: ignore it and fall back to nextUrl.origin only.
+    }
+  }
+  return allowed;
+}
+
 function hasValidOrigin(request) {
   const origin = request.headers.get('origin');
   if (!origin) return true;
-  return origin === request.nextUrl.origin;
+  return allowedOrigins(request).has(origin);
 }
 
 /**

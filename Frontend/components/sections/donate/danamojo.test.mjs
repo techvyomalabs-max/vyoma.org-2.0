@@ -77,5 +77,5 @@ test('danamojo mode, like the old /donors/ page: the general Quick Donate box on
   assert.match(quickDonate, /QUICK_DONATE_MODE = resolveQuickDonateMode\(process\.env\.NEXT_PUBLIC_QUICK_DONATE\)/);
   assert.match(quickDonate, /href=\{PAYMENT_PAGE_URLS\.subscription\}/);
   // falls through to the Razorpay box when there is no scheme
-  assert.match(quickDonate, /\n  return <QuickDonatePaymentPages \/>;\n\}/);
+  assert.match(quickDonate, /\r?\n  return <QuickDonatePaymentPages \/>;\r?\n\}/);
 });

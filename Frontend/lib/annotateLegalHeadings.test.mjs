@@ -17,7 +17,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function extractBody(relativePathFromRepoRoot) {
   const src = fs.readFileSync(path.join(__dirname, '..', '..', relativePathFromRepoRoot), 'utf8');
-  const m = /export const BODY = "([\s\S]*?)";\n/.exec(src);
+  const m = /export const BODY = "([\s\S]*?)";\r?\n/.exec(src);
   assert.notEqual(m, null, `expected to find a BODY export in ${relativePathFromRepoRoot}`);
   return JSON.parse('"' + m[1] + '"');
 }

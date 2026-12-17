@@ -172,6 +172,55 @@ test('a request whose Origin exactly matches this app\'s own origin is allowed t
   assert.equal(res.status, 200);
 });
 
+// Lightsail topology: nginx terminates TLS and proxies to `next start -H 127.0.0.1 -p 3000`,
+// so nextUrl.origin is the internal bind address, not the public site.
+function makeBehindNginxRequest(path, { origin, host = 'new.vyoma.org', proto = 'https', forwardedHost } = {}) {
+  const internalUrl = `http://127.0.0.1:3000${path}`;
+  const headers = new Headers({ host, 'x-forwarded-proto': proto });
+  if (forwardedHost) headers.set('x-forwarded-host', forwardedHost);
+  if (origin !== undefined) headers.set('origin', origin);
+  const request = new Request(internalUrl, { method: 'POST', headers });
+  request.nextUrl = new URL(internalUrl);
+  return request;
+}
+
+test('behind nginx: the public origin (Host + X-Forwarded-Proto) is accepted even though nextUrl is the internal 127.0.0.1 address', async () => {
+  const res = await proxyAuthRequest(
+    makeBehindNginxRequest('/api/v1/auth/login', { origin: 'https://new.vyoma.org' }),
+    '/auth/login',
+    { fetchImpl: fakeFetch({}) }
+  );
+  assert.equal(res.status, 200);
+});
+
+test('behind nginx: X-Forwarded-Host is used in preference to Host when present', async () => {
+  const res = await proxyAuthRequest(
+    makeBehindNginxRequest('/api/v1/auth/refresh', { origin: 'https://new.vyoma.org', host: '127.0.0.1:3000', forwardedHost: 'new.vyoma.org' }),
+    '/auth/refresh',
+    { fetchImpl: fakeFetch({}) }
+  );
+  assert.equal(res.status, 200);
+});
+
+test('behind nginx: a cross-site Origin is still rejected with 403', async () => {
+  const res = await proxyAuthRequest(
+    makeBehindNginxRequest('/api/v1/auth/login', { origin: 'https://evil.example' }),
+    '/auth/login',
+    { fetchImpl: fakeFetch({}) }
+  );
+  assert.equal(res.status, 403);
+  assert.equal((await res.json()).code, 'INVALID_ORIGIN');
+});
+
+test('behind nginx: the right host over the wrong scheme (http Origin while the proxy reports https) is rejected', async () => {
+  const res = await proxyAuthRequest(
+    makeBehindNginxRequest('/api/v1/auth/login', { origin: 'http://new.vyoma.org' }),
+    '/auth/login',
+    { fetchImpl: fakeFetch({}) }
+  );
+  assert.equal(res.status, 403);
+});
+
 // --- Unapproved proxy destination rejection (redirect-following safety) ---
 
 test('a redirect response from the Backend is never followed -- it is rejected as a 502, not relayed or silently followed', async () => {

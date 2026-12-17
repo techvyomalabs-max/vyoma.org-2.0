@@ -71,7 +71,9 @@ test('AUTH01: all five authentication routes bypass public redirect lookups', ()
     '/api/v1/auth/logout',
   ];
 
-  const block = source.match(/if \(pathname\.startsWith\('([^']+)'\) \|\| STATIC_ASSET_RE\.test\(pathname\)\) \{\s*return NextResponse\.next\(\);\s*\}/);
+  // Other exact-path exceptions (e.g. /llms.txt) may sit between the /api/
+  // prefix check and the static-asset check on the same line.
+  const block = source.match(/if \(pathname\.startsWith\('([^']+)'\)(?: \|\| pathname === '[^']+')* \|\| STATIC_ASSET_RE\.test\(pathname\)\) \{\s*return NextResponse\.next\(\);\s*\}/);
 
   assert.ok(block, 'API and static asset bypass must exist');
   assert.equal(block[1], '/api/');

@@ -92,7 +92,16 @@ async function seedBlogCategories() {
 
 async function seedBlogPosts() {
   for (const p of blog.BLOG_POSTS) {
-    const data = { title: p.title, excerpt: p.excerpt, body: p.body, featuredImage: null, author: p.author, categories: p.categories, tags: [], seo: {} };
+    const data = {
+      title: p.title,
+      excerpt: p.excerpt,
+      body: p.body,
+      featuredImage: p.featuredImage ?? null,
+      author: p.author,
+      categories: p.categories,
+      tags: p.tags ?? [],
+      seo: p.seo ?? {},
+    };
     // $setOnInsert-only, like the ContentModel and DonationSchemeModel fixes
     // above: this seed initializes a brand-new post only. `slug` is
     // deliberately omitted -- the upsert filter already applies it to a

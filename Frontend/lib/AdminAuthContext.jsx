@@ -212,6 +212,17 @@ export function AdminAuthProvider({ children }) {
     return payload.redirect;
   }, []);
 
+  const syncFrontendCache = useCallback(async (action = 'clear', enabled) => {
+    const res = await fetch('/api/admin-cache-reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessTokenRef.current}` },
+      body: JSON.stringify({ action, ...(typeof enabled === 'boolean' ? { enabled } : {}) }),
+    });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(payload?.error || 'Could not reset frontend cache.');
+    return payload;
+  }, []);
+
   return (
     <AdminAuthContext.Provider
       value={{
@@ -227,6 +238,7 @@ export function AdminAuthProvider({ children }) {
         apiFetch,
         apiFetchWithMeta,
         enablePreview,
+        syncFrontendCache,
       }}
     >
       {children}

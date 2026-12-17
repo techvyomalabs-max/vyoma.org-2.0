@@ -37,6 +37,17 @@ import { isUsableImageUrl } from '@/lib/testimonialImage';
 // same as the <a> wrapper, and the placeholder caption reads "Video
 // unavailable" (rather than the generic "Video") specifically when there is
 // no URL at all, so a non-interactive card reads as such at a glance.
+function authorInitials(name = '') {
+  const parts = String(name)
+    .replace(/^(Dr\.?|Sri\.?|Smt\.?|Prof\.?|Mrs\.?|Mr\.?)\s+/i, '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return 'V';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function TestimonialCard({ item, featured = false }) {
   if (item.type === 'video') {
     // QA Bug 19 follow-up: `url` here is the resolver's own validated,
@@ -94,8 +105,14 @@ export function TestimonialCard({ item, featured = false }) {
           media
         )}
         <div className="p-5">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-tint px-2.5 py-0.5 font-sans text-[11px] font-bold uppercase tracking-wide text-teal">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
+              <span>Video Story</span>
+            </span>
+          </div>
           <div className="font-sans text-base font-bold text-vyoma-blue">{item.name}</div>
-          <div className="mt-1 font-sans text-sm text-charcoal">{item.role}</div>
+          <div className="mt-1 font-sans text-sm text-charcoal/80">{item.role}</div>
           {/* QA Bug 19 Stage 5C: an optional genuine written quote,
               only when the CMS actually has one for this video testimonial
               -- never fabricated, never required. */}
@@ -162,26 +179,51 @@ export function TestimonialCard({ item, featured = false }) {
   }
 
   return (
-    <div
-      className={`rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white ${
-        featured ? 'p-[32px_28px]' : 'p-6'
+    <article
+      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-vyoma-blue/15 bg-white shadow-[0_8px_28px_-10px_rgba(0,51,136,0.12)] transition-all duration-300 ease-[var(--ease-standard)] hover:-translate-y-1.5 hover:border-vyoma-blue/40 hover:shadow-[0_20px_44px_-12px_rgba(0,51,136,0.2)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+        featured ? 'p-7 sm:p-8' : 'p-6'
       }`}
     >
+      <div
+        aria-hidden="true"
+        className="mb-4 h-[3px] w-14 rounded-full bg-gradient-to-r from-vyoma-blue via-teal to-amber-gold opacity-85 transition-all duration-300 group-hover:w-full group-hover:opacity-100"
+      />
       {/* This branch previously never rendered a photo at all, regardless
           of data — only entries with a real, verified source image get
           one here (item.image?.url absent for anyone without one; no
           placeholder/invented image is ever shown instead). */}
-      {item.image?.url && (
-        <div className="mb-3.5 h-14 w-14 overflow-hidden rounded-full border border-[var(--border-subtle)]">
-          <SmartImage src={item.image.url} alt={item.image.alt || item.name} />
+      <div className="flex items-center justify-between gap-2">
+        <div className={`font-serif text-amber-gold ${featured ? 'text-[48px] leading-none' : 'text-[38px] leading-none'}`}>
+          &ldquo;
         </div>
-      )}
-      <div className={`font-serif text-amber-gold ${featured ? 'text-[48px] leading-none' : 'text-[36px] leading-none'}`}>
-        &ldquo;
+        {featured && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/15 bg-sky-tint px-2.5 py-0.5 font-sans text-[11px] font-bold uppercase tracking-wide text-teal">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
+            <span>Featured Voice</span>
+          </span>
+        )}
       </div>
-      <p className={`mt-2 font-sans italic text-charcoal ${featured ? 'text-lg' : 'text-[15px]'}`}>{item.quote}</p>
-      <div className="mt-4 font-sans text-base font-bold text-vyoma-blue">{item.name}</div>
-      <div className="mt-1 font-sans text-sm text-charcoal">{item.role}</div>
-    </div>
+      <p className={`mt-2 font-sans italic text-charcoal flex-1 ${featured ? 'text-[17px] leading-[1.68]' : 'text-[15px] leading-[1.65]'}`}>
+        {item.quote}
+      </p>
+      <div className="mt-5 flex items-center gap-3 border-t border-[var(--border-subtle)] pt-4">
+        {item.image?.url ? (
+          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-vyoma-blue/20 bg-sky-mist shadow-sm">
+            <SmartImage src={item.image.url} alt={item.image.alt || item.name} />
+          </div>
+        ) : (
+          <div
+            aria-hidden="true"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-vyoma-blue/20 bg-sky-mist font-display text-sm font-bold text-vyoma-blue-deep shadow-sm"
+          >
+            {authorInitials(item.name)}
+          </div>
+        )}
+        <div className="min-w-0">
+          <div className="truncate font-sans text-base font-bold text-vyoma-blue-deep">{item.name}</div>
+          {item.role && <div className="mt-0.5 line-clamp-2 font-sans text-xs font-medium text-charcoal/75">{item.role}</div>}
+        </div>
+      </div>
+    </article>
   );
 }

@@ -57,11 +57,11 @@ test('first-time seeding creates all expected blog posts with correct data', asy
     title: first.title,
     excerpt: first.excerpt,
     body: first.body,
-    featuredImage: null,
+    featuredImage: first.featuredImage ?? null,
     author: first.author,
     categories: first.categories,
-    tags: [],
-    seo: {},
+    tags: first.tags ?? [],
+    seo: first.seo ?? {},
   });
   assert.equal(doc.status, 'published');
   assert.deepEqual(new Date(doc.publishedAt).toISOString(), new Date(first.publishedAt).toISOString());
@@ -143,11 +143,11 @@ test('a missing post can be recreated without changing existing customized posts
     title: second.title,
     excerpt: second.excerpt,
     body: second.body,
-    featuredImage: null,
+    featuredImage: second.featuredImage ?? null,
     author: second.author,
     categories: second.categories,
-    tags: [],
-    seo: {},
+    tags: second.tags ?? [],
+    seo: second.seo ?? {},
   });
 
   const untouched = await BlogPostModel.findOne({ slug: first.slug }).lean();

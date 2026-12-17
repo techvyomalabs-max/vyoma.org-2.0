@@ -535,6 +535,55 @@ test('an oversized file is rejected with the existing 413 FILE_TOO_LARGE respons
   assert.equal(await mediaCount(), before);
 });
 
+test('PDF and MP3 get the larger 40MB limit; images keep 15MB', async () => {
+  const user = await createTestUser({ email: 'media-admin-large@example.test', roleKey: 'admin' });
+  const token = signAccessToken(user, adminRole);
+  const before = await mediaCount();
+
+  // A 28MB PDF (the real oversized newsletter is ~27MB) passes every check
+  // and reaches the S3-unconfigured stage.
+  const bigPdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(28 * 1024 * 1024)]);
+  let r = await uploadFile({ token, bytes: bigPdf, mimeType: 'application/pdf', filename: 'newsletter.pdf' });
+  assert.equal(r.res.status, 503, 'a 28MB PDF is within the PDF limit');
+  assert.equal(r.body.code, 'MEDIA_NOT_CONFIGURED');
+
+  // Over 40MB is refused for PDFs too.
+  const hugePdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(41 * 1024 * 1024)]);
+  r = await uploadFile({ token, bytes: hugePdf, mimeType: 'application/pdf', filename: 'huge.pdf' });
+  assert.equal(r.res.status, 413);
+  assert.equal(r.body.code, 'FILE_TOO_LARGE');
+
+  // A 20MB PNG is still over the 15MB image limit even though multer now
+  // accepts up to 40MB.
+  const bigPng = Buffer.concat([PNG_BYTES, Buffer.alloc(20 * 1024 * 1024)]);
+  r = await uploadFile({ token, bytes: bigPng, mimeType: 'image/png', filename: 'big.png' });
+  assert.equal(r.res.status, 413);
+  assert.equal(r.body.code, 'FILE_TOO_LARGE');
+
+  assert.equal(await mediaCount(), before);
+});
+
+test('MP3 uploads are accepted only when the content really is MP3', async () => {
+  const user = await createTestUser({ email: 'media-admin-mp3@example.test', roleKey: 'admin' });
+  const token = signAccessToken(user, adminRole);
+  const before = await mediaCount();
+
+  const id3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(1024)]);
+  let r = await uploadFile({ token, bytes: id3, mimeType: 'audio/mpeg', filename: 'clip.mp3' });
+  assert.equal(r.res.status, 503, 'an ID3-tagged MP3 passes validation');
+  assert.equal(r.body.code, 'MEDIA_NOT_CONFIGURED');
+
+  const frame = Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0x00]), Buffer.alloc(1024)]);
+  r = await uploadFile({ token, bytes: frame, mimeType: 'audio/mpeg', filename: 'clip2.mp3' });
+  assert.equal(r.res.status, 503, 'a bare MPEG-frame MP3 passes validation');
+
+  r = await uploadFile({ token, bytes: PNG_BYTES, mimeType: 'audio/mpeg', filename: 'fake.mp3' });
+  assert.equal(r.res.status, 422);
+  assert.equal(r.body.code, 'FILE_CONTENT_MISMATCH');
+
+  assert.equal(await mediaCount(), before);
+});
+
 test('a malformed multipart request fails safely (a clean error response, not a crash or hang)', async () => {
   const user = await createTestUser({ email: 'media-admin-malformed@example.test', roleKey: 'admin' });
   const token = signAccessToken(user, adminRole);

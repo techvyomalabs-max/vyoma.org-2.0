@@ -18,7 +18,7 @@ test('the desktop logo is rendered at a compact height instead of the previous o
   assert.doesNotMatch(source, /h-\[104px\]/);
   const desktopLogoLine = source.split('\n').find((l) => /Vyoma_logo\.png/.test(l) && /width=\{1552\}/.test(l));
   assert.ok(desktopLogoLine, 'expected to find the desktop header logo <Image> line');
-  assert.match(desktopLogoLine, /h-10 w-auto sm:h-11/);
+  assert.match(desktopLogoLine, /h-9 w-auto xl:h-11|h-10 w-auto sm:h-11/);
 });
 
 test('the logo\'s real intrinsic width/height props (1552x754) are preserved on desktop', () => {
@@ -31,8 +31,8 @@ test('the header uses standard full-width sticky positioning with utility strip 
 });
 
 test('desktop utility cluster, nav-links row, search box, Contact Us link and Donate button are preserved', () => {
-  assert.match(source, /hidden (?:shrink-0 )?md:flex items-center gap-3 border-l border-\[var\(--border-subtle\)\] pl-4/);
-  assert.match(source, /hidden (?:shrink-0 )?md:flex items-center gap-(?:5|3\.5) lg:gap-(?:6|5)/);
+  assert.match(source, /hidden (?:shrink-0 )?md:flex items-center gap-3 border-l border-\[var\(--border-subtle\)\] pl-(?:2\.5|3|4)/);
+  assert.match(source, /hidden (?:shrink-0 )?md:flex items-center gap-(?:5|3\.5|2) lg:gap-(?:6|5|3)/);
   assert.match(source, /<SearchBox tone="light" \/>/);
   assert.match(source, /<NavLink href=\{CONTACT_LINK\.href\}/);
   assert.match(source, /onClick=\{openDonate\}/);

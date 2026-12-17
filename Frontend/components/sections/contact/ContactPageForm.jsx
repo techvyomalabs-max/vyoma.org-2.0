@@ -6,8 +6,8 @@ import { submitForm } from '@/services/formService';
 import { resolveContactSuccessContent } from '@/components/forms/contactSuccessContent.mjs';
 
 const field =
-  'w-full box-border font-sans text-[15px] text-charcoal border border-[var(--border-subtle)] rounded-md px-3.5 py-[11px] bg-white';
-const label = 'block font-sans text-[13px] font-bold text-charcoal mb-1.5';
+  'w-full box-border font-sans text-[15px] text-charcoal border border-vyoma-blue/20 rounded-xl px-4 py-3 bg-sky-tint/35 placeholder:text-charcoal/45 transition-all focus:border-vyoma-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-vyoma-blue/20';
+const label = 'block font-sans text-xs font-bold uppercase tracking-wide text-vyoma-blue-deep mb-1.5';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Unicode letters (any language/script) plus spaces, apostrophes (straight
@@ -106,55 +106,57 @@ export function ContactPageForm({ reasons }) {
   if (sent) {
     const { heading, description } = resolveContactSuccessContent(sentReason);
     return (
-      <div className="px-3 py-10 text-center">
-        <div className="mx-auto mb-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-vyoma-blue/10">
+      <div className="rounded-xl border border-vyoma-blue/15 bg-sky-tint/60 px-6 py-10 text-center">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-vyoma-blue/10 ring-4 ring-white shadow-sm">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--color-vyoma-blue)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20 6L9 17l-5-5" />
           </svg>
         </div>
-        <div className="mb-1.5 font-sans text-[19px] font-bold text-vyoma-blue">{heading}</div>
-        <p className="font-sans text-[15px] text-charcoal">{description}</p>
+        <div className="mb-1.5 font-display text-[22px] font-semibold text-vyoma-blue-deep">{heading}</div>
+        <p className="mx-auto max-w-[44ch] font-sans text-[15px] leading-relaxed text-charcoal/85">{description}</p>
       </div>
     );
   }
 
-  const errorText = 'mt-1.5 font-sans text-[13px] text-red-600';
+  const errorText = 'mt-1.5 font-sans text-[13px] font-medium text-red-600';
 
   return (
     <form onSubmit={handleSubmit} onBlur={handleBlur} noValidate>
-      <div className="mb-4">
-        <label htmlFor="contact-name" className={label}>Name</label>
-        <input
-          id="contact-name"
-          name="name"
-          type="text"
-          className={field}
-          placeholder="Your name"
-          aria-invalid={!!fieldErrors.name}
-          aria-describedby={fieldErrors.name ? nameErrorId : undefined}
-        />
-        {fieldErrors.name && (
-          <p id={nameErrorId} role="alert" className={errorText}>
-            {fieldErrors.name}
-          </p>
-        )}
-      </div>
-      <div className="mb-4">
-        <label htmlFor="contact-email" className={label}>Email</label>
-        <input
-          id="contact-email"
-          name="email"
-          type="email"
-          className={field}
-          placeholder="you@example.com"
-          aria-invalid={!!fieldErrors.email}
-          aria-describedby={fieldErrors.email ? emailErrorId : undefined}
-        />
-        {fieldErrors.email && (
-          <p id={emailErrorId} role="alert" className={errorText}>
-            {fieldErrors.email}
-          </p>
-        )}
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="contact-name" className={label}>Name</label>
+          <input
+            id="contact-name"
+            name="name"
+            type="text"
+            className={field}
+            placeholder="Your name"
+            aria-invalid={!!fieldErrors.name}
+            aria-describedby={fieldErrors.name ? nameErrorId : undefined}
+          />
+          {fieldErrors.name && (
+            <p id={nameErrorId} role="alert" className={errorText}>
+              {fieldErrors.name}
+            </p>
+          )}
+        </div>
+        <div>
+          <label htmlFor="contact-email" className={label}>Email</label>
+          <input
+            id="contact-email"
+            name="email"
+            type="email"
+            className={field}
+            placeholder="you@example.com"
+            aria-invalid={!!fieldErrors.email}
+            aria-describedby={fieldErrors.email ? emailErrorId : undefined}
+          />
+          {fieldErrors.email && (
+            <p id={emailErrorId} role="alert" className={errorText}>
+              {fieldErrors.email}
+            </p>
+          )}
+        </div>
       </div>
       <div className="mb-4">
         <label htmlFor="contact-reason" className={label}>Reason for contact</label>

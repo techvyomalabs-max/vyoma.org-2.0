@@ -13,7 +13,7 @@ const BLANK_FIELDS = { title: '', excerpt: '', body: '', featuredImage: null, au
 // rather than going through the general draft patch, since it's locked the
 // moment the post is first published (Decision D-BLOG3).
 export function useBlogPostEditor(id) {
-  const { apiFetch } = useAdminAuth();
+  const { apiFetch, syncFrontendCache } = useAdminAuth();
   const toast = useToast();
   const [doc, setDoc] = useState(null);
   const [draftValue, setDraftValue] = useState(null);
@@ -87,6 +87,7 @@ export function useBlogPostEditor(id) {
         // "Save draft" was clicked beforehand.
         await apiFetch(`/admin/blog/${id}`, { method: 'PUT', body: draftValue });
         await apiFetch(`/admin/blog/${id}/publish`, { method: 'POST' });
+        await syncFrontendCache?.('clear').catch(() => {});
         await load();
       },
       'Published — now live on the public site.'
@@ -98,6 +99,7 @@ export function useBlogPostEditor(id) {
       'unpublish',
       async () => {
         await apiFetch(`/admin/blog/${id}/unpublish`, { method: 'POST' });
+        await syncFrontendCache?.('clear').catch(() => {});
         await load();
       },
       'Unpublished — hidden from the public site.'
@@ -108,6 +110,7 @@ export function useBlogPostEditor(id) {
       revision._id,
       async () => {
         await apiFetch(`/admin/blog/${id}/revisions/restore`, { method: 'POST', body: { revisionId: revision._id } });
+        await syncFrontendCache?.('clear').catch(() => {});
         await load();
       },
       `Restored version ${revision.version}.`

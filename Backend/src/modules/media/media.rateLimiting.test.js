@@ -252,10 +252,17 @@ const authRoutesSource = fs.readFileSync(path.join(__dirname, '../auth/auth.rout
 const donationsRoutesSource = fs.readFileSync(path.join(__dirname, '../donations/donations.routes.js'), 'utf8');
 const formsRoutesSource = fs.readFileSync(path.join(__dirname, '../forms/forms.routes.js'), 'utf8');
 
-test('pre-existing makeRateLimiter callers (auth, donations, forms) are untouched -- still IP-keyed, no keyGenerator added', () => {
-  assert.match(authRoutesSource, /const loginLimiter = makeRateLimiter\(\{ windowMs: 15 \* 60 \* 1000, max: 20 \}\)/);
+test('pre-existing makeRateLimiter callers (donations, forms, and auth\'s own forgotLimiter) remain untouched -- still IP-keyed, no keyGenerator added', () => {
+  // AUTH-01 (security correction, STEP 59B/59D) intentionally added
+  // `keyGenerator: authProxyAwareKeyGenerator` to auth.routes.js's
+  // loginLimiter/refreshLimiter/logoutLimiter ONLY (see
+  // authRateLimiting.test.js's own dedicated, updated assertions for the
+  // exact new wiring) -- forgotLimiter deliberately did not, since
+  // password forgot/reset are not among the five auth-proxy-fronted
+  // endpoints. Donations and forms are completely unrelated to that
+  // correction and remain exactly as before.
   assert.match(authRoutesSource, /const forgotLimiter = makeRateLimiter\(\{ windowMs: 60 \* 60 \* 1000, max: 5 \}\)/);
-  assert.doesNotMatch(authRoutesSource, /keyGenerator/);
+  assert.doesNotMatch(authRoutesSource, /const forgotLimiter = makeRateLimiter\(\{[^}]*keyGenerator/);
 
   assert.match(donationsRoutesSource, /const donationLimiter = makeRateLimiter\(\{ windowMs: 15 \* 60 \* 1000, max: 30 \}\)/);
   assert.doesNotMatch(donationsRoutesSource, /keyGenerator/);

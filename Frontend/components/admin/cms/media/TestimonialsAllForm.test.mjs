@@ -134,7 +134,7 @@ test('the legacy-visibility checkbox only ever fires onItemChange from an explic
   // closes the `{... && (...)}`) -- distinct from indexOf(')}', ...) alone,
   // which would otherwise match prematurely inside
   // `isTestimonialVisible(item)}` a few lines earlier.
-  const checkboxBlockEnd = source.indexOf('</label>\n          )}', checkboxBlockStart);
+  const checkboxBlockEnd = source.indexOf('</label>' + (source.includes('\r\n') ? '\r\n' : '\n') + '          )}', checkboxBlockStart);
   assert.ok(checkboxBlockStart !== -1 && checkboxBlockEnd !== -1);
   const block = source.slice(checkboxBlockStart, checkboxBlockEnd);
   const onItemChangeCalls = (block.match(/onItemChange\(/g) || []).length;

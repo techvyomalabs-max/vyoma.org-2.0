@@ -143,13 +143,25 @@ test('refresh and logout each have their own dedicated rate limiter, not a share
   );
 });
 
-test('the pre-existing login and forgot-password rate limits are unchanged', () => {
-  assert.match(routesSource, /const loginLimiter = makeRateLimiter\(\{ windowMs: 15 \* 60 \* 1000, max: 20 \}\)/);
+test('the pre-existing login and forgot-password rate limits (windowMs/max) are unchanged', () => {
+  // AUTH-01 (STEP 59B) added `keyGenerator: authProxyAwareKeyGenerator` to
+  // loginLimiter/refreshLimiter/logoutLimiter's object literals -- these
+  // assertions were updated to match that exact new source text, while
+  // still proving the windowMs/max thresholds themselves are untouched.
+  // forgotLimiter deliberately has NO keyGenerator added (password
+  // forgot/reset are not among the five auth-proxy-fronted endpoints).
+  assert.match(routesSource, /const loginLimiter = makeRateLimiter\(\{ windowMs: 15 \* 60 \* 1000, max: 20, keyGenerator: authProxyAwareKeyGenerator \}\)/);
   assert.match(routesSource, /const forgotLimiter = makeRateLimiter\(\{ windowMs: 60 \* 60 \* 1000, max: 5 \}\)/);
+  assert.doesNotMatch(routesSource, /const forgotLimiter = makeRateLimiter\(\{[^}]*keyGenerator/, 'forgotLimiter must not gain the auth-proxy keyGenerator -- it is not one of the five proxied endpoints');
   assert.match(routesSource, /authRouter\.post\('\/login', loginLimiter, login\)/);
   assert.match(routesSource, /authRouter\.post\('\/login\/mfa', loginLimiter, loginMfa\)/);
   assert.match(routesSource, /authRouter\.post\('\/password\/forgot', forgotLimiter, forgotPassword\)/);
   assert.match(routesSource, /authRouter\.post\('\/password\/reset', forgotLimiter, resetPassword\)/);
+});
+
+test('AUTH-01 (STEP 59B): refresh and logout limiters also use the auth-proxy-aware keyGenerator, with their own windowMs/max unchanged', () => {
+  assert.match(routesSource, /const refreshLimiter = makeRateLimiter\(\{ windowMs: 15 \* 60 \* 1000, max: 60, keyGenerator: authProxyAwareKeyGenerator \}\)/);
+  assert.match(routesSource, /const logoutLimiter = makeRateLimiter\(\{ windowMs: 15 \* 60 \* 1000, max: 30, keyGenerator: authProxyAwareKeyGenerator \}\)/);
 });
 
 test('refresh and logout still have no requireAuth gate (refresh authenticates via its own cookie; logout must work even with an invalid session)', () => {

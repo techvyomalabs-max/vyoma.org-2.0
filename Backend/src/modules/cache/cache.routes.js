@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { requirePermission } from '../../middleware/requireRole.js';
+import { denyDepartmentRoles } from '../../middleware/denyDepartmentRoles.js';
 import { recordAudit } from '../audit/audit.service.js';
 import {
   clearAllOptimizationCaches,
@@ -11,11 +12,11 @@ import {
 // Mounted under /api/v1/admin/cache (requireAuth already enforced by adminRouter).
 export const cacheAdminRouter = Router();
 
-cacheAdminRouter.get('/status', requirePermission('settings:read'), (_req, res) => {
+cacheAdminRouter.get('/status', denyDepartmentRoles, requirePermission('settings:read'), (_req, res) => {
   return sendSuccess(res, getOptimizationStats());
 });
 
-cacheAdminRouter.put('/toggle', requirePermission('settings:write'), async (req, res, next) => {
+cacheAdminRouter.put('/toggle', denyDepartmentRoles, requirePermission('settings:write'), async (req, res, next) => {
   try {
     const enabled = req.body?.enabled;
     if (typeof enabled !== 'boolean') {
@@ -35,7 +36,7 @@ cacheAdminRouter.put('/toggle', requirePermission('settings:write'), async (req,
   }
 });
 
-cacheAdminRouter.post('/clear', requirePermission('settings:write'), async (req, res, next) => {
+cacheAdminRouter.post('/clear', denyDepartmentRoles, requirePermission('settings:write'), async (req, res, next) => {
   try {
     const status = clearAllOptimizationCaches();
     await recordAudit({

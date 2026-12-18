@@ -9,7 +9,19 @@ import {
   listRevisions,
   restoreRevision,
 } from './content.admin.controller.js';
-import { requirePermission } from '../../middleware/requireRole.js';
+import { requirePermission, requireAnyPermission } from '../../middleware/requireRole.js';
+import {
+  CMS_READ_PERMISSIONS,
+  CMS_DRAFT_PERMISSIONS,
+  CMS_PUBLISH_PERMISSIONS,
+  dispatchCms,
+  listContentTypesForDepartment,
+  getContentForDepartment,
+  saveDraftSectionsForDepartment,
+  previewContentForDepartment,
+  publishSectionsForDepartment,
+  listRevisionsForDepartment,
+} from './content.department.controller.js';
 
 // Mounted under /api/v1/admin, which already applies requireAuth. `type`
 // travels as a query param / body field (not a URL path segment) throughout
@@ -19,11 +31,19 @@ import { requirePermission } from '../../middleware/requireRole.js';
 // param sidesteps that entirely.
 export const contentAdminRouter = Router();
 
-contentAdminRouter.get('/types', requirePermission('content:read'), listContentTypes);
-contentAdminRouter.get('/', requirePermission('content:read'), getAdminContent);
-contentAdminRouter.put('/', requirePermission('content:write'), upsertDraftContent);
-contentAdminRouter.get('/preview', requirePermission('content:read'), previewContent);
-contentAdminRouter.post('/publish', requirePermission('content:write'), publishContent);
+//
+// Department section-level access: each route below that department
+// administrators may use accepts either the existing content permission
+// (core administrators -> the existing handler, unchanged) or a department
+// cms permission (-> the section-scoped handler in
+// content.department.controller.js). dispatchCms() makes the final choice
+// from the caller's role and permissions. Unpublish and whole-document
+// revision restore are unchanged and remain content:write only.
+contentAdminRouter.get('/types', requireAnyPermission(...CMS_READ_PERMISSIONS), dispatchCms('read', listContentTypes, listContentTypesForDepartment));
+contentAdminRouter.get('/', requireAnyPermission(...CMS_READ_PERMISSIONS), dispatchCms('read', getAdminContent, getContentForDepartment));
+contentAdminRouter.put('/', requireAnyPermission(...CMS_DRAFT_PERMISSIONS), dispatchCms('write', upsertDraftContent, saveDraftSectionsForDepartment));
+contentAdminRouter.get('/preview', requireAnyPermission(...CMS_READ_PERMISSIONS), dispatchCms('read', previewContent, previewContentForDepartment));
+contentAdminRouter.post('/publish', requireAnyPermission(...CMS_PUBLISH_PERMISSIONS), dispatchCms('publish', publishContent, publishSectionsForDepartment));
 contentAdminRouter.post('/unpublish', requirePermission('content:write'), unpublishContent);
-contentAdminRouter.get('/revisions', requirePermission('content:read'), listRevisions);
+contentAdminRouter.get('/revisions', requireAnyPermission(...CMS_READ_PERMISSIONS), dispatchCms('read', listRevisions, listRevisionsForDepartment));
 contentAdminRouter.post('/revisions/restore', requirePermission('content:write'), restoreRevision);

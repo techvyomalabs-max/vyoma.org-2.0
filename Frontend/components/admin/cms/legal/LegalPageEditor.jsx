@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useContentEditor } from '@/lib/useContentEditor';
+import { RevisionSafetyNotices, restoreConfirmationMessage } from '@/components/admin/cms/RevisionSafetyNotices';
 import { ConfirmDialog } from '@/components/admin/ui/ConfirmDialog';
 import { LegalRichTextEditor } from './LegalRichTextEditor';
 
@@ -13,8 +14,23 @@ import { LegalRichTextEditor } from './LegalRichTextEditor';
 // history logic (identical API either way), just with a flat form instead
 // of ContentEditorShell's section/tab abstraction.
 export function LegalPageEditor({ pageLabel, type, publicPath }) {
-  const { doc, draftValue, setSectionValue, revisions, loading, error, busy, saveDraft, publish, unpublish, restore } =
-    useContentEditor(type);
+  const {
+    doc,
+    draftValue,
+    setSectionValue,
+    revisions,
+    loading,
+    error,
+    busy,
+    saveDraft,
+    publish,
+    unpublish,
+    restore,
+    conflict,
+    reloadLatest,
+    keepEditsAgainstLatest,
+    pendingDepartmentDrafts,
+  } = useContentEditor(type);
   const [confirmUnpublish, setConfirmUnpublish] = useState(false);
   const [confirmRestore, setConfirmRestore] = useState(null);
 
@@ -70,6 +86,13 @@ export function LegalPageEditor({ pageLabel, type, publicPath }) {
 
       {loading && <p className="font-sans text-sm text-charcoal/60">Loading…</p>}
       {error && <p className="font-sans text-sm text-red-600">{error}</p>}
+      <RevisionSafetyNotices
+        pendingDepartmentDrafts={pendingDepartmentDrafts}
+        conflict={conflict}
+        busy={busy}
+        onReloadLatest={reloadLatest}
+        onKeepEdits={keepEditsAgainstLatest}
+      />
 
       {!loading && draftValue && (
         <>
@@ -135,7 +158,7 @@ export function LegalPageEditor({ pageLabel, type, publicPath }) {
                   <button
                     type="button"
                     disabled={busy === r._id}
-                    onClick={() => setConfirmRestore(r)}
+                    onClick={() => setConfirmRestore({ ...r, reviewedToken: pendingDepartmentDrafts?.confirmationToken })}
                     className="font-sans text-xs font-semibold text-vyoma-blue disabled:opacity-60"
                   >
                     {busy === r._id ? 'Restoring…' : 'Restore'}
@@ -161,10 +184,10 @@ export function LegalPageEditor({ pageLabel, type, publicPath }) {
       <ConfirmDialog
         open={!!confirmRestore}
         title={confirmRestore ? `Restore version ${confirmRestore.version}?` : ''}
-        message="This immediately replaces the live published content and any unsaved draft edits will be lost."
+        message={restoreConfirmationMessage(pendingDepartmentDrafts)}
         confirmLabel="Restore"
         onConfirm={() => {
-          restore(confirmRestore);
+          restore(confirmRestore, confirmRestore.reviewedToken);
           setConfirmRestore(null);
         }}
         onCancel={() => setConfirmRestore(null)}

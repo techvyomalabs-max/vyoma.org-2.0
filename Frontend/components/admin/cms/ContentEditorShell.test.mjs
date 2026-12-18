@@ -25,8 +25,11 @@ test('loading reuses the EXISTING busy state exactly -- no new async state varia
   assert.match(source, /loading=\{busy === 'draft'\}/);
   assert.match(source, /loading=\{busy === 'publish'\}/);
   assert.match(source, /loading=\{busy === 'unpublish'\}/);
-  // The hook's own destructured state is unchanged -- still just `busy`.
-  assert.match(source, /const \{ doc, draftValue, setSectionValue, revisions, loading, error, busy, saveDraft, publish, unpublish, restore \} =/);
+  // The hook's async state is still just `busy` (CMS-003 added the
+  // conflict/pending-draft fields, which are not loading state), and the
+  // shell itself introduces no useState for loading.
+  assert.match(source, /const \{\s*doc,\s*draftValue,\s*setSectionValue,\s*revisions,\s*loading,\s*error,\s*busy,\s*saveDraft,\s*publish,\s*unpublish,\s*restore,/);
+  assert.doesNotMatch(source, /useState\([^)]*\)[^\n]*(loading|Loading)/);
 });
 
 test('the exact existing dynamic labels (Saving…/Publishing…/Unpublishing…) are preserved unchanged -- the loading spinner is additional feedback, not a replacement for the text change', () => {

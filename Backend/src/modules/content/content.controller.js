@@ -9,6 +9,7 @@ import {
   setCachedPublicContent,
   currentCacheGeneration,
 } from './publicContentCache.js';
+import { resolvePublicContentType } from './publicContentTwins.js';
 
 // GET /api/v1/public/:type — LLD 7.2. `:type` can contain a slash (e.g.
 // "pages/home"), so the route is registered on a wildcard and the full
@@ -48,9 +49,14 @@ export async function getPublicContentByType(req, res, next) {
     // field entirely and must stay publicly visible (see content.model.js);
     // only a document explicitly in 'draft' status is hidden here. Preview
     // mode skips this filter entirely — it exists to show a draft.
+    // CMS-006: a public twin ('media') is served from its authoritative
+    // record ('pages/media') unless that would hide an independent edit.
+    // The requested type keeps the cache key and sanitising rules, so the
+    // response format is unchanged.
+    const { type: sourceType } = await resolvePublicContentType(type, { previewing });
     const doc = previewing
-      ? await ContentModel.findOne({ type }).lean()
-      : await ContentModel.findOne({ type, status: { $ne: 'draft' } }).lean();
+      ? await ContentModel.findOne({ type: sourceType }).lean()
+      : await ContentModel.findOne({ type: sourceType, status: { $ne: 'draft' } }).lean();
 
     const data = previewing ? doc?.draftData ?? doc?.data : doc?.data;
     if (!doc || data == null) {

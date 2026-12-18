@@ -18,6 +18,9 @@ test('CATEGORY_KEYS is the exact approved taxonomy, including Other/Unknown', ()
       'careers',
       'corpus-fund',
       'csr-partnership',
+      // Added in the department forms checkpoint: verified /contact page
+      // reason 'Donation query' (see CONTACT_REASON_ALIASES).
+      'donation-enquiry',
       'general-inquiry',
       'institutional-partnership',
       'internships',

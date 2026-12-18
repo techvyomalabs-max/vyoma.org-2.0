@@ -23,6 +23,26 @@ const contentSchema = new mongoose.Schema(
     data: { type: mongoose.Schema.Types.Mixed, default: null },
     draftData: { type: mongoose.Schema.Types.Mixed, default: null },
     status: { type: String, enum: ['draft', 'published'], default: 'published' },
+    // Additive, optional (no default, no index, no migration; absent on
+    // existing documents). See contentConcurrency.js.
+    // draftSectionMeta: { [section]: { department, updatedAt } } for draft
+    // sections holding a pending department change; cleared when that
+    // change is published, deliberately overwritten or restored over.
+    draftSectionMeta: { type: mongoose.Schema.Types.Mixed },
+    // Per-document revision counter: the last revision version reserved
+    // for this content type. Never lower than the highest existing
+    // revision version (see reserveRevisionVersion).
+    revisionCounter: { type: Number },
+    // CMS-004: ids of the most recent revision-first operations applied to
+    // this document (capped), written in the same atomic update as the
+    // content -- durable evidence that an operation's content write happened.
+    recentOperationIds: { type: [String], default: undefined },
+    // Fence epoch (RCV-005): advanced by recovery; operation writes match only
+    // the epoch they captured, so a fenced operation can never land.
+    fenceEpoch: { type: Number },
+    // CMS-006: fingerprint of the public twin ('media') recorded with each
+    // publish of this record while the twin was in sync (publicContentTwins.js).
+    publicTwinBaseline: { type: mongoose.Schema.Types.Mixed },
   },
   { timestamps: true }
 );

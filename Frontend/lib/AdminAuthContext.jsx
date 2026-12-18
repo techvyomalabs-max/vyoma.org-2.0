@@ -10,8 +10,14 @@ import {
   logoutSession,
   authedFetch,
   authedFetchWithMeta,
+  authedFetchBlob,
   changePassword as apiChangePassword,
 } from './adminAuthApi';
+
+// Department administrator access switched off on the server (SEC-001):
+// the session is ended locally with a clear notice, never retried.
+const INACTIVE_CODE = 'DEPARTMENT_ACCESS_INACTIVE';
+export const DEPARTMENT_ACCESS_INACTIVE_NOTICE = 'Department administrator access is not active. Please contact a Super Admin.';
 
 // Week 3 Decision W3-1: the access token lives ONLY in this ref (in-memory,
 // cleared on every page reload) — never localStorage/sessionStorage. A fresh
@@ -26,6 +32,15 @@ export function AdminAuthProvider({ children }) {
   const [status, setStatus] = useState('loading'); // 'loading' | 'authenticated' | 'unauthenticated'
   const [user, setUser] = useState(null);
   const accessTokenRef = useRef(null);
+  // Effective session profile from GET /auth/me: { roleKey, department,
+  // permissions }. Used ONLY to decide what to show; the backend authorises
+  // every request. Reloaded whenever a session is (re)established, so it is
+  // never cached across sessions.
+  const [profile, setProfile] = useState(null);
+  const [profileStatus, setProfileStatus] = useState('idle'); // idle | loading | ready | error
+  const [sessionEpoch, setSessionEpoch] = useState(0);
+  const [sessionNotice, setSessionNotice] = useState(null);
+  const markSessionEstablished = useCallback(() => setSessionEpoch((n) => n + 1), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -36,8 +51,10 @@ export function AdminAuthProvider({ children }) {
         accessTokenRef.current = session.accessToken;
         setUser(session.user);
         setStatus('authenticated');
-      } catch {
+        markSessionEstablished();
+      } catch (err) {
         if (cancelled) return;
+        if (err?.code === INACTIVE_CODE) setSessionNotice(DEPARTMENT_ACCESS_INACTIVE_NOTICE);
         accessTokenRef.current = null;
         setUser(null);
         setStatus('unauthenticated');
@@ -46,7 +63,7 @@ export function AdminAuthProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [markSessionEstablished]);
 
   const login = useCallback(async (email, password) => {
     const result = await apiLogin(email, password);
@@ -58,17 +75,20 @@ export function AdminAuthProvider({ children }) {
     if (result.mfaRequired || result.mfaEnrollmentRequired) return result;
     accessTokenRef.current = result.accessToken;
     setUser(result.user);
+    setSessionNotice(null);
     setStatus('authenticated');
+    markSessionEstablished();
     return result;
-  }, []);
+  }, [markSessionEstablished]);
 
   const verifyMfa = useCallback(async (mfaToken, code) => {
     const result = await apiVerifyMfa(mfaToken, code);
     accessTokenRef.current = result.accessToken;
     setUser(result.user);
     setStatus('authenticated');
+    markSessionEstablished();
     return result;
-  }, []);
+  }, [markSessionEstablished]);
 
   const enrollMfaSetup = useCallback(async (enrollmentToken) => apiEnrollMfaSetup(enrollmentToken), []);
 
@@ -77,8 +97,9 @@ export function AdminAuthProvider({ children }) {
     accessTokenRef.current = result.accessToken;
     setUser(result.user);
     setStatus('authenticated');
+    markSessionEstablished();
     return result; // includes recoveryCodes — the caller must show these exactly once
-  }, []);
+  }, [markSessionEstablished]);
 
   // Task 7D.6 — extracted so changePassword() below can clear local session
   // state the same way logout() does, WITHOUT also calling logoutSession()
@@ -90,8 +111,19 @@ export function AdminAuthProvider({ children }) {
   const clearLocalSession = useCallback(() => {
     accessTokenRef.current = null;
     setUser(null);
+    setProfile(null);
+    setProfileStatus('idle');
     setStatus('unauthenticated');
   }, []);
+
+  // Any request refused because department access is switched off ends the
+  // local session (with a notice for the login page) instead of retrying.
+  const endIfInactive = useCallback((err) => {
+    if (err?.code !== INACTIVE_CODE) return false;
+    setSessionNotice(DEPARTMENT_ACCESS_INACTIVE_NOTICE);
+    clearLocalSession();
+    return true;
+  }, [clearLocalSession]);
 
   const logout = useCallback(async () => {
     await logoutSession();
@@ -139,20 +171,73 @@ export function AdminAuthProvider({ children }) {
     try {
       return await authedFetch(path, accessTokenRef.current, options);
     } catch (err) {
+      endIfInactive(err);
       if (err.status !== 401) throw err;
       try {
         const session = await refreshSession();
         accessTokenRef.current = session.accessToken;
         setUser(session.user);
+        markSessionEstablished();
         return await authedFetch(path, accessTokenRef.current, options);
-      } catch {
+      } catch (retryErr) {
+        if (endIfInactive(retryErr)) throw retryErr;
         accessTokenRef.current = null;
         setUser(null);
+        setProfile(null);
         setStatus('unauthenticated');
         throw err;
       }
     }
-  }, []);
+  }, [endIfInactive, markSessionEstablished]);
+
+  // Same one-retry-on-401 contract, for file downloads (CSV, PDF).
+  const apiFetchBlob = useCallback(async (path) => {
+    try {
+      return await authedFetchBlob(path, accessTokenRef.current);
+    } catch (err) {
+      endIfInactive(err);
+      if (err.status !== 401) throw err;
+      const session = await refreshSession().catch((refreshErr) => {
+        endIfInactive(refreshErr);
+        clearLocalSession();
+        throw err;
+      });
+      accessTokenRef.current = session.accessToken;
+      setUser(session.user);
+      markSessionEstablished();
+      return authedFetchBlob(path, accessTokenRef.current);
+    }
+  }, [endIfInactive, clearLocalSession, markSessionEstablished]);
+
+  // Loads the effective profile once per established session (no duplicate
+  // requests: keyed on the session epoch, latest response wins).
+  useEffect(() => {
+    if (status !== 'authenticated' || sessionEpoch === 0) return undefined;
+    let cancelled = false;
+    setProfileStatus((current) => (current === 'ready' ? current : 'loading'));
+    authedFetch('/auth/me', accessTokenRef.current)
+      .then((me) => {
+        if (cancelled) return;
+        setProfile({
+          roleKey: me.roleKey,
+          department: me.department ?? null,
+          permissions: Array.isArray(me.permissions) ? me.permissions : [],
+          name: me.name,
+          email: me.email,
+        });
+        setProfileStatus('ready');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (endIfInactive(err)) return;
+        setProfileStatus('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [status, sessionEpoch, endIfInactive]);
+
+  const reloadProfile = markSessionEstablished;
 
   // Same one-retry-on-401 contract as apiFetch, but also returns `meta` —
   // for paginated admin lists (Blog, Phase E) that need {page, limit, total}
@@ -161,20 +246,24 @@ export function AdminAuthProvider({ children }) {
     try {
       return await authedFetchWithMeta(path, accessTokenRef.current, options);
     } catch (err) {
+      endIfInactive(err);
       if (err.status !== 401) throw err;
       try {
         const session = await refreshSession();
         accessTokenRef.current = session.accessToken;
         setUser(session.user);
+        markSessionEstablished();
         return await authedFetchWithMeta(path, accessTokenRef.current, options);
-      } catch {
+      } catch (retryErr) {
+        if (endIfInactive(retryErr)) throw retryErr;
         accessTokenRef.current = null;
         setUser(null);
+        setProfile(null);
         setStatus('unauthenticated');
         throw err;
       }
     }
-  }, []);
+  }, [endIfInactive, markSessionEstablished]);
 
   // Enables Draft Mode for a "Preview draft" link — see app/api/draft/
   // route.js's security note. The access token never leaves this context;
@@ -215,6 +304,11 @@ export function AdminAuthProvider({ children }) {
         clearLocalSession,
         apiFetch,
         apiFetchWithMeta,
+        apiFetchBlob,
+        profile,
+        profileStatus,
+        reloadProfile,
+        sessionNotice,
         enablePreview,
         syncFrontendCache,
       }}

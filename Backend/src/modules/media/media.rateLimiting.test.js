@@ -227,7 +227,11 @@ test('mediaUploadLimiter is attached only to POST /, not to GET / or DELETE /:id
   // with a multi-line-aware pattern rather than a single-line regex.
   const postCall = mediaRoutesSource.match(/mediaAdminRouter\.post\(\s*'\/',([\s\S]*?)\);/);
   assert.ok(postCall, 'expected to find the POST / route registration');
-  assert.match(postCall[1], /requirePermission\('media:write'\)/);
+  // Department media checkpoint: the upload permission check is
+  // requireAnyPermission(...MEDIA_UPLOAD_PERMISSIONS) (media:write or the
+  // department upload permission) followed by resolveMediaAccess('upload').
+  assert.match(postCall[1], /requireAnyPermission\(\.\.\.MEDIA_UPLOAD_PERMISSIONS\)/);
+  assert.match(postCall[1], /resolveMediaAccess\('upload'\)/);
   assert.match(postCall[1], /mediaUploadLimiter/);
   assert.match(postCall[1], /uploadMiddleware/);
   assert.match(postCall[1], /createMedia/);
@@ -238,14 +242,21 @@ test('mediaUploadLimiter is attached only to POST /, not to GET / or DELETE /:id
   assert.doesNotMatch(deleteLine, /mediaUploadLimiter/);
 });
 
-test('requirePermission still runs before mediaUploadLimiter, which runs before uploadMiddleware (order unchanged from the task spec)', () => {
+test('the permission check and access resolution still run before mediaUploadLimiter, which runs before uploadMiddleware (order unchanged from the task spec)', () => {
   const postCall = mediaRoutesSource.match(/mediaAdminRouter\.post\(\s*'\/',([\s\S]*?)\);/);
   assert.ok(postCall, 'expected to find the POST / route registration');
   const args = postCall[1];
-  const permIndex = args.indexOf('requirePermission');
+  const permIndex = args.indexOf('requireAnyPermission');
+  const accessIndex = args.indexOf('resolveMediaAccess');
   const limiterIndex = args.indexOf('mediaUploadLimiter');
   const uploadIndex = args.indexOf('uploadMiddleware');
-  assert.ok(permIndex < limiterIndex && limiterIndex < uploadIndex, 'expected order: requirePermission -> mediaUploadLimiter -> uploadMiddleware');
+  for (const [name, index] of [['requireAnyPermission', permIndex], ['resolveMediaAccess', accessIndex], ['mediaUploadLimiter', limiterIndex], ['uploadMiddleware', uploadIndex]]) {
+    assert.ok(index >= 0, `${name} must be present on POST /`);
+  }
+  assert.ok(
+    permIndex < accessIndex && accessIndex < limiterIndex && limiterIndex < uploadIndex,
+    'expected order: requireAnyPermission -> resolveMediaAccess -> mediaUploadLimiter -> uploadMiddleware'
+  );
 });
 
 const authRoutesSource = fs.readFileSync(path.join(__dirname, '../auth/auth.routes.js'), 'utf8');

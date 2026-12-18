@@ -23,6 +23,22 @@ import { useToast } from '@/components/admin/ui/Toast';
 // (save/publish/unpublish/restore) is mirrored onto every other type in the
 // array afterward, using the primary's own resulting data, so they can
 // never drift apart again once edited exclusively through this hook.
+// CMS-003 (revision tokens and conflict handling):
+// - The core GET returns `revision` (a token for the exact draft, published
+//   data and status) and `pendingDepartmentDrafts` ({ sections,
+//   confirmationToken }). When a token is present it is sent as
+//   `baseRevision` on every save, publish and restore, and replaced with the
+//   token each successful write returns. A response without a token keeps
+//   the previous request contract unchanged.
+// - A 409 (CONTENT_CONFLICT, or DEPARTMENT_DRAFT_PENDING) never discards the
+//   edits on screen and is never retried automatically: `conflict` is set,
+//   and the user either reloads the latest version (discarding their edits)
+//   or keeps their edits and adopts the latest token (an explicit decision),
+//   then saves again.
+// - Restore sends the EXACT confirmationToken that was reviewed when
+//   department drafts are pending (never a boolean). If the state changed
+//   since that review, the server refuses it; the editor reloads and the
+//   user must review again.
 export function useContentEditor(typeOrTypes) {
   const types = Array.isArray(typeOrTypes) ? typeOrTypes : [typeOrTypes];
   const type = types[0];
@@ -35,6 +51,9 @@ export function useContentEditor(typeOrTypes) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(null);
+  const [conflict, setConflict] = useState(null);
+  // Latest revision token for the primary type (undefined = legacy contract).
+  const revisionRef = useRef(undefined);
   // The last value actually confirmed saved to the server (right after
   // load() populates draftValue, and again after every successful
   // save/publish/unpublish/restore, since each of those ends by calling
@@ -53,6 +72,8 @@ export function useContentEditor(typeOrTypes) {
         apiFetch(`/admin/content/revisions?type=${encodeURIComponent(type)}`),
       ]);
       const value = contentDoc.draftData ?? contentDoc.data ?? null;
+      revisionRef.current = typeof contentDoc.revision === 'string' ? contentDoc.revision : undefined;
+      setConflict(null);
       setDoc(contentDoc);
       setDraftValue(value);
       lastSyncedValueRef.current = value;
@@ -86,16 +107,37 @@ export function useContentEditor(typeOrTypes) {
 
   const setSectionValue = (key, value) => setDraftValue((prev) => ({ ...prev, [key]: value }));
 
+  const withToken = (body) => (revisionRef.current ? { ...body, baseRevision: revisionRef.current } : body);
+  const adoptToken = (response) => {
+    if (typeof response?.revision === 'string') revisionRef.current = response.revision;
+  };
+
   const runAction = async (key, fn, successMessage) => {
     setBusy(key);
     try {
       await fn();
       if (successMessage) toast.success(successMessage);
     } catch (err) {
+      if (err?.status === 409 && (err.code === 'CONTENT_CONFLICT' || err.code === 'DEPARTMENT_DRAFT_PENDING')) {
+        // Keep everything on screen; the user decides how to continue.
+        setConflict({ code: err.code, message: err.message, sections: err.fieldErrors?.sections || [] });
+      }
       toast.error(err.message);
     } finally {
       setBusy(null);
     }
+  };
+
+  // Conflict resolution, always an explicit user decision:
+  // reloadLatest() discards the edits on screen and loads the latest version;
+  // keepEditsAgainstLatest() keeps the edits on screen and adopts the latest
+  // token, so the NEXT save deliberately replaces the latest version.
+  const reloadLatest = () => load();
+  const keepEditsAgainstLatest = async () => {
+    const latest = await apiFetch(`/admin/content?type=${encodeURIComponent(type)}`);
+    revisionRef.current = typeof latest.revision === 'string' ? latest.revision : undefined;
+    setDoc((prev) => ({ ...latest, draftData: prev?.draftData ?? latest.draftData }));
+    setConflict(null);
   };
 
   // Mirrors `data` (the primary type's just-written draft or published
@@ -131,7 +173,7 @@ export function useContentEditor(typeOrTypes) {
     return runAction(
       'draft',
       async () => {
-        await apiFetch('/admin/content', { method: 'PUT', body: { type, data: draftValue } });
+        adoptToken(await apiFetch('/admin/content', { method: 'PUT', body: withToken({ type, data: draftValue }) }));
         await mirrorDraftToSecondaries(draftValue);
         await load();
       },
@@ -159,9 +201,9 @@ export function useContentEditor(typeOrTypes) {
         // data. Mirroring saveDraft's own PUT here closes that gap: publish
         // now always reflects the current draftValue, regardless of
         // whether "Save draft" was clicked beforehand.
-        await apiFetch('/admin/content', { method: 'PUT', body: { type, data: draftValue } });
+        adoptToken(await apiFetch('/admin/content', { method: 'PUT', body: withToken({ type, data: draftValue }) }));
         await mirrorDraftToSecondaries(draftValue);
-        await apiFetch('/admin/content/publish', { method: 'POST', body: { type } });
+        await apiFetch('/admin/content/publish', { method: 'POST', body: withToken({ type }) });
         if (secondaryTypes.length) {
           await Promise.all(
             secondaryTypes.map((t) => apiFetch('/admin/content/publish', { method: 'POST', body: { type: t } }))
@@ -188,11 +230,23 @@ export function useContentEditor(typeOrTypes) {
       'Unpublished — hidden from the public site.'
     );
 
-  const restore = (revision) =>
+  // `reviewedConfirmationToken`: pendingDepartmentDrafts.confirmationToken
+  // from the state the user reviewed (required by the server only when
+  // department drafts are pending). Sent verbatim -- never a boolean.
+  const restore = (revision, reviewedConfirmationToken) =>
     runAction(
       revision._id,
       async () => {
-        await apiFetch('/admin/content/revisions/restore', { method: 'POST', body: { type, revisionId: revision._id } });
+        const body = withToken({ type, revisionId: revision._id });
+        if (typeof reviewedConfirmationToken === 'string' && reviewedConfirmationToken) body.discardPendingDepartmentDrafts = reviewedConfirmationToken;
+        try {
+          await apiFetch('/admin/content/revisions/restore', { method: 'POST', body });
+        } catch (err) {
+          // The reviewed state is no longer current: reload so the user sees
+          // the latest pending department changes and reviews again.
+          if (err?.status === 409) await load();
+          throw err;
+        }
         if (secondaryTypes.length) {
           const primaryDoc = await apiFetch(`/admin/content?type=${encodeURIComponent(type)}`);
           await mirrorDraftToSecondaries(primaryDoc.data);
@@ -206,5 +260,23 @@ export function useContentEditor(typeOrTypes) {
       `Restored version ${revision.version}.`
     );
 
-  return { doc, draftValue, setSectionValue, revisions, loading, error, busy, saveDraft, publish, unpublish, restore };
+  const pendingDepartmentDrafts = doc?.pendingDepartmentDrafts?.sections?.length ? doc.pendingDepartmentDrafts : null;
+
+  return {
+    doc,
+    draftValue,
+    setSectionValue,
+    revisions,
+    loading,
+    error,
+    busy,
+    saveDraft,
+    publish,
+    unpublish,
+    restore,
+    conflict,
+    reloadLatest,
+    keepEditsAgainstLatest,
+    pendingDepartmentDrafts,
+  };
 }

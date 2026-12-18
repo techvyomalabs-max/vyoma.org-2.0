@@ -30,12 +30,17 @@ export function MediaLibrary({ items, onDelete }) {
             {m.filename}
           </p>
           <p className="font-sans text-xs text-charcoal/60">{formatSize(m.size)}</p>
-          <button
-            onClick={() => onDelete(m._id)}
-            className="rounded-md border border-red-300 px-2 py-1 font-sans text-xs font-semibold text-red-600 hover:bg-red-50"
-          >
-            Delete
-          </button>
+          {/* Shown only when the caller allows deletion (core media screen);
+              department screens never pass onDelete, so departmental users
+              never see a permanent-delete control. */}
+          {onDelete && (
+            <button
+              onClick={() => onDelete(m._id)}
+              className="rounded-md border border-red-300 px-2 py-1 font-sans text-xs font-semibold text-red-600 hover:bg-red-50"
+            >
+              Delete
+            </button>
+          )}
         </div>
       ))}
     </div>

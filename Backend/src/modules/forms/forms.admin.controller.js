@@ -186,96 +186,107 @@ function parseStrictIsoDateTime(value, { requireOffset }) {
 // return zero matching documents for it, exactly as an empty filter
 // intersection naturally would; no new validation rule is introduced for
 // this case.
-export async function listSubmissions(req, res, next) {
-  try {
-    const page = Math.max(1, Number(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+// Builds the validated list filter and pagination for GET /admin/forms from
+// the query string. Extracted unchanged from listSubmissions so the
+// department-scoped list (forms.department.controller.js) applies exactly
+// the same validation, date-range and pagination rules before adding its
+// own scope. Throws ApiError(422) for invalid input, exactly as before.
+export function buildSubmissionListQuery(query) {
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(query.limit) || 50));
 
-    const filter = {};
-    const formKey = expectScalarQueryParam(req.query.formKey, 'formKey');
-    if (formKey) filter.formKey = formKey;
-    // Admin Forms application-category filter -- validated against a fixed
-    // allowlist (never a caller-controlled regex/operator), same
-    // expectScalarQueryParam() guard formKey already uses against an
-    // array/operator-shaped query value. See formCategoryFilter.js for the
-    // actual values.subject matching rules.
-    const category = expectScalarQueryParam(req.query.category, 'category');
-    if (category) {
-      if (!CATEGORY_KEYS.includes(category)) {
-        throw new ApiError(422, 'VALIDATION_ERROR', `category must be one of: ${CATEGORY_KEYS.join(', ')}.`);
-      }
-      Object.assign(filter, buildCategoryFilter(category));
+  const filter = {};
+  const formKey = expectScalarQueryParam(query.formKey, 'formKey');
+  if (formKey) filter.formKey = formKey;
+  // Admin Forms application-category filter -- validated against a fixed
+  // allowlist (never a caller-controlled regex/operator), same
+  // expectScalarQueryParam() guard formKey already uses against an
+  // array/operator-shaped query value. See formCategoryFilter.js for the
+  // actual values.subject matching rules.
+  const category = expectScalarQueryParam(query.category, 'category');
+  if (category) {
+    if (!CATEGORY_KEYS.includes(category)) {
+      throw new ApiError(422, 'VALIDATION_ERROR', `category must be one of: ${CATEGORY_KEYS.join(', ')}.`);
     }
-    if (req.query.status) {
-      if (!VALID_STATUSES.includes(req.query.status)) {
-        throw new ApiError(422, 'VALIDATION_ERROR', `status must be one of: ${VALID_STATUSES.join(', ')}.`);
-      }
-      filter.status = req.query.status;
+    Object.assign(filter, buildCategoryFilter(category));
+  }
+  if (query.status) {
+    if (!VALID_STATUSES.includes(query.status)) {
+      throw new ApiError(422, 'VALIDATION_ERROR', `status must be one of: ${VALID_STATUSES.join(', ')}.`);
     }
-    if (req.query.dateFrom || req.query.dateTo || req.query.dateToExclusive) {
-      filter.submittedAt = {};
+    filter.status = query.status;
+  }
+  if (query.dateFrom || query.dateTo || query.dateToExclusive) {
+    filter.submittedAt = {};
 
-      if (req.query.dateFrom) {
-        const fromStr = expectScalarQueryParam(req.query.dateFrom, 'dateFrom');
-        let from;
-        if (DATE_ONLY_RE.test(fromStr)) {
-          from = parseValidUtcDateOnly(fromStr);
-          if (!from) throw new ApiError(422, 'VALIDATION_ERROR', 'dateFrom is not a valid calendar date.');
-        } else {
-          from = parseStrictIsoDateTime(fromStr, { requireOffset: false });
-          if (!from) throw new ApiError(422, 'VALIDATION_ERROR', 'dateFrom is not a valid date.');
-        }
-        filter.submittedAt.$gte = from;
+    if (query.dateFrom) {
+      const fromStr = expectScalarQueryParam(query.dateFrom, 'dateFrom');
+      let from;
+      if (DATE_ONLY_RE.test(fromStr)) {
+        from = parseValidUtcDateOnly(fromStr);
+        if (!from) throw new ApiError(422, 'VALIDATION_ERROR', 'dateFrom is not a valid calendar date.');
+      } else {
+        from = parseStrictIsoDateTime(fromStr, { requireOffset: false });
+        if (!from) throw new ApiError(422, 'VALIDATION_ERROR', 'dateFrom is not a valid date.');
       }
+      filter.submittedAt.$gte = from;
+    }
 
-      if (req.query.dateTo && req.query.dateToExclusive) {
-        throw new ApiError(422, 'VALIDATION_ERROR', 'Provide either dateTo or dateToExclusive, not both.');
+    if (query.dateTo && query.dateToExclusive) {
+      throw new ApiError(422, 'VALIDATION_ERROR', 'Provide either dateTo or dateToExclusive, not both.');
+    }
+
+    if (query.dateToExclusive) {
+      const exclStr = expectScalarQueryParam(query.dateToExclusive, 'dateToExclusive');
+      const exclusive = parseStrictIsoDateTime(exclStr, { requireOffset: true });
+      if (!exclusive) {
+        throw new ApiError(
+          422,
+          'VALIDATION_ERROR',
+          'dateToExclusive must be a complete, valid ISO date-time with an explicit Z or numeric timezone offset.'
+        );
       }
-
-      if (req.query.dateToExclusive) {
-        const exclStr = expectScalarQueryParam(req.query.dateToExclusive, 'dateToExclusive');
-        const exclusive = parseStrictIsoDateTime(exclStr, { requireOffset: true });
-        if (!exclusive) {
+      filter.submittedAt.$lt = exclusive;
+    } else if (query.dateTo) {
+      const toStr = expectScalarQueryParam(query.dateTo, 'dateTo');
+      if (DATE_ONLY_RE.test(toStr)) {
+        const m = DATE_ONLY_RE.exec(toStr);
+        const year = Number(m[1]);
+        const month = Number(m[2]);
+        const day = Number(m[3]);
+        if (!isValidCalendarDate(year, month, day)) throw new ApiError(422, 'VALIDATION_ERROR', 'dateTo is not a valid calendar date.');
+        // December 31st of the maximum supported 4-digit year (9999) is
+        // itself a perfectly valid calendar date, but its "following day"
+        // would require a 5-digit year (10000), which this feature's ISO
+        // contract does not support (and which the ISO-8601 STRING
+        // parser nextUtcCalendarDayIso's result goes through cannot
+        // parse without an explicit expanded-year '+' prefix) -- rather
+        // than silently hand an Invalid Date to MongoDB, reject with a
+        // clean 422. Every other year-end (including 9999-12-30, whose
+        // following day is 9999-12-31, still 4 digits) is unaffected.
+        const nextDay = new Date(nextUtcCalendarDayIso(year, month, day));
+        if (Number.isNaN(nextDay.getTime())) {
           throw new ApiError(
             422,
             'VALIDATION_ERROR',
-            'dateToExclusive must be a complete, valid ISO date-time with an explicit Z or numeric timezone offset.'
+            "dateTo's following calendar day is outside the supported year range."
           );
         }
-        filter.submittedAt.$lt = exclusive;
-      } else if (req.query.dateTo) {
-        const toStr = expectScalarQueryParam(req.query.dateTo, 'dateTo');
-        if (DATE_ONLY_RE.test(toStr)) {
-          const m = DATE_ONLY_RE.exec(toStr);
-          const year = Number(m[1]);
-          const month = Number(m[2]);
-          const day = Number(m[3]);
-          if (!isValidCalendarDate(year, month, day)) throw new ApiError(422, 'VALIDATION_ERROR', 'dateTo is not a valid calendar date.');
-          // December 31st of the maximum supported 4-digit year (9999) is
-          // itself a perfectly valid calendar date, but its "following day"
-          // would require a 5-digit year (10000), which this feature's ISO
-          // contract does not support (and which the ISO-8601 STRING
-          // parser nextUtcCalendarDayIso's result goes through cannot
-          // parse without an explicit expanded-year '+' prefix) -- rather
-          // than silently hand an Invalid Date to MongoDB, reject with a
-          // clean 422. Every other year-end (including 9999-12-30, whose
-          // following day is 9999-12-31, still 4 digits) is unaffected.
-          const nextDay = new Date(nextUtcCalendarDayIso(year, month, day));
-          if (Number.isNaN(nextDay.getTime())) {
-            throw new ApiError(
-              422,
-              'VALIDATION_ERROR',
-              "dateTo's following calendar day is outside the supported year range."
-            );
-          }
-          filter.submittedAt.$lt = nextDay;
-        } else {
-          const to = parseStrictIsoDateTime(toStr, { requireOffset: false });
-          if (!to) throw new ApiError(422, 'VALIDATION_ERROR', 'dateTo is not a valid date.');
-          filter.submittedAt.$lte = to;
-        }
+        filter.submittedAt.$lt = nextDay;
+      } else {
+        const to = parseStrictIsoDateTime(toStr, { requireOffset: false });
+        if (!to) throw new ApiError(422, 'VALIDATION_ERROR', 'dateTo is not a valid date.');
+        filter.submittedAt.$lte = to;
       }
     }
+  }
+
+  return { page, limit, filter };
+}
+
+export async function listSubmissions(req, res, next) {
+  try {
+    const { page, limit, filter } = buildSubmissionListQuery(req.query);
 
     const [items, total] = await Promise.all([
       FormSubmissionModel.find(filter).sort({ submittedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),

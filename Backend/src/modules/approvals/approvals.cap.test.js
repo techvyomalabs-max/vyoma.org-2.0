@@ -19,7 +19,7 @@ import { setupTestEnv, teardownTestEnv, createTestUser } from '../auth/authTestH
 process.env.DEPARTMENT_ADMIN_ROLLOUT = 'enabled';
 
 const STORED = {
-  finance_admin: ['settings:finance:change-request', 'cms:change-request'],
+  finance_admin: ['settings:finance:change-request', 'cms:change-request', 'donation-schemes:manage'],
   marketing_admin: ['settings:marketing:change-request'],
   hr_admin: ['cms:change-request'],
   blog_editor: [],
@@ -64,6 +64,9 @@ for (const roleKey of Object.keys(STORED)) {
     );
     for (const candidate of [token, forged]) {
       assert.equal((await call(candidate, 'POST', '/', { targetKey: 'finance.finance-contact-email', proposedValue: 'x@example.test' })).status, 403);
+      assert.equal((await call(candidate, 'POST', '/', { targetKey: 'finance.donation-scheme', targetRef: 'general-donation', proposedValue: { name: 'x' } })).status, 403);
+      const schemes = await fetch(`${env.baseUrl}/api/v1/admin/donations/schemes/manage`, { headers: { authorization: `Bearer ${candidate}` } });
+      assert.equal(schemes.status, 403, 'scheme management view');
       assert.equal((await call(candidate, 'GET', '/')).status, 403);
       assert.equal((await call(candidate, 'GET', `/${requestId}`)).status, 403);
       assert.equal((await call(candidate, 'POST', `/${requestId}/cancel`, {})).status, 403);

@@ -154,6 +154,8 @@ async function approvalSummary(department) {
   return available({ awaitingDecision: byStatus.pending + byStatus.applying, byStatus });
 }
 
+// The department's own library (shared images are listed only in a session
+// holding media:shared-images:read, see the department media list).
 async function mediaSummary(roleKey) {
   const filter = buildMediaListFilter(roleKey);
   const rows = await aggregate(MediaModel, [{ $match: filter }, { $group: { _id: '$kind', count: { $sum: 1 } } }, { $limit: MAX_GROUPS }]);
@@ -247,7 +249,8 @@ async function financeDashboard(now) {
       publishedAnnualReports: sectionCount(contents, 'pages/credibility', 'ANNUAL_REPORTS_ITEMS'),
       publishedAuditReports: sectionCount(contents, 'pages/credibility', 'AUDIT_REPORTS_ITEMS'),
       publishedComplianceDocuments: sectionCount(contents, 'pages/credibility', 'COMPLIANCES_ITEMS'),
-      generatedFinancialReports: unavailable('no financial report generation exists in the backend'),
+      // Financial reports are generated on demand (Finance reports screen); none are stored.
+      generatedFinancialReports: available({ onDemand: true }),
     }),
     contentUpdates: await contentUpdates('finance', now),
     pendingApprovals: await approvalSummary('finance'),
@@ -347,7 +350,7 @@ async function hrDashboard(now) {
 async function blogDashboard(now) {
   const roleKey = DASHBOARD_ROLE_OF_DEPARTMENT.blog;
   const windowStart = since(now, DASHBOARD_WINDOW_DAYS);
-  const [total, published, drafts, publishedWithPendingChanges, categories, categoryRows, revisionsInWindow, updatedInWindow, lastPublished, inlineImages] =
+  const [total, published, drafts, publishedWithPendingChanges, categories, categoryRows, revisionsInWindow, updatedInWindow, lastPublished, inlineImages, featured] =
     await Promise.all([
       count(BlogPostModel, {}),
       count(BlogPostModel, { status: 'published' }),
@@ -365,12 +368,13 @@ async function blogDashboard(now) {
       count(BlogPostModel, { updatedAt: { $gte: windowStart } }),
       BlogPostModel.findOne({ status: 'published' }, { publishedAt: 1 }).sort({ publishedAt: -1 }).maxTimeMS(MAX_TIME_MS).lean(),
       count(BlogInlineImageModel, {}),
+      count(BlogPostModel, { status: 'published', featured: true }),
     ]);
   return {
     posts: available({ total, published, drafts, publishedWithPendingChanges }),
     categories: available({ total: categories, publishedPostsByCategory: categoryRows.map((row) => ({ category: row._id, posts: row.posts })) }),
-    // DASH-004: a frozen requirement still pending implementation.
-    featuredPosts: { ...unavailable('blog posts have no featured flag yet'), requirement: 'pending' },
+    // DASH-004: featured published posts (the flag is not shown on the public blog yet).
+    featuredPosts: available({ featured }),
     recentActivity: available({ publishesLastWindow: revisionsInWindow, postsUpdatedLastWindow: updatedInWindow, lastPublishedAt: lastPublished?.publishedAt ?? null }),
     media: available({ library: await mediaSummary(roleKey), migratedInlineImages: inlineImages }),
     blogAnalytics: unavailable('blog analytics are pending (Google Analytics is not connected)'),

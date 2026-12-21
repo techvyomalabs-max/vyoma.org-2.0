@@ -131,7 +131,7 @@ test('approval targets cover every change-controlled resource exactly once, with
   assert.deepEqual([...covered].sort(), CHANGE_CONTROLLED_RESOURCES.map((r) => r.id).sort());
   assert.equal(new Set(covered).size, covered.length);
   assert.deepEqual(Object.entries(APPROVAL_TARGETS).map(([k, t]) => `${t.department}:${k}`).sort(), [
-    'finance:finance.bank-transfer-section', 'finance:finance.donation-bank-details', 'finance:finance.finance-contact-email',
+    'finance:finance.bank-transfer-section', 'finance:finance.donation-bank-details', 'finance:finance.donation-scheme', 'finance:finance.finance-contact-email',
     'hr:hr.privacy-policy', 'hr:hr.terms-and-conditions', 'hr:hr.volunteer-apply-url', 'marketing:marketing.contact-inbox-email',
   ]);
   assert.ok(!covered.some((id) => /CSR|OTHER_WAYS|HERO|IMPACT|SOCIAL_IMPACT/.test(id)), 'no CSR or proposed-inactive section is a target');

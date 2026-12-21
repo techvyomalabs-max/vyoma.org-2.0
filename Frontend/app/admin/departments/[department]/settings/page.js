@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAdminAuth } from '@/lib/AdminAuthContext';
-import { hasPermission } from '@/lib/adminAccess';
+import { hasPermission, changeRequestHref, CHANGE_REQUEST_UNAVAILABLE_MESSAGE } from '@/lib/adminAccess';
 import { apiErrorMessage, humanizeKey } from '@/lib/departmentFormat';
 import { StateBlock } from '@/components/admin/ui/StateBlock';
 import { Card } from '@/components/admin/ui/Card';
@@ -41,6 +41,9 @@ function Settings() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const canWriteSocial = department === 'marketing' && hasPermission(profile, 'settings:marketing:write');
+  // Approval link only with the effective change-request permission;
+  // otherwise read-only guidance (the server enforces the same rule).
+  const changeHref = changeRequestHref(profile, department, 'settings');
 
   useEffect(() => {
     apiFetch('/admin/settings')
@@ -78,12 +81,16 @@ function Settings() {
           {approvalFields.map((key) => (
             <Card key={key} title={humanizeKey(key)}>
               <ReadOnlyValue value={settings[key]} />
-              <p className="mt-3 font-sans text-xs text-charcoal/75">
-                Changes need Super Admin approval.{' '}
-                <Link href={`/admin/departments/${department}/approvals`} className="font-semibold text-vyoma-blue underline">
-                  Request a change
-                </Link>
-              </p>
+              {changeHref ? (
+                <p className="mt-3 font-sans text-xs text-charcoal/75">
+                  Changes need Super Admin approval.{' '}
+                  <Link href={changeHref} className="font-semibold text-vyoma-blue underline">
+                    Request a change
+                  </Link>
+                </p>
+              ) : (
+                <p className="mt-3 font-sans text-xs text-charcoal/75">{CHANGE_REQUEST_UNAVAILABLE_MESSAGE.settings}</p>
+              )}
             </Card>
           ))}
           {'socialLinks' in settings && (

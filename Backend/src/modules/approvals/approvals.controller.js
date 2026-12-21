@@ -1,5 +1,6 @@
 import { ChangeRequestModel, CHANGE_REQUEST_STATUSES } from './changeRequest.model.js';
 import { APPROVAL_TARGETS } from './approvalTargets.js';
+import { isSchemeSlug } from '../donations/donationSchemeChanges.js';
 import {
   createChangeRequest,
   requestScopeFilter,
@@ -21,11 +22,13 @@ import { departmentOf } from '../auth/departmentScopes.js';
 //   reviewer   -- the super_admin role only (Admin keeps its direct edits
 //                 but never gains approval authority);
 //   department -- a department role holding at least one change-request
-//                 permission; scope = its department's requests for the
-//                 targets its permissions cover.
+//                 permission (donation-schemes:manage counts: Finance
+//                 scheme changes are change requests); scope = its
+//                 department's requests for the targets its permissions
+//                 cover.
 
-const CHANGE_REQUEST_PERMISSIONS = Object.freeze(['cms:change-request', 'settings:finance:change-request', 'settings:marketing:change-request']);
-const LIST_PARAMS = Object.freeze(['page', 'limit', 'status', 'targetKey', 'department']);
+const CHANGE_REQUEST_PERMISSIONS = Object.freeze(['cms:change-request', 'settings:finance:change-request', 'settings:marketing:change-request', 'donation-schemes:manage']);
+const LIST_PARAMS = Object.freeze(['page', 'limit', 'status', 'targetKey', 'targetRef', 'department']);
 const REQUEST_DEPARTMENTS = Object.freeze(['finance', 'marketing', 'hr']);
 
 export function approvalAccessFor(user) {
@@ -67,6 +70,7 @@ function view(request) {
   return {
     _id: request._id,
     targetKey: request.targetKey,
+    ...(request.targetRef ? { targetRef: request.targetRef } : {}),
     department: request.department,
     status: request.status,
     proposedValue: request.proposedValue,
@@ -87,8 +91,8 @@ const actorOf = (req) => ({ id: req.user.id, email: req.user.email, permissions:
 export async function createRequestHandler(req, res, next) {
   try {
     rejectQuery(req);
-    allowOnlyBodyFields(req.body, ['targetKey', 'proposedValue', 'baseVersion']);
-    const { targetKey, proposedValue, baseVersion } = req.body || {};
+    allowOnlyBodyFields(req.body, ['targetKey', 'targetRef', 'proposedValue', 'baseVersion']);
+    const { targetKey, targetRef, proposedValue, baseVersion } = req.body || {};
     if (typeof targetKey !== 'string') throw new ApiError(422, 'VALIDATION_ERROR', 'targetKey is required.');
     if (!Object.prototype.hasOwnProperty.call(req.body, 'proposedValue')) throw new ApiError(422, 'VALIDATION_ERROR', 'proposedValue is required.');
     if (baseVersion !== undefined && (typeof baseVersion !== 'string' || !/^[0-9a-f]{64}$/.test(baseVersion))) {
@@ -98,6 +102,7 @@ export async function createRequestHandler(req, res, next) {
       user: actorOf(req),
       department: req.approvalAccess.department,
       targetKey,
+      targetRef,
       proposedValue,
       clientBaseVersion: baseVersion,
       req,
@@ -117,6 +122,8 @@ export async function listRequestsHandler(req, res, next) {
     const targetKey = expectScalarQueryParam(req.query.targetKey, 'targetKey');
     if (status !== undefined && !CHANGE_REQUEST_STATUSES.includes(status)) throw new ApiError(422, 'VALIDATION_ERROR', 'Unknown status.');
     if (targetKey !== undefined && !Object.prototype.hasOwnProperty.call(APPROVAL_TARGETS, targetKey)) throw new ApiError(422, 'VALIDATION_ERROR', 'Unknown targetKey.');
+    const targetRef = expectScalarQueryParam(req.query.targetRef, 'targetRef');
+    if (targetRef !== undefined && !isSchemeSlug(targetRef)) throw new ApiError(422, 'VALIDATION_ERROR', 'targetRef must be a scheme slug.');
     // Optional department filter (reviewer screens). Always combined with the
     // caller's own scope, so it can only narrow results.
     const department = expectScalarQueryParam(req.query.department, 'department');
@@ -125,7 +132,7 @@ export async function listRequestsHandler(req, res, next) {
     const limit = Math.min(100, Math.max(1, Number(expectScalarQueryParam(req.query.limit, 'limit')) || 50));
 
     const filter = {
-      $and: [requestScopeFilter(req.approvalAccess), ...(status ? [{ status }] : []), ...(targetKey ? [{ targetKey }] : []), ...(department ? [{ department }] : [])],
+      $and: [requestScopeFilter(req.approvalAccess), ...(status ? [{ status }] : []), ...(targetKey ? [{ targetKey }] : []), ...(targetRef ? [{ targetRef }] : []), ...(department ? [{ department }] : [])],
     };
     const [items, total] = await Promise.all([
       ChangeRequestModel.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),

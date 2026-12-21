@@ -11,6 +11,8 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { exportsRouter, MAX_ROWS, FORM_EXPORT_DATASETS } from './departmentExports.js';
 import { csvCell, csvRow } from '../../utils/csv.js';
 import { AuditLogModel } from '../audit/auditLog.model.js';
+import { NewsletterSubscriberStatusModel } from '../newsletter/newsletterSubscriberStatus.model.js';
+import { normaliseEmail } from '../newsletter/newsletterSubscribers.js';
 import { errorHandler } from '../../middleware/errorHandler.js';
 import { approvedPermissionsFor, DEPARTMENT_PERMISSION_CATALOGUE } from '../auth/departmentPermissionGrants.js';
 
@@ -245,11 +247,128 @@ test('each export is audited with dataset, range and row count, without any expo
   assert.equal(entries.length, 2);
   const forms = entries.find((e) => e.details.dataset === 'finance-enquiries');
   assert.equal(forms.details.rowCount, 2);
-  assert.equal(forms.details.completed, true);
   const donations = entries.find((e) => e.details.dataset === 'donations');
   assert.deepEqual(donations.details.filters, { currency: 'INR' });
-  const text = JSON.stringify(entries.map((e) => e.details));
+  // The required entry is written before the data; completion is recorded afterwards.
+  const completions = await AuditLogModel.find({ action: 'exports.completed' }).lean();
+  assert.equal(completions.length, 2);
+  const formsDone = completions.find((e) => e.details.dataset === 'finance-enquiries');
+  assert.equal(formsDone.details.completed, true);
+  assert.equal(formsDone.details.rowCount, 2);
+  assert.ok(forms.createdAt <= formsDone.createdAt);
+  assert.equal(completions.find((e) => e.details.dataset === 'donations').details.completed, true);
+  const text = JSON.stringify([...entries, ...completions].map((e) => e.details));
   for (const personal of ['ravi', 'Ravi', 'asha', 'Asha', '+9199']) assert.ok(!text.includes(personal), personal);
+});
+
+// --- Newsletter opt-out suppression ----------------------------------------------------------------
+
+const formSubmissions = () => mongoose.connection.collection('formsubmissions');
+const allSubmissions = () => formSubmissions().find({}).sort({ _id: 1 }).toArray();
+async function recordOptOut(email, at = ago(3)) {
+  await NewsletterSubscriberStatusModel.create({
+    emailKey: normaliseEmail(email),
+    status: 'unsubscribed',
+    optOut: { at, by: { id: 'staff', email: 'staff@example.test' }, reason: 'PRIVATE-OPT-OUT-REASON', source: 'subscriber-request' },
+    events: [{ action: 'opted_out', at, by: { id: 'staff', email: 'staff@example.test' }, reason: 'PRIVATE-OPT-OUT-REASON', source: 'subscriber-request' }],
+  });
+}
+const newsletterRows = async (who = 'marketing') => {
+  const res = await exportCsv(who, `/forms/newsletter-signups?${RANGE}`);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  return { res, rows: records(res.text) };
+};
+
+test('newsletter sign-ups export suppresses opted-out addresses in every case/whitespace variant, keeps active ones, and never changes the originals', async () => {
+  await formSubmissions().insertMany([
+    { formKey: 'newsletter', values: { email: 'Opted.Out@Example.test ' }, status: 'new', submittedAt: ago(5) },
+    { formKey: 'newsletter', values: { email: '  OPTED.OUT@EXAMPLE.TEST' }, status: 'handled', submittedAt: ago(4) },
+    { formKey: 'newsletter', values: { email: 'opted.out@example.test' }, status: 'new', submittedAt: ago(4) },
+    { formKey: 'newsletter', values: { email: 'Active.Reader@Example.test' }, status: 'new', submittedAt: ago(2) },
+    { formKey: 'newsletter', values: { email: 'rejoined@example.test' }, status: 'new', submittedAt: ago(2) },
+    { formKey: 'newsletter', values: { email: 12345 }, status: 'new', submittedAt: ago(2) },
+  ]);
+  await recordOptOut('opted.out@example.test');
+  // Reactivated by an administrator: active again, so exported.
+  await NewsletterSubscriberStatusModel.create({ emailKey: 'rejoined@example.test', status: 'active', optOut: { at: ago(10), reason: 'x', source: 'administrative' }, reactivated: { at: ago(9), reason: 'y' } });
+  // A public sign-up made AFTER the opt-out is still suppressed.
+  await formSubmissions().insertOne({ formKey: 'newsletter', values: { email: ' Opted.OUT@example.test' }, status: 'new', submittedAt: ago(1) });
+
+  const submissionsBefore = await allSubmissions();
+  const statusBefore = await NewsletterSubscriberStatusModel.find({}).sort({ _id: 1 }).lean();
+
+  for (const who of ['marketing', 'super']) {
+    // eslint-disable-next-line no-await-in-loop
+    const { res, rows } = await newsletterRows(who);
+    assert.ok(!/opted\.out@example\.test/i.test(res.text), `${who}: an opted-out address is never exported`);
+    assert.deepEqual(rows.map((r) => r.email).sort(), ['Active.Reader@Example.test', 'reader@example.test', 'rejoined@example.test', ''].sort(), who);
+    assert.ok(!res.text.includes('PRIVATE-OPT-OUT-REASON'));
+  }
+
+  // Originals (and subscriber state) are deep-equal before and after.
+  assert.deepEqual(await allSubmissions(), submissionsBefore);
+  assert.deepEqual(await NewsletterSubscriberStatusModel.find({}).sort({ _id: 1 }).lean(), statusBefore);
+  assert.equal(await formSubmissions().countDocuments({ 'values.email': { $regex: /opted\.out/i } }), 4, 'suppressed submissions still exist');
+
+  // The audit records the suppressed count only.
+  const entries = await AuditLogModel.find({ action: 'exports.generated', 'details.dataset': 'newsletter-signups' }).lean();
+  assert.equal(entries.length, 2);
+  for (const entry of entries) {
+    assert.equal(entry.details.rowCount, 4);
+    assert.equal(entry.details.suppressedOptedOut, 4);
+    const text = JSON.stringify(entry.details);
+    for (const personal of ['opted', 'OPTED', 'Active.Reader', 'rejoined', 'PRIVATE-OPT-OUT-REASON']) assert.ok(!text.includes(personal), personal);
+  }
+  // Other datasets carry no suppression count.
+  await exportCsv('marketing', `/forms/marketing-enquiries?${RANGE}`);
+  const enquiries = await AuditLogModel.findOne({ action: 'exports.generated', 'details.dataset': 'marketing-enquiries' }).lean();
+  assert.equal(enquiries.details.suppressedOptedOut, undefined);
+});
+
+test('the newsletter row limit counts only rows left after suppression, and still refuses rather than truncates', async () => {
+  // 1 existing + MAX_ROWS new = MAX_ROWS + 1 sign-ups; one address opted out leaves exactly MAX_ROWS.
+  await formSubmissions().insertMany(Array.from({ length: MAX_ROWS }, (_, i) => ({ formKey: 'newsletter', values: { email: `n${i}@example.test` }, status: 'new', submittedAt: ago(1) })));
+  await recordOptOut(' Reader@Example.TEST');
+  const { rows } = await newsletterRows();
+  assert.equal(rows.length, MAX_ROWS);
+  assert.ok(!rows.some((r) => r.email === 'reader@example.test'));
+  const entry = await AuditLogModel.findOne({ action: 'exports.generated', 'details.dataset': 'newsletter-signups' }).lean();
+  assert.equal(entry.details.rowCount, MAX_ROWS);
+  assert.equal(entry.details.suppressedOptedOut, 1);
+
+  // One more active sign-up exceeds the limit after suppression: refused, not truncated.
+  await formSubmissions().insertOne({ formKey: 'newsletter', values: { email: 'one-more@example.test' }, status: 'new', submittedAt: ago(1) });
+  const refused = await exportCsv('marketing', `/forms/newsletter-signups?${RANGE}`);
+  assert.equal(refused.status, 422);
+  assert.equal(refused.body.code, 'EXPORT_TOO_LARGE');
+  assert.equal(refused.body.fieldErrors.matched, MAX_ROWS + 1);
+  assert.equal(await AuditLogModel.countDocuments({ action: 'exports.generated' }), 1);
+});
+
+test('exports fail closed: without a recorded audit entry no data is sent', async () => {
+  const originalCreate = AuditLogModel.create;
+  let attempts = 0;
+  AuditLogModel.create = async () => { attempts += 1; throw new Error('audit store unavailable'); };
+  try {
+    for (const [who, path] of [
+      ['marketing', `/forms/newsletter-signups?${RANGE}`],
+      ['finance', `/forms/finance-enquiries?${RANGE}`],
+      ['finance', `/donations?${RANGE}`],
+    ]) {
+      // eslint-disable-next-line no-await-in-loop
+      const res = await exportCsv(who, path);
+      assert.equal(res.status, 503, path);
+      assert.equal(res.body.code, 'AUDIT_UNAVAILABLE', path);
+      assert.equal(res.text, null, path);
+      assert.equal(res.headers.get('content-disposition'), null, path);
+      for (const personal of ['ravi', 'reader@', 'asha']) assert.ok(!JSON.stringify(res.body).includes(personal), `${path} ${personal}`);
+    }
+    assert.equal(attempts, 3);
+  } finally {
+    AuditLogModel.create = originalCreate;
+  }
+  assert.equal(await AuditLogModel.countDocuments({}), 0);
+  assert.equal((await exportCsv('marketing', `/forms/newsletter-signups?${RANGE}`)).status, 200, 'works again once the audit store is back');
 });
 
 test('every dataset definition uses the department scope and an export permission of its own department', () => {

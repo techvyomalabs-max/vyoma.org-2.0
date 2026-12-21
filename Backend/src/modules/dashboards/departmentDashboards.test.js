@@ -242,7 +242,7 @@ test('media figures use the department media scope: legacy media without a depar
   assert.equal((await dashboard('marketing', 'marketing')).body.data.metrics.media.items, 1);
   assert.equal((await dashboard('finance', 'finance')).body.data.metrics.media.items, 1);
   assert.equal((await dashboard('hr', 'hr')).body.data.metrics.media.items, 0);
-  assert.equal((await dashboard('blog', 'blog')).body.data.metrics.media.library.items, 2, 'own uploads plus images shared with blog');
+  assert.equal((await dashboard('blog', 'blog')).body.data.metrics.media.library.items, 1, 'the department\'s own library; shared images are listed only with media:shared-images:read');
 });
 
 // --- Metric calculations ---------------------------------------------------------------------------
@@ -261,7 +261,7 @@ test('finance: donation status counts, successful totals per currency (never com
   assert.equal(m.receipts.emailFailed, 1);
   assert.equal(m.recentActivity.successfulByDay.reduce((n, d) => n + d.donations, 0), 2, 'only the last 14 days');
   assert.deepEqual(m.reports.publishedAnnualReports, { status: 'available', items: 2, active: 2, inactive: 0 });
-  assert.equal(m.reports.generatedFinancialReports.status, 'unavailable');
+  assert.deepEqual(m.reports.generatedFinancialReports, { status: 'available', onDemand: true });
   assert.equal(m.pendingApprovals.awaitingDecision, 1);
 });
 
@@ -294,19 +294,19 @@ test('hr: vacancies, internships, volunteer opportunities and public profiles (l
   assert.equal(m.pendingApprovals.awaitingDecision, 1);
 });
 
-test('blog: post states, categories, activity and media; featured posts and analytics unavailable', async () => {
+test('blog: post states, categories, activity, media and featured posts; analytics unavailable', async () => {
   await seed();
   const m = (await dashboard('blog', 'blog')).body.data.metrics;
   assert.deepEqual(m.posts, { status: 'available', total: 3, published: 2, drafts: 1, publishedWithPendingChanges: 1 });
   assert.equal(m.categories.total, 2);
   assert.deepEqual(m.categories.publishedPostsByCategory, [{ category: 'A', posts: 2 }, { category: 'B', posts: 1 }]);
-  assert.equal(m.featuredPosts.status, 'unavailable');
-  assert.equal(m.featuredPosts.requirement, 'pending', 'DASH-004: retained as a pending requirement');
+  assert.deepEqual(m.featuredPosts, { status: 'available', featured: 0 }, 'DASH-004: featured published posts (none in this fixture)');
   assert.equal(m.recentActivity.publishesLastWindow, 1);
   assert.equal(m.recentActivity.postsUpdatedLastWindow, 2);
   assert.equal(m.blogAnalytics.status, 'unavailable');
   const res = (await dashboard('blog', 'blog')).body.data;
-  assert.ok(res.unavailableMetrics.some((u) => u.metric === 'featuredPosts'), 'unavailable metrics are listed');
+  assert.ok(res.unavailableMetrics.some((u) => u.metric === 'blogAnalytics'), 'unavailable metrics are listed');
+  assert.ok(!res.unavailableMetrics.some((u) => u.metric === 'featuredPosts'), 'featured posts are no longer unavailable');
 });
 
 test('every dashboard works on an empty database: zeros where data could exist, unavailable where it cannot', async () => {

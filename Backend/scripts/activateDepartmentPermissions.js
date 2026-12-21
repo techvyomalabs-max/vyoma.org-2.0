@@ -1,4 +1,5 @@
 import { pathToFileURL } from 'node:url';
+import mongoose from 'mongoose';
 import { env } from '../src/config/env.js';
 import { connectDb, disconnectDb } from '../src/config/db.js';
 import { RoleModel } from '../src/modules/auth/role.model.js';
@@ -149,6 +150,12 @@ export async function activateGrantSet({
 
 // Shared by the activation and deactivation commands: verifies the target
 // before connecting and the live connection afterwards.
+//
+// Automatic collection and index creation are switched off for the whole
+// run, so connecting never writes to the database by itself: a dry run (or a
+// refused run) leaves it exactly as it was, and a confirmed run writes only
+// the role update and its audit entry. Indexes remain the server's job. The
+// previous process-wide settings are restored afterwards.
 export async function withVerifiedLocalDatabase(run, { mongodbUri = env.mongodbUri, onRefuse = refuse } = {}) {
   let target;
   try {
@@ -156,16 +163,24 @@ export async function withVerifiedLocalDatabase(run, { mongodbUri = env.mongodbU
   } catch (err) {
     return onRefuse(err.message);
   }
-  await connectDb();
+  const previous = { autoIndex: mongoose.get('autoIndex'), autoCreate: mongoose.get('autoCreate') };
+  mongoose.set('autoIndex', false);
+  mongoose.set('autoCreate', false);
   try {
-    const conn = RoleModel.db;
-    const verified = verifyPermissionEnvironment({ connection: conn });
-    if (verified.environment !== LOCAL_PERMISSION_ENVIRONMENT) {
-      return onRefuse(`The permission environment could not be verified as local (${verified.problem}); set DEPARTMENT_PERMISSION_ENVIRONMENT=local for a local database. Nothing was written.`);
+    await connectDb();
+    try {
+      const conn = RoleModel.db;
+      const verified = verifyPermissionEnvironment({ connection: conn });
+      if (verified.environment !== LOCAL_PERMISSION_ENVIRONMENT) {
+        return onRefuse(`The permission environment could not be verified as local (${verified.problem}); set DEPARTMENT_PERMISSION_ENVIRONMENT=local for a local database. Nothing was written.`);
+      }
+      return await run(target);
+    } finally {
+      await disconnectDb();
     }
-    return await run(target);
   } finally {
-    await disconnectDb();
+    mongoose.set('autoIndex', previous.autoIndex);
+    mongoose.set('autoCreate', previous.autoCreate);
   }
 }
 

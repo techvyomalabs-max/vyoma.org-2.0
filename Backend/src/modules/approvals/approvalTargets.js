@@ -17,6 +17,14 @@ import { pruneOldRevisions } from '../content/content.admin.controller.js';
 import { invalidatePublicContentCache } from '../content/publicContentCache.js';
 import { invalidateOptimizationCache } from '../../middleware/optimizationEngine.js';
 import { notifySeoSyncForContentType } from '../seo/seoSync.service.js';
+import { DonationSchemeModel } from '../donations/donationScheme.model.js';
+import {
+  validateSchemeProposal,
+  schemeState,
+  isSchemeNoOp,
+  unchangedSchemeConditions,
+  isSchemeSlug,
+} from '../donations/donationSchemeChanges.js';
 
 // Approval-controlled targets and how a reviewed proposal is validated,
 // versioned and applied. Every change-controlled resource in
@@ -29,6 +37,13 @@ import { notifySeoSyncForContentType } from '../seo/seoSync.service.js';
 // stored anywhere); the CMS BANK_TRANSFER section holds only the heading
 // and foreign-donor note shown around them. Neither is derived from the
 // other, so no synchronisation is needed.
+//
+// Donation schemes ('finance.donation-scheme') are a KEYED target: one
+// target definition, applied to one existing scheme per request. The
+// request carries the scheme's permanent slug as `targetRef`, and at most
+// one request per scheme can be active (activeTargetKeyFor). The proposable
+// fields and their validation live in donations/donationSchemeChanges.js;
+// slug, payment configuration and image are never proposable.
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BANK_KEYS = Object.freeze(['indiaAccountName', 'indiaBankName', 'fcraAccountName', 'fcraBankName']);
@@ -42,10 +57,26 @@ export const APPROVAL_TARGETS = Object.freeze({
   'hr.privacy-policy': Object.freeze({ department: 'hr', permission: 'cms:change-request', kind: 'cms', type: 'pages/privacy', sections: ['TITLE', 'BODY', 'EFFECTIVE_DATE'], resources: ['cms.pages/privacy.TITLE', 'cms.pages/privacy.BODY', 'cms.pages/privacy.EFFECTIVE_DATE'] }),
   'hr.terms-and-conditions': Object.freeze({ department: 'hr', permission: 'cms:change-request', kind: 'cms', type: 'pages/terms', sections: ['TITLE', 'BODY', 'EFFECTIVE_DATE'], resources: ['cms.pages/terms.TITLE', 'cms.pages/terms.BODY', 'cms.pages/terms.EFFECTIVE_DATE'] }),
   'hr.volunteer-apply-url': Object.freeze({ department: 'hr', permission: 'cms:change-request', kind: 'cms', type: 'pages/join-us', sections: ['VOLUNTEER_APPLY_URL'], resources: ['cms.pages/join-us.VOLUNTEER_APPLY_URL'] }),
+  'finance.donation-scheme': Object.freeze({ department: 'finance', permission: 'donation-schemes:manage', kind: 'donation-scheme', keyed: true, resources: ['donations.scheme-fields'] }),
 });
 
 export function targetFor(targetKey) {
   return typeof targetKey === 'string' && Object.prototype.hasOwnProperty.call(APPROVAL_TARGETS, targetKey) ? APPROVAL_TARGETS[targetKey] : null;
+}
+
+// A keyed target needs a valid targetRef (a scheme slug); every other target
+// must not have one.
+export function isValidTargetRef(targetKey, targetRef) {
+  const target = targetFor(targetKey);
+  if (!target) return false;
+  if (!target.keyed) return targetRef === undefined || targetRef === null;
+  return isSchemeSlug(targetRef);
+}
+
+// The value of the request's unique `activeTargetKey` while it is pending or
+// applying: one active request per target, or per scheme for a keyed target.
+export function activeTargetKeyFor(targetKey, targetRef) {
+  return targetFor(targetKey)?.keyed ? `${targetKey}:${targetRef}` : targetKey;
 }
 
 function isPlainObject(value) {
@@ -142,6 +173,8 @@ export function validateProposal(targetKey, proposed) {
       if (v !== null && !isSafeHttpsUrl(v)) return fail('VOLUNTEER_APPLY_URL must be an https URL or null');
       return { ok: true, value: { VOLUNTEER_APPLY_URL: v } };
     }
+    case 'finance.donation-scheme':
+      return validateSchemeProposal(proposed);
     default:
       return fail('unknown target');
   }
@@ -158,9 +191,15 @@ function pick(source, keys) {
 
 // Reads the target's current state. For settings, the stored field (or the
 // schema default when no settings document exists); for CMS, the target
-// sections in published data and in the pending draft.
-export async function readTargetState(targetKey) {
+// sections in published data and in the pending draft; for a donation
+// scheme, every versioned field of the scheme named by targetRef (read raw,
+// so the internal evidence fields are available and nothing is defaulted).
+export async function readTargetState(targetKey, targetRef) {
   const target = targetFor(targetKey);
+  if (target.kind === 'donation-scheme') {
+    const doc = isSchemeSlug(targetRef) ? await DonationSchemeModel.collection.findOne({ slug: targetRef }) : null;
+    return { target, doc, current: schemeState(doc), operationIds: doc?.recentOperationIds || [], fenceEpoch: currentFenceEpoch(doc) };
+  }
   if (target.kind === 'settings') {
     const doc = await SiteSettingsModel.findOne({}).lean();
     const source = doc || new SiteSettingsModel().toObject();
@@ -187,6 +226,7 @@ export function proposalFingerprint({ targetKey, proposedValue, baseVersion }) {
 // True when applying the proposal would change nothing.
 export function isNoOp(targetKey, current, proposed) {
   const target = targetFor(targetKey);
+  if (target.kind === 'donation-scheme') return isSchemeNoOp(current, proposed);
   if (target.kind === 'settings') {
     if (target.field === 'donationBankDetails') return Object.keys(proposed).every((k) => isDeepStrictEqual((current || {})[k] ?? null, proposed[k]));
     return isDeepStrictEqual(current ?? null, proposed);
@@ -206,7 +246,11 @@ export function isAttributablyApplied(state, operationIds) {
   return (operationIds || []).some((id) => id && evidence.has(id));
 }
 
-function targetDocument(target) {
+function targetDocument(target, targetRef) {
+  if (target.kind === 'donation-scheme') {
+    if (!isSchemeSlug(targetRef)) throw new Error('A donation scheme target needs a valid scheme slug.');
+    return { collection: DonationSchemeModel.collection, filter: { slug: targetRef } };
+  }
   return target.kind === 'settings'
     ? { collection: SiteSettingsModel.collection, filter: {} }
     : { collection: ContentModel.collection, filter: { type: target.type } };
@@ -215,14 +259,14 @@ function targetDocument(target) {
 // RCV-003: fences one application attempt on its target, so a delayed write
 // of that attempt can never land after the request is released or settled.
 // Returns 'fenced', 'applied' (the attempt's write landed first) or 'missing'.
-export async function fenceAttempt(targetKey, operationId) {
-  const { collection, filter } = targetDocument(targetFor(targetKey));
+export async function fenceAttempt(targetKey, operationId, targetRef) {
+  const { collection, filter } = targetDocument(targetFor(targetKey), targetRef);
   return fenceOperation(collection, filter, operationId);
 }
 
 // RCV-002: removes a finalised request's evidence from its target.
 export async function releaseRequestEvidence(request) {
-  const { collection, filter } = targetDocument(targetFor(request.targetKey));
+  const { collection, filter } = targetDocument(targetFor(request.targetKey), request.targetRef);
   await releaseOperationEvidence(collection, filter, [request.applyOperationId, ...(request.priorOperationIds || [])]);
 }
 
@@ -235,17 +279,40 @@ const MAX_APPLY_ATTEMPTS = 3;
 // (nothing is partially applied: each path is a single conditional write,
 // CMS revisions are written first and removed if the write does not match).
 export async function applyProposal(request) {
-  const { targetKey, proposedValue, baseVersion } = request;
+  const { targetKey, proposedValue, baseVersion, targetRef } = request;
   const target = targetFor(targetKey);
   for (let attempt = 1; attempt <= MAX_APPLY_ATTEMPTS; attempt += 1) {
     // eslint-disable-next-line no-await-in-loop
-    const state = await readTargetState(targetKey);
+    const state = await readTargetState(targetKey, targetRef);
     // RCV-003/RCV-005: the target was fenced after this attempt captured its
     // epoch (at claim); it must not write. A request claimed without a
     // captured epoch is treated the same way. The caller releases or settles
     // the attempt from the evidence.
     if (!Number.isInteger(request.targetFenceEpoch) || state.fenceEpoch !== request.targetFenceEpoch) throw operationFencedError();
     if (targetVersion(targetKey, state.current) !== baseVersion) return 'stale';
+
+    if (target.kind === 'donation-scheme') {
+      // One conditional write: it matches only while every versioned field
+      // still holds the value read above (the reviewed version), the attempt
+      // has not been fenced and its evidence is not already present; the
+      // evidence is written in the same update. Slug, payment configuration
+      // and image are never in proposedValue (validated again before this).
+      const { doc } = state;
+      if (!doc) return 'stale';
+      // eslint-disable-next-line no-await-in-loop
+      const result = await DonationSchemeModel.collection.updateOne(
+        {
+          _id: doc._id,
+          slug: targetRef,
+          recentOperationIds: { $ne: request.applyOperationId },
+          ...fenceEpochFilter(request.targetFenceEpoch),
+          $expr: { $and: unchangedSchemeConditions(doc) },
+        },
+        { $set: { ...proposedValue, updatedAt: new Date() }, ...operationPushUpdate(request.applyOperationId) }
+      );
+      if (result.matchedCount === 1) return 'applied';
+      continue;
+    }
 
     if (target.kind === 'settings') {
       let { doc } = state;

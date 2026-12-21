@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { useAdminAuth } from '@/lib/AdminAuthContext';
 import { hasPermission } from '@/lib/adminAccess';
 import { apiErrorMessage, formatDateTime, formatMoney, saveBlob } from '@/lib/departmentFormat';
+import { RECEIPT_RESEND_PERMISSION, canRetryReceiptDelivery, resendOutcomeMessage } from '@/lib/receiptResend';
 import { StateBlock } from '@/components/admin/ui/StateBlock';
 import { Card } from '@/components/admin/ui/Card';
 import { DepartmentFrame } from '@/components/admin/departments/DepartmentFrame';
@@ -24,12 +25,35 @@ function Row({ label, children }) {
 // regenerated. A download control appears only when the server reports a
 // stored original AND the session holds receipts:download; the server
 // checks both again (and verifies the stored file's integrity).
+// Retrying delivery of an undelivered receipt (receipts:resend) is offered
+// only for a verified payment whose receipt is pending or failed; the server
+// re-checks eligibility, the cooldown and the rate limit, and returns
+// delivery statuses only.
 function ReceiptPanel({ donation }) {
-  const { apiFetchBlob, profile } = useAdminAuth();
+  const { apiFetch, apiFetchBlob, profile } = useAdminAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const receipt = donation.receipt || {};
+  const [resending, setResending] = useState(false);
+  const [resendNotice, setResendNotice] = useState(null);
+  const [delivery, setDelivery] = useState(null);
+  const receipt = { ...(donation.receipt || {}), ...(delivery || {}) };
   const canDownload = receipt.copyDownloadable === true && hasPermission(profile, 'receipts:download');
+  const canResend = hasPermission(profile, RECEIPT_RESEND_PERMISSION) && canRetryReceiptDelivery({ ...donation, receipt });
+
+  const resend = async () => {
+    setResending(true);
+    setError(null);
+    setResendNotice(null);
+    try {
+      const outcome = await apiFetch(`/admin/donations/${donation._id}/resend-receipt`, { method: 'POST', body: {} });
+      setDelivery(outcome.receipt);
+      setResendNotice(resendOutcomeMessage(outcome.result));
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    } finally {
+      setResending(false);
+    }
+  };
 
   const download = async () => {
     setBusy(true);
@@ -62,6 +86,21 @@ function ReceiptPanel({ donation }) {
         <button type="button" onClick={download} disabled={busy} className="mt-3 rounded-lg bg-vyoma-blue px-4 py-2 font-sans text-sm font-semibold text-white disabled:opacity-60">
           {busy ? 'Preparing…' : 'Download original receipt'}
         </button>
+      )}
+      {canResend && (
+        <button
+          type="button"
+          onClick={resend}
+          disabled={resending}
+          className="ml-0 mt-3 rounded-lg border border-vyoma-blue/40 bg-white px-4 py-2 font-sans text-sm font-semibold text-vyoma-blue disabled:opacity-60 sm:ml-2"
+        >
+          {resending ? 'Sending…' : 'Retry receipt delivery'}
+        </button>
+      )}
+      {resendNotice && (
+        <p role="status" className="mt-2 font-sans text-sm text-charcoal/85">
+          {resendNotice}
+        </p>
       )}
       {error && (
         <p role="alert" className="mt-2 font-sans text-sm text-admin-destructive">

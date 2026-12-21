@@ -16,6 +16,8 @@ import {
   CMS_PUBLISH_PERMISSIONS,
   dispatchCms,
   listContentTypesForDepartment,
+  listContentCoverageForDepartment,
+  contentCoverageNotApplicable,
   getContentForDepartment,
   saveDraftSectionsForDepartment,
   previewContentForDepartment,
@@ -40,6 +42,8 @@ export const contentAdminRouter = Router();
 // from the caller's role and permissions. Unpublish and whole-document
 // revision restore are unchanged and remain content:write only.
 contentAdminRouter.get('/types', requireAnyPermission(...CMS_READ_PERMISSIONS), dispatchCms('read', listContentTypes, listContentTypesForDepartment));
+// Additive, read-only: configured department ownership vs existing pages.
+contentAdminRouter.get('/types/coverage', requireAnyPermission(...CMS_READ_PERMISSIONS), dispatchCms('read', contentCoverageNotApplicable, listContentCoverageForDepartment));
 contentAdminRouter.get('/', requireAnyPermission(...CMS_READ_PERMISSIONS), dispatchCms('read', getAdminContent, getContentForDepartment));
 contentAdminRouter.put('/', requireAnyPermission(...CMS_DRAFT_PERMISSIONS), dispatchCms('write', upsertDraftContent, saveDraftSectionsForDepartment));
 contentAdminRouter.get('/preview', requireAnyPermission(...CMS_READ_PERMISSIONS), dispatchCms('read', previewContent, previewContentForDepartment));

@@ -1,6 +1,6 @@
 'use client';
 
-import { formatMoney, formatDateTime, humanizeKey, isUnavailable, seriesByCurrency } from '@/lib/departmentFormat';
+import { formatMoney, formatDateTime, humanizeKey, isUnavailable, seriesByCurrency, dailyActivitySlots, barHeightPercent, indiaDay } from '@/lib/departmentFormat';
 
 // Renders the real department dashboard API response. Every value shown is
 // a value the API returned; a metric the API reports as unavailable is
@@ -136,25 +136,37 @@ export function CurrencyTotals({ rows, label }) {
 }
 
 // Daily verified donation activity: a simple bar chart per currency (no
-// chart library), with an accessible table equivalent.
-export function ActivityChart({ rows, days }) {
+// chart library), with an accessible table equivalent. One fixed slot per
+// calendar day of the window (lib/departmentFormat.js dailyActivitySlots),
+// so a single active day is one narrow bar, not the whole chart.
+export function ActivityChart({ rows, days, asOf }) {
   const series = seriesByCurrency(rows);
   if (!series.length) return <p className="font-sans text-sm text-charcoal/75">No verified donations in the last {days} days.</p>;
+  const endDay = indiaDay(asOf);
   return (
     <div className="flex flex-col gap-5">
-      {series.map(({ currency, points, max }) => (
+      {series.map(({ currency, points, max }) => {
+        const slots = dailyActivitySlots(points, { days, endDay });
+        return (
         <figure key={currency}>
           <figcaption className="mb-2 font-sans text-xs font-bold uppercase tracking-wide text-charcoal/70">{currency} per day</figcaption>
-          <div className="flex h-32 items-end gap-1" aria-hidden="true">
-            {points.map((p) => (
+          <div className="flex h-32 items-end gap-1 border-b border-[var(--border-subtle)]" aria-hidden="true">
+            {slots.map((s) => (
               <div
-                key={p.day}
-                title={`${p.day}: ${formatMoney(p.amount, currency)} (${p.donations})`}
-                className="min-w-[6px] flex-1 rounded-t bg-vyoma-blue"
-                style={{ height: `${max > 0 ? Math.max(4, Math.round((p.amount / max) * 100)) : 4}%` }}
-              />
+                key={s.day}
+                title={s.hasData ? `${s.day}: ${formatMoney(s.amount, currency)} (${s.donations})` : `${s.day}: none`}
+                className="flex h-full min-w-[4px] flex-1 items-end"
+              >
+                <div className="w-full rounded-t bg-vyoma-blue" style={{ height: `${barHeightPercent(s.amount, max)}%` }} />
+              </div>
             ))}
           </div>
+          {slots.length > 0 && (
+            <div className="mt-1 flex justify-between font-sans text-[11px] text-charcoal/70" aria-hidden="true">
+              <span>{slots[0].day}</span>
+              <span>{slots[slots.length - 1].day}</span>
+            </div>
+          )}
           {/* sr-only on a wrapper: a table cannot shrink to 1px, so an sr-only table would still widen the page. */}
           <div className="sr-only">
             <table>
@@ -171,7 +183,8 @@ export function ActivityChart({ rows, days }) {
             </table>
           </div>
         </figure>
-      ))}
+        );
+      })}
     </div>
   );
 }

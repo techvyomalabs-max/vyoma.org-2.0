@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 // A department administrator's request to change an approval-controlled
-// setting or CMS section, reviewed by a Super Admin.
+// setting, CMS section or donation scheme, reviewed by a Super Admin.
 //
 // States and the only allowed transitions (enforced by conditional updates
 // in approval.service.js):
@@ -14,13 +14,17 @@ import mongoose from 'mongoose';
 // approved, rejected, cancelled and stale are final and never modified.
 //
 // `activeTargetKey` is set only while a request is pending or applying, and
-// is backed by a unique sparse index: at most one active request per target.
+// is backed by a unique sparse index: at most one active request per target
+// (per scheme for the keyed donation-scheme target: "<targetKey>:<slug>").
 export const CHANGE_REQUEST_STATUSES = Object.freeze(['pending', 'applying', 'approved', 'rejected', 'cancelled', 'stale']);
 export const FINAL_STATUSES = Object.freeze(['approved', 'rejected', 'cancelled', 'stale']);
 
 const changeRequestSchema = new mongoose.Schema(
   {
     targetKey: { type: String, required: true },
+    // Keyed targets only (a donation scheme): the permanent slug of the one
+    // record this request changes. Absent for every other target.
+    targetRef: { type: String },
     department: { type: String, required: true, enum: ['finance', 'marketing', 'hr'] },
     requestedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     requestedByEmail: { type: String, required: true },

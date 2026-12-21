@@ -14,7 +14,7 @@ import { MetricCard, CurrencyTotals, ActivityChart, UnavailableNote } from '@/co
 // added to it except per-currency formatting.
 const FINANCE_FEATURED = new Set(['successfulDonations', 'recentActivity']);
 
-function FinanceHighlights({ metrics }) {
+function FinanceHighlights({ metrics, asOf }) {
   const successful = metrics.successfulDonations;
   const counts = metrics.donationsByStatus?.byStatus || {};
   const verified = (counts.paid_verified ?? 0) + (counts.receipt_sent ?? 0);
@@ -51,7 +51,7 @@ function FinanceHighlights({ metrics }) {
         <h2 id="activity" className="mb-3 font-sans text-sm font-bold text-charcoal">
           Donation activity (verified, per day, India time)
         </h2>
-        <ActivityChart rows={metrics.recentActivity?.successfulByDay} days={metrics.recentActivity?.days ?? 14} />
+        <ActivityChart rows={metrics.recentActivity?.successfulByDay} days={metrics.recentActivity?.days ?? 14} asOf={asOf} />
       </section>
     </div>
   );
@@ -86,7 +86,7 @@ function Overview() {
       {data && (
         <div className="flex min-w-0 flex-col gap-6">
           <p className="font-sans text-xs text-charcoal/70">Figures as of {formatDateTime(data.generatedAt)}. Recent figures cover the last {data.windowDays} days.</p>
-          {department === 'finance' && <FinanceHighlights metrics={metrics} />}
+          {department === 'finance' && <FinanceHighlights metrics={metrics} asOf={data.generatedAt} />}
           {shortcuts.length > 0 && (
             <nav aria-label="Department shortcuts" className="flex flex-wrap gap-2">
               {shortcuts.map((s) => (

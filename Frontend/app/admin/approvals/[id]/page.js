@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { useAdminAuth } from '@/lib/AdminAuthContext';
 import { RequireAdminAuth } from '@/components/admin/RequireAdminAuth';
 import { targetByKey, statusInfo, decisionState, decisionBody } from '@/lib/approvalWorkflow';
+import { requestTargetLabel, schemeReviewRows } from '@/lib/donationSchemeProposal';
 import { DEPARTMENTS } from '@/lib/adminAccess';
 import { apiErrorMessage, formatDateTime } from '@/lib/departmentFormat';
 import { StateBlock } from '@/components/admin/ui/StateBlock';
@@ -14,12 +15,51 @@ import { GenericValueEditor } from '@/components/admin/departments/GenericValueE
 
 // Super Admin review of one change request.
 // - Current and proposed values side by side (current value from the
-//   server's review data).
+//   server's review data). Donation scheme requests show a field-by-field
+//   before/after table for the named scheme, with its other fields
+//   (including payment configuration) as read-only context.
 // - Approve/reject send the fingerprint of the request AS LOADED; if the
 //   request changed meanwhile the server refuses it (FINGERPRINT_MISMATCH).
 // - One decision at a time: the buttons lock while a decision is in flight.
 // - APPROVAL_APPLY_UNRESOLVED locks all decisions until the request is
 //   reloaded and the server shows it settled (no longer 'applying').
+// Field-by-field before/after for a donation scheme request. "Before" is the
+// scheme's CURRENT value from the server's review data, so a change made
+// since the request was submitted is visible here (and the request is then
+// out of date: approving it applies nothing).
+function SchemeReview({ request }) {
+  const rows = schemeReviewRows(request.currentValue, request.proposedValue);
+  return (
+    <section className="overflow-x-auto rounded-md border border-[var(--border-subtle)] bg-white p-4 shadow-card" aria-labelledby="scheme-diff">
+      <h3 id="scheme-diff" className="mb-2 font-sans text-xs font-bold uppercase tracking-wide text-charcoal/70">
+        Scheme {request.targetRef}: current and proposed values
+      </h3>
+      {request.currentValue == null && <p className="mb-2 font-sans text-sm text-admin-destructive">The scheme could not be found. Approving will not apply anything.</p>}
+      <table className="w-full border-collapse font-sans text-sm">
+        <thead>
+          <tr className="text-left text-xs uppercase tracking-wide text-charcoal/70">
+            <th scope="col" className="border-b border-[var(--border-subtle)] py-1.5 pr-3">Field</th>
+            <th scope="col" className="border-b border-[var(--border-subtle)] py-1.5 pr-3">Current</th>
+            <th scope="col" className="border-b border-[var(--border-subtle)] py-1.5">Proposed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.field} className={row.changed ? 'bg-amber-gold/15' : ''}>
+              <th scope="row" className="border-b border-[var(--border-subtle)] py-1.5 pr-3 text-left align-top font-semibold text-charcoal">
+                {row.label}
+                {row.proposed ? (row.changed ? ' (changed)' : ' (unchanged)') : ''}
+              </th>
+              <td className="whitespace-pre-wrap break-words border-b border-[var(--border-subtle)] py-1.5 pr-3 align-top text-charcoal/80">{row.before}</td>
+              <td className="whitespace-pre-wrap break-words border-b border-[var(--border-subtle)] py-1.5 align-top text-charcoal">{row.proposed ? row.after : <span className="text-charcoal/60">not part of this request</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 function Review() {
   const { apiFetch } = useAdminAuth();
   const params = useParams();
@@ -87,7 +127,7 @@ function Review() {
             ← All requests
           </Link>
           <div className="rounded-md border border-[var(--border-subtle)] bg-white p-4 shadow-card">
-            <h2 className="font-sans text-lg font-bold text-vyoma-blue-darker">{target?.label || request.targetKey}</h2>
+            <h2 className="font-sans text-lg font-bold text-vyoma-blue-darker">{requestTargetLabel(request, target)}</h2>
             <p className="mt-1 font-sans text-sm text-charcoal/80">
               {DEPARTMENTS[request.department]?.label} · requested by {request.requestedByEmail} on {formatDateTime(request.createdAt)}
             </p>
@@ -101,20 +141,24 @@ function Review() {
               </p>
             )}
           </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <section className="rounded-md border border-[var(--border-subtle)] bg-white p-4 shadow-card" aria-labelledby="current">
-              <h3 id="current" className="mb-2 font-sans text-xs font-bold uppercase tracking-wide text-charcoal/70">
-                Current value
-              </h3>
-              <GenericValueEditor value={request.currentValue ?? null} onChange={() => {}} path="current" readOnly />
-            </section>
-            <section className="rounded-md border border-vyoma-blue/30 bg-white p-4 shadow-card" aria-labelledby="proposed">
-              <h3 id="proposed" className="mb-2 font-sans text-xs font-bold uppercase tracking-wide text-vyoma-blue">
-                Proposed value
-              </h3>
-              <GenericValueEditor value={request.proposedValue} onChange={() => {}} path="proposed" readOnly />
-            </section>
-          </div>
+          {target?.kind === 'donation-scheme' ? (
+            <SchemeReview request={request} />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <section className="rounded-md border border-[var(--border-subtle)] bg-white p-4 shadow-card" aria-labelledby="current">
+                <h3 id="current" className="mb-2 font-sans text-xs font-bold uppercase tracking-wide text-charcoal/70">
+                  Current value
+                </h3>
+                <GenericValueEditor value={request.currentValue ?? null} onChange={() => {}} path="current" readOnly />
+              </section>
+              <section className="rounded-md border border-vyoma-blue/30 bg-white p-4 shadow-card" aria-labelledby="proposed">
+                <h3 id="proposed" className="mb-2 font-sans text-xs font-bold uppercase tracking-wide text-vyoma-blue">
+                  Proposed value
+                </h3>
+                <GenericValueEditor value={request.proposedValue} onChange={() => {}} path="proposed" readOnly />
+              </section>
+            </div>
+          )}
 
           <div className="flex flex-col gap-3 rounded-md border border-[var(--border-subtle)] bg-white p-4 shadow-card">
             {!state.allowed && state.reason && <p className="font-sans text-sm text-charcoal/80">{state.reason}</p>}

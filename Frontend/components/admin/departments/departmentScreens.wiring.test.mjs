@@ -57,14 +57,18 @@ test('the session profile comes from GET /auth/me and is never persisted in brow
   assert.match(read('app/admin/login/page.js'), /sessionNotice/);
 });
 
-test('department screens never offer permanent deletion, refunds, payment-status changes, scheme changes, resends or receipt regeneration', () => {
+test('department screens never offer permanent deletion, refunds, payment-status changes, scheme changes or receipt regeneration; receipt delivery retry only on the Finance transaction screen', () => {
+  const RESEND_ALLOWED = `${deptDir}/transactions/[id]/page.js`;
   for (const file of [...DEPT_PAGES, 'components/admin/departments/DepartmentFrame.jsx']) {
     const src = code(file);
     assert.doesNotMatch(src, /method: 'DELETE'/, file);
     assert.doesNotMatch(src, /onDelete=/, file);
-    assert.doesNotMatch(src, /resend-receipt|refund|\/admin\/donations\/schemes', \{ method/, file);
+    assert.doesNotMatch(src, /refund|\/admin\/donations\/schemes', \{ method/, file);
+    if (file !== RESEND_ALLOWED) assert.doesNotMatch(src, /resend-receipt/, file);
     assert.doesNotMatch(src, /method: 'PATCH'/, file);
   }
+  // The retry is gated by receipts:resend and an eligible receipt (server re-checks).
+  assert.match(code(RESEND_ALLOWED), /hasPermission\(profile, RECEIPT_RESEND_PERMISSION\) && canRetryReceiptDelivery/);
   const library = read('components/admin/media/MediaLibrary.jsx');
   assert.match(library, /\{onDelete && \(/, 'delete control only when the caller allows deletion');
   assert.match(read('app/admin/media/page.js'), /onDelete=\{handleDelete\}|onDelete=/, 'the core media screen keeps deletion');

@@ -106,7 +106,10 @@ test('the real table approves nothing beyond the dashboard baseline in any envir
 
 test('incomplete and analytics permissions cannot be approved; Finance, Marketing and HR v2 are ready for local approval', () => {
   const blocked = Object.entries(DEPARTMENT_PERMISSION_CATALOGUE).filter(([, e]) => e.blockedReason).map(([p]) => p).sort();
-  assert.deepEqual(blocked, ['analytics:export', 'analytics:read', 'analytics:schedules:manage', 'donation-schemes:manage', 'media:shared-images:read', 'receipts:resend']);
+  assert.deepEqual(blocked, [
+    'analytics:export', 'analytics:read', 'analytics:schedules:manage', 'donation-schemes:manage',
+    'hr-records:documents:read', 'hr-records:documents:upload', 'hr-records:read', 'hr-records:write',
+  ]);
   for (const roleKey of ['finance_admin', 'marketing_admin', 'hr_admin']) {
     assert.ok(!findGrantSet(roleKey, 2).permissions.some((p) => blocked.includes(p)), `${roleKey} v2 holds no blocked permission`);
   }
@@ -114,10 +117,14 @@ test('incomplete and analytics permissions cannot be approved; Finance, Marketin
     Object.fromEntries(Object.entries(DEPARTMENT_GRANT_SETS).map(([k, sets]) => [k, sets.map((s) => (k === roleKey && s.version <= version && s.version > 1 ? { ...s, status: 'approved', approvedEnvironments: ['local'] } : s))])),
     []
   );
-  assert.match(validateGrantSets(approve('blog_editor', 2)).join('\n'), /blog_editor v2: "media:shared-images:read" cannot be approved yet/);
-  assert.match(validateGrantSets(approve('finance_admin', 3)).join('\n'), /finance_admin v3: "receipts:resend" cannot be approved yet[\s\S]*"donation-schemes:manage" cannot be approved yet/);
+  assert.equal(validateGrantSets(approve('blog_editor', 2)).length, 0, 'Blog v2 is ready for a later local approval now that shared-image access is enforced');
+  const financeV3 = validateGrantSets(approve('finance_admin', 3)).join('\n');
+  assert.match(financeV3, /finance_admin v3: "donation-schemes:manage" cannot be approved yet/, 'Finance v3 stays blocked until scheme management exists');
+  assert.doesNotMatch(financeV3, /receipts:resend/, 'receipt resend is enforced now');
   assert.match(validateGrantSets(approve('marketing_admin', 4)).join('\n'), /marketing_admin v4: "analytics:read" cannot be approved yet/);
   assert.equal(validateGrantSets(approve('marketing_admin', 3)).length, 0, 'Marketing v3 (no analytics) could be approved separately later');
+  assert.equal(validateGrantSets(approve('hr_admin', 3)).length, 0, 'HR v3 (no employee records) could be approved separately later');
+  assert.match(validateGrantSets(approve('hr_admin', 4)).join('\n'), /hr_admin v4: "hr-records:read" cannot be approved yet/, 'employee records stay blocked');
 });
 
 test('validation refuses approvals without environments, unknown environments and an unapproved baseline', () => {

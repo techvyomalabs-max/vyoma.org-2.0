@@ -1,8 +1,10 @@
 // Approval workflow display logic (no authority here: the server decides
 // who may create, cancel, approve or reject, and re-validates everything).
 //
-// Targets mirror the backend's seven approval targets. Each is offered only
-// to a department session holding the target's change-request permission.
+// Targets mirror the backend's approval targets. Each is offered only to a
+// department session holding the target's permission. A keyed target (a
+// donation scheme) applies to one record named by the request's targetRef;
+// it is proposed from its own screen, not the generic request form.
 
 import { hasPermission } from './adminAccess.js';
 
@@ -16,6 +18,7 @@ export const APPROVAL_TARGETS = Object.freeze([
   { key: 'hr.privacy-policy', department: 'hr', permission: 'cms:change-request', label: 'Privacy Policy', kind: 'cms', type: 'pages/privacy', sections: ['TITLE', 'BODY', 'EFFECTIVE_DATE'] },
   { key: 'hr.terms-and-conditions', department: 'hr', permission: 'cms:change-request', label: 'Terms and Conditions', kind: 'cms', type: 'pages/terms', sections: ['TITLE', 'BODY', 'EFFECTIVE_DATE'] },
   { key: 'hr.volunteer-apply-url', department: 'hr', permission: 'cms:change-request', label: 'Volunteer application URL', kind: 'cms', type: 'pages/join-us', sections: ['VOLUNTEER_APPLY_URL'] },
+  { key: 'finance.donation-scheme', department: 'finance', permission: 'donation-schemes:manage', label: 'Donation scheme', kind: 'donation-scheme', keyed: true },
 ]);
 
 export function targetByKey(key) {

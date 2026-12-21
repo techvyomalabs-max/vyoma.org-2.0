@@ -1,6 +1,7 @@
 import { ContentModel } from '../modules/content/content.model.js';
 import { ContentRevisionModel } from '../modules/content/contentRevision.model.js';
 import { SiteSettingsModel } from '../modules/settings/setting.model.js';
+import { DonationSchemeModel } from '../modules/donations/donationScheme.model.js';
 import { ChangeRequestModel } from '../modules/approvals/changeRequest.model.js';
 import { recoverInterruptedRevisions } from '../modules/content/contentConcurrency.js';
 import { recoverInterruptedApprovals } from '../modules/approvals/approval.service.js';
@@ -35,9 +36,9 @@ export function resolveRecoveryIntervalMs(source = process.env) {
   return Math.min(MAX_RECOVERY_INTERVAL_MS, Math.max(MIN_RECOVERY_INTERVAL_MS, value));
 }
 
-// Removes evidence ids from content and settings documents once nothing
-// references them: no pending revision carries the id and no pending or
-// applying approval request lists it as an attempt. Evidence is always
+// Removes evidence ids from content, settings and donation scheme documents
+// once nothing references them: no pending revision carries the id and no
+// pending or applying approval request lists it as an attempt. Evidence is always
 // written after its referencing record exists (revision first; approval
 // claim first), so an id in use is never removed.
 export async function sweepOperationEvidence({ limit = 200 } = {}) {
@@ -50,6 +51,10 @@ export async function sweepOperationEvidence({ limit = 200 } = {}) {
       .find({ 'recentOperationIds.0': { $exists: true } }, { projection: { recentOperationIds: 1 } })
       .limit(limit)
       .toArray()).map((doc) => ({ collection: SiteSettingsModel.collection, doc })),
+    ...(await DonationSchemeModel.collection
+      .find({ 'recentOperationIds.0': { $exists: true } }, { projection: { recentOperationIds: 1 } })
+      .limit(limit)
+      .toArray()).map((doc) => ({ collection: DonationSchemeModel.collection, doc })),
   ];
   let removed = 0;
   for (const { collection, doc } of targets) {

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { buildCategoryFilter, CATEGORY_KEYS } from '../forms/formCategoryFilter.js';
+import { SCHEME_PROPOSABLE_FIELDS } from '../donations/donationSchemeChanges.js';
 
 // Central department scope definitions: which CMS sections, form
 // submissions, media items and settings fields each department
@@ -389,12 +390,16 @@ export const MEDIA_RULES = deepFreeze({
 
 // List filter for department media. Items without the new department /
 // sharing fields (all existing media) never match: a missing or null
-// department is NOT treated as shared or safe.
-export function buildMediaListFilter(roleKey) {
+// department is NOT treated as shared or safe. Images explicitly shared with
+// the department are included only for a role that may read shared images
+// AND a session holding media:shared-images:read; without the permission
+// (or when no permissions are given) only the department's own media match.
+export const SHARED_IMAGE_READ_PERMISSION = 'media:shared-images:read';
+export function buildMediaListFilter(roleKey, permissions = []) {
   if (!departmentOf(roleKey)) return null;
   const scope = MEDIA_SCOPES[roleKey];
   const clauses = [{ department: scope.department }];
-  if (scope.sharedImageRead) {
+  if (scope.sharedImageRead && Array.isArray(permissions) && permissions.includes(SHARED_IMAGE_READ_PERMISSION)) {
     clauses.push({ kind: 'image', visibility: 'public', sharedWithDepartments: scope.department });
   }
   return { $or: clauses };
@@ -459,6 +464,10 @@ export const CHANGE_CONTROLLED_RESOURCES = deepFreeze([
   { id: 'settings.donationBankDetails', kind: 'settings-field', field: 'donationBankDetails', category: 'bank-details' },
   { id: 'settings.financeContactEmail', kind: 'settings-field', field: 'financeContactEmail', category: 'finance-contact' },
   { id: 'settings.contactInboxEmail', kind: 'settings-field', field: 'contactInboxEmail', category: 'contact-recipient' },
+  // Finance changes to an existing donation scheme (public payment page):
+  // only these fields, never slug, payment configuration or image
+  // (donations/donationSchemeChanges.js).
+  { id: 'donations.scheme-fields', kind: 'donation-scheme-fields', fields: [...SCHEME_PROPOSABLE_FIELDS], category: 'donation-scheme' },
   ...Object.entries(CMS_SECTION_OWNERSHIP).flatMap(([type, sections]) =>
     Object.entries(sections)
       .filter(([, rule]) => rule.changeControl === 'approval')

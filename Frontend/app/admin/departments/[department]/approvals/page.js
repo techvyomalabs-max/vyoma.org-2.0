@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useAdminAuth } from '@/lib/AdminAuthContext';
+import Link from 'next/link';
 import { targetsFor, targetByKey, initialProposal, statusInfo, canCancel } from '@/lib/approvalWorkflow';
+import { requestTargetLabel } from '@/lib/donationSchemeProposal';
 import { apiErrorMessage, buildQuery, formatDateTime } from '@/lib/departmentFormat';
 import { StateBlock } from '@/components/admin/ui/StateBlock';
 import { Pagination } from '@/components/admin/ui/Pagination';
@@ -29,7 +31,10 @@ async function readCurrent(apiFetch, target) {
 
 function NewRequest({ department, onCreated }) {
   const { apiFetch, profile } = useAdminAuth();
-  const targets = targetsFor(profile, department);
+  // Keyed targets (donation schemes) are proposed from their own screen.
+  const allTargets = targetsFor(profile, department);
+  const targets = allTargets.filter((t) => !t.keyed);
+  const keyedTargets = allTargets.filter((t) => t.keyed);
   const [targetKey, setTargetKey] = useState('');
   const [current, setCurrent] = useState(null);
   const [proposal, setProposal] = useState(null);
@@ -71,10 +76,21 @@ function NewRequest({ department, onCreated }) {
     }
   };
 
-  if (!targets.length) return <p className="font-sans text-sm text-charcoal/75">Your role cannot submit change requests yet.</p>;
+  const schemeNotice = keyedTargets.some((t) => t.key === 'finance.donation-scheme') ? (
+    <p className="font-sans text-sm text-charcoal/75">
+      Donation scheme changes are proposed from the{' '}
+      <Link href={`/admin/departments/${department}/schemes`} className="font-semibold text-vyoma-blue underline">
+        Donation schemes
+      </Link>{' '}
+      screen.
+    </p>
+  ) : null;
+
+  if (!targets.length) return schemeNotice || <p className="font-sans text-sm text-charcoal/75">Your role cannot submit change requests yet.</p>;
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 rounded-md border border-[var(--border-subtle)] bg-white p-4 shadow-card" aria-label="New change request">
+      {schemeNotice}
       <label className="flex max-w-md flex-col font-sans text-xs font-semibold text-charcoal/80">
         What do you want to change?
         <select value={targetKey} onChange={(e) => setTargetKey(e.target.value)} className="mt-1 rounded-md border border-[var(--border-subtle)] bg-white px-2 py-1.5 text-sm">
@@ -187,7 +203,7 @@ function Requests() {
               return (
                 <li key={r._id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-white px-4 py-3 shadow-card">
                   <div className="font-sans text-sm text-charcoal">
-                    <div className="font-semibold">{targetByKey(r.targetKey)?.label || r.targetKey}</div>
+                    <div className="font-semibold">{requestTargetLabel(r, targetByKey(r.targetKey))}</div>
                     <div className="text-xs text-charcoal/75">
                       Requested {formatDateTime(r.createdAt)} by {r.requestedByEmail}
                       {r.reviewedAt ? ` · reviewed ${formatDateTime(r.reviewedAt)}` : ''}

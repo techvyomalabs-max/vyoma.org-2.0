@@ -431,11 +431,18 @@ test('assertCommitDevPreviewNotCombined throws only when both commit and devImag
   assert.doesNotThrow(() => assertCommitDevPreviewNotCombined(false, false));
 });
 
+// The child inherits this process's environment, which may include values a
+// developer's local Backend/.env loaded (dotenv never overrides a variable
+// that is already set, even to ''). FRONTEND_PUBLIC_URL is cleared so a
+// local http://localhost value, which src/config/env.js rightly rejects
+// outside development, cannot fail the child at import time under
+// NODE_ENV=staging/production before the guard under test is reached. The
+// HTTPS validation itself is unchanged (an empty value means "not set").
 function runImporterCli(args, nodeEnv) {
   try {
     const output = execFileSync(process.execPath, [IMPORTER_CLI_PATH, ...args], {
       encoding: 'utf8',
-      env: { ...process.env, NODE_ENV: nodeEnv, MONGODB_URI: '', ALLOW_LOCAL_DEV_DEFAULTS: '' },
+      env: { ...process.env, NODE_ENV: nodeEnv, MONGODB_URI: '', ALLOW_LOCAL_DEV_DEFAULTS: '', FRONTEND_PUBLIC_URL: '' },
       timeout: 10000,
       stdio: ['ignore', 'pipe', 'pipe'],
     });

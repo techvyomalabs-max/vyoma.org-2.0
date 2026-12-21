@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAdminAuth } from '@/lib/AdminAuthContext';
 import { RequireAdminAuth } from '@/components/admin/RequireAdminAuth';
 import { APPROVAL_TARGETS, targetByKey, statusInfo } from '@/lib/approvalWorkflow';
+import { requestTargetLabel } from '@/lib/donationSchemeProposal';
 import { DEPARTMENTS } from '@/lib/adminAccess';
 import { apiErrorMessage, buildQuery, formatDateTime } from '@/lib/departmentFormat';
 import { StateBlock } from '@/components/admin/ui/StateBlock';
@@ -93,7 +94,7 @@ function ApprovalList() {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-white px-4 py-3 shadow-card hover:bg-sky-mist/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-vyoma-blue"
               >
                 <span className="font-sans text-sm text-charcoal">
-                  <span className="font-semibold">{targetByKey(r.targetKey)?.label || r.targetKey}</span>
+                  <span className="font-semibold">{requestTargetLabel(r, targetByKey(r.targetKey))}</span>
                   <span className="block text-xs text-charcoal/75">
                     {DEPARTMENTS[r.department]?.label} · {r.requestedByEmail} · {formatDateTime(r.createdAt)}
                   </span>

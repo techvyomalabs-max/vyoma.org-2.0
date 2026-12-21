@@ -111,10 +111,14 @@ test('department media lists exclude all existing media without an explicit depa
   }
 });
 
-test('each department sees only its own media; the Blog Editor also sees explicitly shared public images', async () => {
-  assert.deepEqual(await labels(media, buildMediaListFilter('finance_admin')), ['finance-pdf']);
-  assert.deepEqual(await labels(media, buildMediaListFilter('hr_admin')), ['hr-image', 'shared-with-blog-but-private']);
-  assert.deepEqual(await labels(media, buildMediaListFilter('marketing_admin')), []);
-  assert.deepEqual(await labels(media, buildMediaListFilter('blog_editor')), ['blog-image', 'shared-with-blog']);
+test('each department sees only its own media; the Blog Editor also sees explicitly shared public images only with media:shared-images:read', async () => {
+  const shared = ['media:department:read', 'media:shared-images:read'];
+  assert.deepEqual(await labels(media, buildMediaListFilter('finance_admin', shared)), ['finance-pdf'], 'the permission never widens other departments');
+  assert.deepEqual(await labels(media, buildMediaListFilter('hr_admin', shared)), ['hr-image', 'shared-with-blog-but-private']);
+  assert.deepEqual(await labels(media, buildMediaListFilter('marketing_admin', shared)), []);
+  assert.deepEqual(await labels(media, buildMediaListFilter('blog_editor', shared)), ['blog-image', 'shared-with-blog']);
+  assert.deepEqual(await labels(media, buildMediaListFilter('blog_editor', ['media:department:read'])), ['blog-image'], 'no shared images without the permission');
+  assert.deepEqual(await labels(media, buildMediaListFilter('blog_editor')), ['blog-image'], 'no permissions given: fail closed');
+  assert.deepEqual(await labels(media, buildMediaListFilter('blog_editor', '*')), ['blog-image'], 'a malformed permission list is ignored');
   assert.equal(buildMediaListFilter('admin'), null);
 });

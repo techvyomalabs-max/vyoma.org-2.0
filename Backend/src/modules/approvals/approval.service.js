@@ -14,6 +14,8 @@ import {
   applyProposal,
   fenceAttempt,
   releaseRequestEvidence,
+  isValidTargetRef,
+  activeTargetKeyFor,
 } from './approvalTargets.js';
 import { ApiError } from '../../utils/apiResponse.js';
 import { recordAudit } from '../audit/audit.service.js';
@@ -42,21 +44,27 @@ async function audit(actor, action, request, details = {}, req = null) {
     action,
     targetType: 'ChangeRequest',
     targetId: request._id,
-    details: { targetKey: request.targetKey, department: request.department, ...details },
+    details: { targetKey: request.targetKey, ...(request.targetRef ? { targetRef: request.targetRef } : {}), department: request.department, ...details },
     req,
   });
 }
 
-export async function createChangeRequest({ user, department, targetKey, proposedValue, clientBaseVersion, req }) {
+// targetRef: for a keyed target (a donation scheme), the slug of the one
+// existing record the request changes; absent for every other target.
+export async function createChangeRequest({ user, department, targetKey, targetRef, proposedValue, clientBaseVersion, req }) {
   const target = targetFor(targetKey);
   if (!target || target.department !== department || !(user.permissions || []).includes(target.permission)) {
     throw new ApiError(403, 'TARGET_FORBIDDEN', 'Your role cannot request changes to this target.');
   }
+  if (!isValidTargetRef(targetKey, targetRef)) {
+    throw new ApiError(422, 'VALIDATION_ERROR', target.keyed ? 'targetRef (an existing scheme slug) is required.' : 'targetRef is not accepted for this target.');
+  }
   const validation = validateProposal(targetKey, proposedValue);
   if (!validation.ok) throw new ApiError(422, 'VALIDATION_ERROR', `Invalid proposal: ${validation.reason}.`);
 
-  const state = await readTargetState(targetKey);
+  const state = await readTargetState(targetKey, targetRef);
   if (target.kind === 'cms' && !state.doc) throw new ApiError(404, 'CONTENT_NOT_FOUND', 'The target content does not exist.');
+  if (target.kind === 'donation-scheme' && !state.doc) throw new ApiError(404, 'SCHEME_NOT_FOUND', 'The donation scheme does not exist.');
   const baseVersion = targetVersion(targetKey, state.current);
   if (clientBaseVersion !== undefined && clientBaseVersion !== baseVersion) {
     throw new ApiError(409, 'TARGET_CHANGED', 'The target changed since you loaded it. Reload and submit again.', { baseVersion });
@@ -67,6 +75,7 @@ export async function createChangeRequest({ user, department, targetKey, propose
   try {
     request = await ChangeRequestModel.create({
       targetKey,
+      ...(target.keyed ? { targetRef } : {}),
       department,
       requestedBy: user.id,
       requestedByEmail: user.email,
@@ -74,13 +83,16 @@ export async function createChangeRequest({ user, department, targetKey, propose
       baseVersion,
       proposalFingerprint: proposalFingerprint({ targetKey, proposedValue: validation.value, baseVersion }),
       status: 'pending',
-      activeTargetKey: targetKey,
+      activeTargetKey: activeTargetKeyFor(targetKey, targetRef),
     });
   } catch (err) {
     if (err?.code === 11000) throw new ApiError(409, 'PENDING_REQUEST_EXISTS', 'A request for this target is already pending.');
     throw err;
   }
-  await audit({ _id: user.id, email: user.email }, 'approval.requested', request, { requestId: String(request._id), proposalFingerprint: request.proposalFingerprint }, req);
+  // Field names only (never values) for keyed targets, so the audit trail
+  // shows which scheme fields a request touched.
+  const proposedFields = target.keyed ? { proposedFields: Object.keys(validation.value).sort() } : {};
+  await audit({ _id: user.id, email: user.email }, 'approval.requested', request, { requestId: String(request._id), proposalFingerprint: request.proposalFingerprint, ...proposedFields }, req);
   return request.toObject();
 }
 
@@ -227,9 +239,9 @@ export async function approveChangeRequest({ reviewer, id, fingerprint, req }) {
   // RCV-005: capture the target's fence epoch BEFORE claiming, so any fence
   // after this point (including one for this very attempt after its lease
   // expires) invalidates every write of this attempt.
-  const pendingRequest = await ChangeRequestModel.findById(_id, { targetKey: 1 }).lean();
+  const pendingRequest = await ChangeRequestModel.findById(_id, { targetKey: 1, targetRef: 1 }).lean();
   if (!pendingRequest) throw notFound();
-  const targetFenceEpoch = (await readTargetState(pendingRequest.targetKey)).fenceEpoch;
+  const targetFenceEpoch = (await readTargetState(pendingRequest.targetKey, pendingRequest.targetRef)).fenceEpoch;
   const now = new Date();
   const claimed = await ChangeRequestModel.findOneAndUpdate(
     { _id, status: 'pending', proposalFingerprint: fingerprint, requestedBy: { $ne: new mongoose.Types.ObjectId(reviewer.id) } },
@@ -253,7 +265,7 @@ export async function approveChangeRequest({ reviewer, id, fingerprint, req }) {
   // An earlier attempt may already have reached the target (for example its
   // response was lost). Never apply twice.
   if (claimed.priorOperationIds?.length) {
-    const state = await readTargetState(claimed.targetKey);
+    const state = await readTargetState(claimed.targetKey, claimed.targetRef);
     if (isAttributablyApplied(state, claimed.priorOperationIds)) {
       const applied = await finishAttempt(claimed, 'approved', { appliedAt: new Date() });
       await audit(actor, 'approval.applied', applied || claimed, { requestId: String(claimed._id), outcome: 'applied-by-earlier-attempt' }, req);
@@ -279,7 +291,7 @@ export async function approveChangeRequest({ reviewer, id, fingerprint, req }) {
     // The outcome is decided ONLY from this attempt's durable identity.
     let state = null;
     try {
-      state = await readTargetState(claimed.targetKey);
+      state = await readTargetState(claimed.targetKey, claimed.targetRef);
     } catch {
       state = null;
     }
@@ -288,7 +300,7 @@ export async function approveChangeRequest({ reviewer, id, fingerprint, req }) {
     let landed = Boolean(state && isAttributablyApplied(state, [claimed.applyOperationId]));
     let fenced = false;
     if (state && !landed) {
-      const fence = await fenceAttempt(claimed.targetKey, claimed.applyOperationId).catch(() => null);
+      const fence = await fenceAttempt(claimed.targetKey, claimed.applyOperationId, claimed.targetRef).catch(() => null);
       landed = fence === 'applied';
       fenced = fence === 'fenced' || fence === 'missing';
     }
@@ -353,10 +365,10 @@ export async function recoverInterruptedApprovals({ now = new Date(), limit = 10
 }
 
 async function recoverOneApproval(request) {
-  const state = await readTargetState(request.targetKey);
+  const state = await readTargetState(request.targetKey, request.targetRef);
   const attemptIds = [request.applyOperationId, ...(request.priorOperationIds || [])];
   let applied = isAttributablyApplied(state, attemptIds);
-  if (!applied) applied = (await fenceAttempt(request.targetKey, request.applyOperationId)) === 'applied';
+  if (!applied) applied = (await fenceAttempt(request.targetKey, request.applyOperationId, request.targetRef)) === 'applied';
   let status;
   let result;
   if (applied) {
@@ -385,6 +397,6 @@ async function recoverOneApproval(request) {
 }
 
 export async function currentStateForReview(request) {
-  const state = await readTargetState(request.targetKey);
+  const state = await readTargetState(request.targetKey, request.targetRef);
   return { current: state.current, isCurrent: targetVersion(request.targetKey, state.current) === request.baseVersion };
 }

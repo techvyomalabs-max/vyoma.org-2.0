@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAdminAuth } from '@/lib/AdminAuthContext';
 import { hasPermission } from '@/lib/adminAccess';
+import { departmentMediaUploadRules } from '@/lib/departmentMediaRules';
 import { apiErrorMessage, buildQuery } from '@/lib/departmentFormat';
 import { StateBlock } from '@/components/admin/ui/StateBlock';
 import { Pagination } from '@/components/admin/ui/Pagination';
@@ -22,7 +23,10 @@ const LIMIT = 24;
 function Media() {
   const department = useDepartmentParam();
   const { apiFetch, apiFetchWithMeta, profile } = useAdminAuth();
-  const canUpload = hasPermission(profile, 'media:department:upload');
+  // Accept list and guidance follow this department's server upload rules
+  // (mirrored in lib/departmentMediaRules.js); the server still decides.
+  const uploadRules = departmentMediaUploadRules(department);
+  const canUpload = Boolean(uploadRules) && hasPermission(profile, 'media:department:upload');
   const [query, setQuery] = useState('');
   const [applied, setApplied] = useState('');
   const [page, setPage] = useState(1);
@@ -76,7 +80,15 @@ function Media() {
           <p className="mb-2 font-sans text-xs text-charcoal/75">
             Everything in this library is public. {department === 'hr' ? 'Do not upload confidential HR documents or applicant files here; private HR storage is not yet available.' : 'Do not upload confidential documents.'}
           </p>
-          <MediaUploadForm onUpload={handleUpload} uploading={uploading} error={uploadError} errorCode={uploadErrorCode} />
+          <MediaUploadForm
+            onUpload={handleUpload}
+            uploading={uploading}
+            error={uploadError}
+            errorCode={uploadErrorCode}
+            accept={uploadRules.accept}
+            fileLabel={uploadRules.label}
+            hint={uploadRules.hint}
+          />
         </div>
       ) : (
         <p className="font-sans text-sm text-charcoal/75">Your role can view this library but cannot upload.</p>

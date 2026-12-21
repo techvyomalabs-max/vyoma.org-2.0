@@ -72,6 +72,72 @@ export function seriesByCurrency(rows) {
   return [...series.entries()].map(([currency, points]) => ({ currency, points, max: Math.max(0, ...points.map((p) => p.amount)) }));
 }
 
+// Daily activity chart layout. The server returns only the days that had
+// verified donations, so drawing one bar per returned point made a single
+// day stretch across the whole chart (each bar was flex-1 of however many
+// points there were) at full height. The chart instead draws one fixed slot
+// per calendar day of the window (India time, as the server groups them);
+// days without donations are empty slots, so bar width never depends on
+// how many days had activity.
+const DAY_MS = 24 * 60 * 60 * 1000;
+const INDIA_OFFSET_MS = 330 * 60 * 1000; // Asia/Kolkata, no daylight saving
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_ACTIVITY_DAYS = 366;
+
+function dayIndex(day) {
+  if (typeof day !== 'string' || !DAY_PATTERN.test(day)) return null;
+  const ms = Date.parse(`${day}T00:00:00.000Z`);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === day ? Math.round(ms / DAY_MS) : null;
+}
+
+const dayFromIndex = (index) => new Date(index * DAY_MS).toISOString().slice(0, 10);
+
+// The India calendar day (YYYY-MM-DD) of a timestamp, or null.
+export function indiaDay(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const ms = new Date(value).getTime();
+  return Number.isFinite(ms) ? new Date(ms + INDIA_OFFSET_MS).toISOString().slice(0, 10) : null;
+}
+
+// One slot per calendar day from (endDay - days) to endDay inclusive: the
+// server's rolling window of `days` x 24 hours touches days + 1 calendar
+// days. The range widens to include any returned point outside it, so no
+// returned value is ever dropped. Without a usable endDay, the latest
+// returned day ends the range.
+export function dailyActivitySlots(points, { days = 14, endDay } = {}) {
+  const span = Number.isInteger(days) && days > 0 && days <= MAX_ACTIVITY_DAYS ? days : 14;
+  const byDay = new Map();
+  for (const p of Array.isArray(points) ? points : []) {
+    const index = dayIndex(p?.day);
+    if (index !== null) byDay.set(index, p);
+  }
+  const indexes = [...byDay.keys()];
+  let end = dayIndex(endDay);
+  if (end === null) {
+    if (!indexes.length) return [];
+    end = Math.max(...indexes);
+  }
+  let start = end - span;
+  if (indexes.length) {
+    start = Math.min(start, ...indexes);
+    end = Math.max(end, ...indexes);
+  }
+  if (end - start > MAX_ACTIVITY_DAYS) start = end - MAX_ACTIVITY_DAYS;
+  const slots = [];
+  for (let i = start; i <= end; i += 1) {
+    const p = byDay.get(i);
+    slots.push({ day: dayFromIndex(i), amount: p ? p.amount : 0, donations: p ? p.donations : 0, hasData: Boolean(p) });
+  }
+  return slots;
+}
+
+// Bar height as a percentage of the series maximum: 0 for no activity, at
+// least 4 so a small non-zero day stays visible.
+export function barHeightPercent(amount, max) {
+  if (!(typeof amount === 'number' && amount > 0) || !(typeof max === 'number' && max > 0)) return 0;
+  return Math.min(100, Math.max(4, Math.round((amount / max) * 100)));
+}
+
 // --- Requests -------------------------------------------------------------------------
 
 // Builds a query string from filters, omitting empty values (never sends

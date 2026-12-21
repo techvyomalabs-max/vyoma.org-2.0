@@ -126,7 +126,7 @@ export async function listMediaForDepartment(req, res, next) {
     // The search term only narrows: it is one more $and term after the
     // department / explicit-sharing scope, applied before count and paging.
     const search = buildSearchClause(parseSearchTerm(req.query.q), MEDIA_SEARCH_FIELDS);
-    const filter = { $and: [buildMediaListFilter(roleKey), ...(kind ? [{ kind }] : []), ...(search ? [search] : [])] };
+    const filter = { $and: [buildMediaListFilter(roleKey, req.user?.permissions), ...(kind ? [{ kind }] : []), ...(search ? [search] : [])] };
     const [items, total] = await Promise.all([
       MediaModel.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
       MediaModel.countDocuments(filter),
@@ -143,7 +143,7 @@ export async function getMediaForDepartment(req, res, next) {
     const { roleKey, department } = req.mediaAccess;
     const id = parseObjectId(req.params.id);
     if (!id) throw notFound();
-    const doc = await MediaModel.findOne({ $and: [{ _id: id }, buildMediaListFilter(roleKey)] }).lean();
+    const doc = await MediaModel.findOne({ $and: [{ _id: id }, buildMediaListFilter(roleKey, req.user?.permissions)] }).lean();
     if (!doc) throw notFound();
     return sendSuccess(res, departmentMediaView(doc, department));
   } catch (err) {

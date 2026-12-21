@@ -29,6 +29,7 @@ import { KNOWN_PERMISSION_ENVIRONMENTS } from './departmentPermissionEnvironment
 export const GRANT_SET_STATUS = Object.freeze({ APPROVED: 'approved', PROPOSED: 'proposed' });
 
 const ANALYTICS_BLOCKED = 'Google Analytics, website tracking and scheduled reports are not approved for activation.';
+const HR_RECORDS_BLOCKED = 'Employee record fields, private document storage, retention and access rules await management approval.';
 
 // Every permission a department grant set may contain. Existing broad
 // permissions are reused only where the whole module belongs to one
@@ -45,8 +46,11 @@ export const DEPARTMENT_PERMISSION_CATALOGUE = Object.freeze({
   'donations:read': { sensitive: false, description: 'Read donations, transactions and donation schemes (existing permission).' },
   'donations:export': { sensitive: true, description: 'Export donation records (CSV, scoped, row-limited, audited).' },
   'receipts:download': { sensitive: true, description: 'Download donation receipt PDFs.' },
-  'receipts:resend': { sensitive: true, description: 'Re-send a receipt email to a donor.', blockedReason: 'No department endpoint yet: resending a receipt requires donations:write (core administrators only).' },
+  'receipts:resend': { sensitive: true, description: 'Retry delivering an undelivered receipt for a verified payment (rate-limited, audited).' },
   'donation-schemes:manage': { sensitive: true, description: 'Create and change donation schemes (public payment page).', blockedReason: 'No department endpoint yet: creating and changing schemes requires donations:write (core administrators only).' },
+
+  'finance-reports:read': { sensitive: true, description: 'View date-range financial summaries of verified donations (per currency; no PAN or donor contact details).' },
+  'finance-reports:export': { sensitive: true, description: 'Export financial summaries as CSV or PDF (date-bounded, audited).' },
 
   'cms:finance:edit': { sensitive: false, description: 'Edit Finance-owned CMS sections (drafts).' },
   'cms:finance:publish': { sensitive: false, description: 'Publish Finance-owned CMS sections only.' },
@@ -68,9 +72,22 @@ export const DEPARTMENT_PERMISSION_CATALOGUE = Object.freeze({
   'forms:marketing:export': { sensitive: true, description: 'Export Marketing enquiries and newsletter sign-up submissions (CSV, scoped, row-limited, audited).' },
   'forms:hr:export': { sensitive: true, description: 'Export career and internship applications and volunteer enquiries (CSV, scoped, row-limited, audited).' },
 
+  // Newsletter subscribers, derived from newsletter sign-up submissions
+  // (originals are never changed). All PROPOSED only (Marketing v3).
+  'newsletter-subscribers:read': { sensitive: false, description: 'List and search newsletter subscribers (deduplicated).' },
+  'newsletter-subscribers:manage': { sensitive: true, description: 'Change a subscriber\'s status (opt-outs are kept; reactivation needs explicit confirmation).' },
+  'newsletter-subscribers:export': { sensitive: true, description: 'Export active newsletter subscribers (CSV, row-limited, audited).' },
+
+  // HR employee records and private HR documents. Blocked until the record
+  // fields, private storage, retention and access rules are approved.
+  'hr-records:read': { sensitive: true, description: 'Read employee records (HR only, field-limited, audited).', blockedReason: HR_RECORDS_BLOCKED },
+  'hr-records:write': { sensitive: true, description: 'Create and update employee records (validated fields, audited).', blockedReason: HR_RECORDS_BLOCKED },
+  'hr-records:documents:read': { sensitive: true, description: 'Download private HR documents through authorised, audited, short-lived access.', blockedReason: HR_RECORDS_BLOCKED },
+  'hr-records:documents:upload': { sensitive: true, description: 'Upload private HR documents to private storage (never the public media library).', blockedReason: HR_RECORDS_BLOCKED },
+
   'media:department:read': { sensitive: false, description: "List the role's own department media." },
   'media:department:upload': { sensitive: false, description: 'Upload department media within the allowed file types.' },
-  'media:shared-images:read': { sensitive: false, description: 'Read explicitly shared public images (Blog Editor).', blockedReason: 'Shared-image authorisation on media items is not enforced yet.' },
+  'media:shared-images:read': { sensitive: false, description: 'Read images a core administrator has explicitly shared with the Blog Editor.' },
 
   'settings:finance:read': { sensitive: false, description: 'Read Finance settings fields.' },
   'settings:finance:change-request': { sensitive: true, description: 'Request bank detail / finance contact changes (Super Admin approval).' },
@@ -141,7 +158,10 @@ const MARKETING_V2 = [
   'media:department:read', 'media:department:upload',
   'settings:marketing:read', 'settings:marketing:write',
 ];
-const MARKETING_V3 = [...MARKETING_V2, 'forms:marketing:export', 'settings:marketing:change-request'];
+const MARKETING_V3 = [
+  ...MARKETING_V2, 'forms:marketing:export', 'settings:marketing:change-request',
+  'newsletter-subscribers:read', 'newsletter-subscribers:manage', 'newsletter-subscribers:export',
+];
 const HR_V2 = [
   dashboard('hr_admin'),
   'cms:hr:edit', 'cms:hr:publish',
@@ -170,6 +190,7 @@ export const DEPARTMENT_GRANT_SETS = Object.freeze({
     set(3, GRANT_SET_STATUS.PROPOSED, [
       ...FINANCE_V2,
       'donations:export', 'forms:finance:export', 'receipts:download', 'receipts:resend', 'donation-schemes:manage',
+      'finance-reports:read', 'finance-reports:export',
       'cms:change-request', 'settings:finance:change-request',
     ], { prerequisites: [...SCOPED_API_PREREQUISITES, 'CSV export safeguards', 'value- and version-bound change-request approval workflow'] }),
   ]),
@@ -191,6 +212,12 @@ export const DEPARTMENT_GRANT_SETS = Object.freeze({
     set(3, GRANT_SET_STATUS.PROPOSED, [...HR_V2, 'forms:hr:export', 'cms:change-request'], {
       prerequisites: [...SCOPED_API_PREREQUISITES, 'CSV export safeguards', 'value- and version-bound change-request approval workflow'],
     }),
+    // Employee records and private HR documents, kept separate and blocked
+    // from approval (see HR_RECORDS_BLOCKED).
+    set(4, GRANT_SET_STATUS.PROPOSED, [
+      ...HR_V2, 'forms:hr:export', 'cms:change-request',
+      'hr-records:read', 'hr-records:write', 'hr-records:documents:read', 'hr-records:documents:upload',
+    ], { prerequisites: ['approved employee record fields, private storage, retention and access rules'] }),
   ]),
   blog_editor: Object.freeze([
     set(1, GRANT_SET_STATUS.APPROVED, [dashboard('blog_editor')]),

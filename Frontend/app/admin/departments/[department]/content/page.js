@@ -4,6 +4,8 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAdminAuth } from '@/lib/AdminAuthContext';
+import { changeRequestHref, CHANGE_REQUEST_UNAVAILABLE_MESSAGE } from '@/lib/adminAccess';
+import { summariseContentCoverage, missingPageLabel, MISSING_PAGES_HEADING } from '@/lib/contentCoverage';
 import { useSectionEditor } from '@/lib/useSectionEditor';
 import { apiErrorMessage, formatDateTime, humanizeKey } from '@/lib/departmentFormat';
 import { StateBlock } from '@/components/admin/ui/StateBlock';
@@ -24,7 +26,10 @@ function Badge({ tone, children }) {
 
 function SectionEditor({ type, department }) {
   const editor = useSectionEditor(type);
-  const { apiFetch } = useAdminAuth();
+  const { apiFetch, profile } = useAdminAuth();
+  // Approval link only with the effective change-request permission;
+  // otherwise read-only guidance (the server enforces the same rule).
+  const changeHref = changeRequestHref(profile, department, 'cms');
   const [revisions, setRevisions] = useState([]);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [missing, setMissing] = useState([]);
@@ -95,11 +100,14 @@ function SectionEditor({ type, department }) {
           {editor.actionError && !editor.conflict && (
             <p role="alert" className="font-sans text-sm text-admin-destructive">
               {apiErrorMessage(editor.actionError)}
-              {editor.actionError.code === 'APPROVAL_REQUIRED' && (
-                <Link href={`/admin/departments/${department}/approvals`} className="ml-2 font-semibold underline">
-                  Create a change request
-                </Link>
-              )}
+              {editor.actionError.code === 'APPROVAL_REQUIRED' &&
+                (changeHref ? (
+                  <Link href={changeHref} className="ml-2 font-semibold underline">
+                    Create a change request
+                  </Link>
+                ) : (
+                  <span className="ml-2">{CHANGE_REQUEST_UNAVAILABLE_MESSAGE.cms}</span>
+                ))}
             </p>
           )}
           {editor.conflict && (
@@ -146,12 +154,16 @@ function SectionEditor({ type, department }) {
               <h2 id="approval-sections" className="font-sans text-sm font-bold text-charcoal">
                 Approval-controlled sections (read-only)
               </h2>
-              <p className="mb-3 mt-1 font-sans text-xs text-charcoal/75">
-                These change only through a change request approved by a Super Admin.{' '}
-                <Link href={`/admin/departments/${department}/approvals`} className="font-semibold text-vyoma-blue underline">
-                  Change requests
-                </Link>
-              </p>
+              {changeHref ? (
+                <p className="mb-3 mt-1 font-sans text-xs text-charcoal/75">
+                  These change only through a change request approved by a Super Admin.{' '}
+                  <Link href={changeHref} className="font-semibold text-vyoma-blue underline">
+                    Change requests
+                  </Link>
+                </p>
+              ) : (
+                <p className="mb-3 mt-1 font-sans text-xs text-charcoal/75">{CHANGE_REQUEST_UNAVAILABLE_MESSAGE.cms}</p>
+              )}
               {readOnlyApproval.map((key) => (
                 <div key={key} className="mb-3">
                   <GenericValueEditor value={working[key]} onChange={() => {}} path={`ro-${key}`} label={humanizeKey(key)} fieldKey={key} readOnly />
@@ -199,18 +211,21 @@ function ContentScreen() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const selected = searchParams.get('type');
-  const [types, setTypes] = useState(null);
+  const [coverage, setCoverage] = useState(null);
   const [error, setError] = useState(null);
 
+  // Configured ownership vs pages whose content exists (read-only).
   useEffect(() => {
-    apiFetch('/admin/content/types')
-      .then(setTypes)
+    apiFetch('/admin/content/types/coverage')
+      .then((data) => setCoverage(summariseContentCoverage(data)))
       .catch((err) => setError(apiErrorMessage(err)));
   }, [apiFetch]);
 
+  const types = coverage ? coverage.availableTypes : null;
+
   return (
     <div className="flex flex-col gap-4">
-      <StateBlock loading={types === null && !error} error={error} empty={types?.length === 0} emptyMessage="Your department owns no page sections yet.">
+      <StateBlock loading={coverage === null && !error} error={error} empty={coverage ? !coverage.availableTypes.length : false} emptyMessage={coverage?.emptyMessage}>
         <label className="flex max-w-sm flex-col font-sans text-xs font-semibold text-charcoal/80">
           Page
           <select
@@ -227,6 +242,21 @@ function ContentScreen() {
           </select>
         </label>
       </StateBlock>
+      {coverage?.missingPages.length > 0 && (
+        <section className="rounded-md border border-dashed border-[var(--border-subtle)] bg-white p-4" aria-labelledby="missing-pages">
+          <h2 id="missing-pages" className="font-sans text-sm font-bold text-charcoal">
+            {MISSING_PAGES_HEADING}
+          </h2>
+          <p className="mb-2 mt-1 font-sans text-xs text-charcoal/75">
+            Your department is configured to own sections on these pages, but their page content does not exist in this environment yet.
+          </p>
+          <ul className="list-disc pl-5 font-sans text-sm text-charcoal">
+            {coverage.missingPages.map((page) => (
+              <li key={page.type}>{missingPageLabel(page)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       {selected && types?.includes(selected) && <SectionEditor key={selected} type={selected} department={department} />}
     </div>
   );

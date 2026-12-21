@@ -158,6 +158,25 @@ test('the Blog Editor sees only explicitly shared PUBLIC IMAGES, not shared PDFs
   for (const label of ['shared-pdf-not-image', 'shared-without-visibility', 'legacy-image', 'legacy-pdf']) assert.ok(!visible.includes(label), label);
 });
 
+test('shared images require media:shared-images:read: without it the Blog Editor sees only its own media, in the list and the detail view', async () => {
+  const withoutPermission = labelsOf(await call('blogReadOnly', 'GET', '/media?limit=100'));
+  assert.deepEqual(withoutPermission, ['blog-image']);
+  assert.equal((await call('blogReadOnly', 'GET', `/media/${ids['shared-legacy-image']}`)).status, 404, 'indistinguishable from a missing item');
+  // A core administrator shares another image: still invisible without the permission, visible with it.
+  assert.equal((await call('admin', 'PATCH', `/media/${ids['legacy-image']}/sharing`, { sharedWithDepartments: ['blog'] })).status, 200);
+  assert.ok(!labelsOf(await call('blogReadOnly', 'GET', '/media?limit=100')).includes('legacy-image'));
+  assert.ok(labelsOf(await call('blog', 'GET', '/media?limit=100')).includes('legacy-image'));
+  assert.equal((await call('blog', 'GET', `/media/${ids['legacy-image']}`)).status, 200);
+  // The permission never widens another department.
+  const hrWithShared = { ...USERS.hr, permissions: [...USERS.hr.permissions, 'media:shared-images:read'] };
+  USERS.hrWithShared = hrWithShared;
+  try {
+    assert.ok(!labelsOf(await call('hrWithShared', 'GET', '/media?limit=100')).includes('legacy-image'));
+  } finally {
+    delete USERS.hrWithShared;
+  }
+});
+
 test('pagination and counts apply after the scope; filters cannot widen it', async () => {
   const p1 = await call('finance', 'GET', '/media?limit=1&page=1');
   const p2 = await call('finance', 'GET', '/media?limit=1&page=2');

@@ -167,6 +167,47 @@ export async function listContentTypesForDepartment(req, res, next) {
   }
 }
 
+// GET /api/v1/admin/content/types/coverage
+//
+// Configured ownership (CMS_SECTION_OWNERSHIP, the same source the
+// department dashboard counts) set against the page documents that actually
+// exist. /types above lists only existing, editable pages; this lists every
+// configured page with `available: false` where its document is missing, so
+// a missing document is reported as such rather than as "owns nothing".
+// Read-only: nothing is created, seeded or changed.
+export async function listContentCoverageForDepartment(req, res, next) {
+  try {
+    const { roleKey } = req.cmsAccess;
+    const configured = cmsTypesFor(roleKey).sort();
+    const existing = new Set(
+      (await ContentModel.find({ type: { $in: configured } }, { type: 1, _id: 0 }).lean()).map((doc) => doc.type)
+    );
+    const pages = configured.map((type) => {
+      const sections = cmsSectionsFor(roleKey, type);
+      return {
+        type,
+        available: existing.has(type),
+        editableSections: [...sections.direct],
+        approvalSections: [...sections.approval],
+      };
+    });
+    const count = (list) => list.reduce((sum, page) => sum + page.editableSections.length + page.approvalSections.length, 0);
+    return sendSuccess(res, {
+      pages,
+      configuredSections: count(pages),
+      availableSections: count(pages.filter((page) => page.available)),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Core administrators already see every page through /types and the core
+// editor; coverage is a department view only.
+export function contentCoverageNotApplicable(_req, _res, next) {
+  next(new ApiError(404, 'NOT_APPLICABLE', 'Content coverage applies to department roles only.'));
+}
+
 // GET /api/v1/admin/content?type=
 export async function getContentForDepartment(req, res, next) {
   try {

@@ -15,7 +15,7 @@ import { createGracefulShutdown } from './shutdown.js';
 import { syncUrlsToInternet } from './modules/seo/seoSync.service.js';
 import { startRecoveryScheduler } from './startup/operationRecovery.js';
 import { describeDepartmentRollout } from './modules/auth/departmentRollout.js';
-import { verifyPermissionEnvironment, describePermissionEnvironment } from './modules/auth/departmentPermissionEnvironment.js';
+import { verifyPermissionEnvironment, describePermissionEnvironment, currentPermissionEnvironment } from './modules/auth/departmentPermissionEnvironment.js';
 import { reportPublicTwinState } from './modules/content/publicContentTwins.js';
 
 // Exported (and the auto-run below guarded to only fire when this file is
@@ -65,8 +65,15 @@ export async function main() {
     // modules/auth/roleProvisioning.js): it runs on every start so an
     // existing database gains any newly defined role, but it never
     // modifies an existing role record -- differences are only reported.
+    // SEC-002: grant sets approved for an environment (beyond the dashboard-only
+    // baseline) apply only once the live database connection is verified to
+    // be that environment's target; otherwise the cap stays dashboard-only.
+    // Verified here, after connectDb() and before role provisioning, so the
+    // drift report can accept a stored department role that exactly equals a
+    // grant set approved for this verified environment (and nothing else).
+    verifyPermissionEnvironment({ connection: RoleModel.db });
     const existingRoleCount = await RoleModel.countDocuments();
-    const roleReport = await seedRoles();
+    const roleReport = await seedRoles({ environment: currentPermissionEnvironment() });
     console.log(
       `[server] auth role provisioning (${existingRoleCount === 0 ? 'first-time initialisation' : 'additive check'}): ` +
         formatProvisioningSummary(roleReport)
@@ -80,10 +87,8 @@ export async function main() {
     const rollout = describeDepartmentRollout();
     console.log(`[server] department administrator access: ${rollout.state}${rollout.configured ? '' : ' (default)'}`);
     if (rollout.unrecognised) console.error('[server] DEPARTMENT_ADMIN_ROLLOUT has an unrecognised value; department access stays disabled.');
-    // SEC-002: grant sets approved for an environment (beyond the dashboard-only
-    // baseline) apply only once the live database connection is verified to
-    // be that environment's target; otherwise the cap stays dashboard-only.
-    verifyPermissionEnvironment({ connection: RoleModel.db });
+    // SEC-002: the permission environment was verified above, before role
+    // provisioning.
     console.log(`[server] ${describePermissionEnvironment()}`);
     // Settles CMS revisions and approval requests left mid-operation by a
     // previous process stop, once their lease has expired (no-op when there

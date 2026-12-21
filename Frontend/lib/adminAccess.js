@@ -68,10 +68,12 @@ export const DEPARTMENT_SCREENS = Object.freeze({
     { key: 'settings', label: 'Finance settings', path: '/settings', permissions: ['settings:finance:read'] },
     { key: 'approvals', label: 'Change requests', path: '/approvals', permissions: ['cms:change-request', 'settings:finance:change-request'] },
     { key: 'exports', label: 'Exports', path: '/exports', permissions: ['donations:export', 'forms:finance:export'] },
+    { key: 'reports', label: 'Financial reports', path: '/reports', permissions: ['finance-reports:read', 'finance-reports:export'] },
   ]),
   marketing: Object.freeze([
     { key: 'overview', label: 'Overview', path: '', permissions: ['marketing:dashboard'] },
     { key: 'enquiries', label: 'Enquiries & sign-ups', path: '/enquiries', permissions: ['forms:marketing:read'] },
+    { key: 'subscribers', label: 'Newsletter subscribers', path: '/subscribers', permissions: ['newsletter-subscribers:read', 'newsletter-subscribers:export'] },
     { key: 'content', label: 'Website content', path: '/content', permissions: ['cms:marketing:edit'] },
     { key: 'media', label: 'Media library', path: '/media', permissions: ['media:department:read'] },
     { key: 'settings', label: 'Social links', path: '/settings', permissions: ['settings:marketing:read'] },
@@ -93,6 +95,34 @@ export const DEPARTMENT_SCREENS = Object.freeze({
     { key: 'media', label: 'Media library', path: '/media', permissions: ['media:department:read'] },
   ]),
 });
+
+// Change-request permission per department and kind of approval-controlled
+// item (mirrors the backend approval targets: settings fields use the
+// department's settings change-request permission, CMS sections use
+// cms:change-request; Marketing has no CMS approval target and the Blog
+// Editor has no approval targets at all).
+export const CHANGE_REQUEST_PERMISSIONS = Object.freeze({
+  settings: Object.freeze({ finance: 'settings:finance:change-request', marketing: 'settings:marketing:change-request' }),
+  cms: Object.freeze({ finance: 'cms:change-request', hr: 'cms:change-request' }),
+});
+
+export const CHANGE_REQUEST_UNAVAILABLE_MESSAGE = Object.freeze({
+  settings: 'Changes to this field need Super Admin approval; your role cannot submit requests yet.',
+  cms: 'These sections change only through a change request approved by a Super Admin; your role cannot submit requests yet.',
+});
+
+// Display hint only (the server authorises every change request): the
+// department approvals link, or null when the session lacks the effective
+// change-request permission for this kind of item or could not open the
+// approvals screen anyway. A null result means: show read-only guidance
+// (CHANGE_REQUEST_UNAVAILABLE_MESSAGE), never a link that would be refused.
+export function changeRequestHref(profile, department, kind) {
+  if (!isDepartmentKey(department)) return null;
+  const permission = CHANGE_REQUEST_PERMISSIONS[kind]?.[department];
+  if (!permission || !hasPermission(profile, permission)) return null;
+  const href = `${base(department)}/approvals`;
+  return routeAccess(href, profile).allowed ? href : null;
+}
 
 export function screenHref(department, screen) {
   return screen.href || `${base(department)}${screen.path}`;

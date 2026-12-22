@@ -69,3 +69,270 @@ test('schedule form: relative periods only, valid timing, 1 to 10 recipients', (
   assert.match(scheduleFormError({ ...ok, recipients: [] }), /at least one/);
   assert.match(scheduleFormError({ ...ok, frequency: 'monthly', dayOfMonth: 31 }), /1 to 28/);
 });
+
+// --- Dashboard behaviour helpers -------------------------------------------------------------
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  analyticsErrorMessage, retryAfterSeconds, createAutoRefresh, REALTIME_REFRESH_MS, funnelSummary, countryTileGroups,
+  moduleAvailability, connectionMessage, scheduleRequestBody, schedulePatch, scheduleToForm, validTimeZone, localToday, FILTER_FIELDS,
+  UNAVAILABLE_CATEGORIES,
+} from './analyticsView.js';
+import { canManageAnalyticsSchedules, canExportAnalytics } from './adminAccess.js';
+
+const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../Backend/src/modules/analytics');
+const backend = (file) => fs.readFileSync(path.join(backendDir, file), 'utf8');
+const quoted = (block) => [...block.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+
+test('custom dates: real calendar days, never in the future, known presets only', () => {
+  assert.match(analyticsQuery({ range: 'custom', compare: 'none', start: '2026-02-30', end: '2026-03-02' }).error, /YYYY-MM-DD/);
+  assert.match(analyticsQuery({ range: 'custom', compare: 'none', start: '2026-12-01', end: '2026-12-31', today: '2026-12-22' }).error, /future/);
+  assert.equal(analyticsQuery({ range: 'custom', compare: 'previous_year', start: '2026-12-01', end: '2026-12-22', today: '2026-12-22' }).query, '?range=custom&compare=previous_year&start=2026-12-01&end=2026-12-22');
+  assert.match(analyticsQuery({ range: 'last14', compare: 'none' }).error, /period/);
+  assert.match(analyticsQuery({ range: 'last7', compare: 'previous_week' }).error, /comparison/);
+  assert.equal(localToday(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
+});
+
+// The analytics rate-limit 429 body exactly as the backend sends it
+// (Backend/src/middleware/rateLimit.js makeRetryAfterRateLimiter), turned
+// into an error the same way the admin fetch helpers do (adminAuthApi.js
+// parseResponse: status, code and fieldErrors copied from the body).
+function adminFetchError(status, body) {
+  return Object.assign(new Error(body?.message || 'Request failed.'), { status, code: body?.code, fieldErrors: body?.fieldErrors });
+}
+const rateLimitedBody = (retryAfterSeconds) => ({ success: false, code: 'RATE_LIMITED', message: 'Too many requests. Please try again later.', fieldErrors: { retryAfterSeconds } });
+
+test('error messages: the backend analytics 429 body gives a "try again in" wait in seconds or minutes', () => {
+  const short = adminFetchError(429, rateLimitedBody(45));
+  assert.equal(retryAfterSeconds(short), 45);
+  assert.equal(analyticsErrorMessage(short), 'Too many analytics requests in a short time. Try again in 45 seconds.');
+  assert.equal(analyticsErrorMessage(adminFetchError(429, rateLimitedBody(1))), 'Too many analytics requests in a short time. Try again in 1 second.');
+  assert.equal(analyticsErrorMessage(adminFetchError(429, rateLimitedBody(119))), 'Too many analytics requests in a short time. Try again in 119 seconds.');
+  assert.equal(analyticsErrorMessage(adminFetchError(429, rateLimitedBody(120))), 'Too many analytics requests in a short time. Try again in 2 minutes.');
+  assert.equal(analyticsErrorMessage(adminFetchError(429, rateLimitedBody(841))), 'Too many analytics requests in a short time. Try again in 15 minutes.', 'minutes are rounded up, never too early');
+  assert.equal(analyticsErrorMessage(adminFetchError(429, rateLimitedBody(900))), 'Too many analytics requests in a short time. Try again in 15 minutes.');
+  // A 429 from a limiter that sends no figure (or an unusable one) never invents a wait.
+  const { fieldErrors: _omit, ...plainBody } = rateLimitedBody(0);
+  assert.match(analyticsErrorMessage(adminFetchError(429, plainBody)), /Wait a few minutes and try again\.$/);
+  assert.match(analyticsErrorMessage(adminFetchError(429, rateLimitedBody('soon'))), /Wait a few minutes and try again\.$/);
+  assert.match(analyticsErrorMessage(adminFetchError(429, rateLimitedBody(0))), /Wait a few minutes and try again\.$/);
+  // A 429 whose body could not be read (no code) is still recognised by status.
+  assert.match(analyticsErrorMessage(adminFetchError(429, null)), /^Too many analytics requests/);
+  // Google quota uses the same wait wording.
+  assert.equal(
+    analyticsErrorMessage(adminFetchError(429, { success: false, code: 'ANALYTICS_QUOTA_EXHAUSTED', message: 'x', fieldErrors: { retryAfterSeconds: 600 } })),
+    'The Google Analytics quota is used up for now. Try again in 10 minutes.'
+  );
+});
+
+test('error messages: rate limits and quota give the wait, export of a not-connected report says so', () => {
+  assert.equal(retryAfterSeconds({ fieldErrors: { retryAfterSeconds: 42.2 } }), 43);
+  assert.equal(retryAfterSeconds({}), null);
+  assert.match(analyticsErrorMessage({ status: 429, code: 'RATE_LIMITED', fieldErrors: { retryAfterSeconds: 30 } }), /Too many analytics requests.*30 seconds/);
+  assert.match(analyticsErrorMessage({ status: 429, code: 'RATE_LIMITED' }), /few minutes/, 'no invented wait when the server gives none');
+  assert.match(analyticsErrorMessage({ status: 429, code: 'ANALYTICS_QUOTA_EXHAUSTED', fieldErrors: { retryAfterSeconds: 60 } }), /quota.*60 seconds/);
+  assert.equal(
+    analyticsErrorMessage({ status: 409, code: 'ANALYTICS_NOT_CONNECTED', message: 'There is no analytics data to export. Google Analytics is not connected.' }),
+    'There is no analytics data to export. Google Analytics is not connected.'
+  );
+  assert.match(analyticsErrorMessage({ status: 409, code: 'SCHEDULE_CONFLICT' }), /changed by someone else/);
+  assert.match(analyticsErrorMessage({ status: 403, code: 'FORBIDDEN' }), /permission/);
+  assert.match(analyticsErrorMessage({ networkError: true }), /could not be reached/);
+  assert.equal(analyticsErrorMessage({ status: 422, code: 'VALIDATION_ERROR', message: 'x' }), null, 'falls back to the general admin message');
+  assert.equal(UNAVAILABLE_CATEGORIES[7], 'Needs BigQuery export or extra infrastructure');
+});
+
+function fakeClock() {
+  let t = 0;
+  let nextId = 1;
+  const timers = new Map();
+  return {
+    now: () => t,
+    setTimer: (fn, ms) => {
+      const id = nextId++;
+      timers.set(id, { fn, at: t + ms });
+      return id;
+    },
+    clearTimer: (id) => timers.delete(id),
+    async advance(ms) {
+      t += ms;
+      for (const [id, timer] of [...timers]) {
+        if (timer.at <= t && timers.has(id)) {
+          timers.delete(id);
+          timer.fn();
+        }
+      }
+      await new Promise((r) => setImmediate(r));
+    },
+    pending: () => timers.size,
+  };
+}
+
+test('real-time refresh: every 60 seconds, no overlapping requests, paused while hidden, stopped on leaving', async () => {
+  assert.equal(REALTIME_REFRESH_MS, 60000, 'matches the server real-time cache');
+  const clock = fakeClock();
+  let hidden = false;
+  let calls = 0;
+  let release;
+  const run = () => {
+    calls += 1;
+    return new Promise((r) => {
+      release = r;
+    });
+  };
+  const ctl = createAutoRefresh({ intervalMs: 60000, run, isHidden: () => hidden, now: clock.now, setTimer: clock.setTimer, clearTimer: clock.clearTimer });
+  ctl.start();
+  await clock.advance(59999);
+  assert.equal(calls, 0);
+  await clock.advance(1);
+  assert.equal(calls, 1, 'first refresh after one interval');
+  assert.equal(await ctl.refreshNow(), false, 'a manual refresh never overlaps a running one');
+  assert.equal(calls, 1);
+  release();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(clock.pending(), 1, 'the next refresh is scheduled only after the previous one finished');
+
+  hidden = true;
+  ctl.visibilityChanged();
+  assert.equal(clock.pending(), 0, 'hidden tab: nothing scheduled');
+  await clock.advance(180000);
+  assert.equal(calls, 1, 'no requests while hidden');
+  hidden = false;
+  ctl.visibilityChanged();
+  assert.equal(calls, 2, 'visible again after more than an interval: refresh at once');
+  release();
+  await new Promise((r) => setImmediate(r));
+
+  hidden = true;
+  ctl.visibilityChanged();
+  await clock.advance(10000);
+  hidden = false;
+  ctl.visibilityChanged();
+  assert.equal(calls, 2, 'visible again within the interval: wait for the remainder');
+  await clock.advance(50000);
+  assert.equal(calls, 3);
+  release();
+  await new Promise((r) => setImmediate(r));
+
+  ctl.stop();
+  assert.equal(clock.pending(), 0, 'stop clears the timer');
+  await clock.advance(600000);
+  assert.equal(calls, 3, 'nothing runs after stop (page left)');
+  ctl.visibilityChanged();
+  assert.equal(calls, 3);
+});
+
+test('real-time refresh: a failed refresh still schedules the next one; manual refresh restarts the interval', async () => {
+  const clock = fakeClock();
+  let calls = 0;
+  const ctl = createAutoRefresh({ intervalMs: 60000, run: async () => { calls += 1; if (calls === 1) throw new Error('upstream'); }, now: clock.now, setTimer: clock.setTimer, clearTimer: clock.clearTimer });
+  ctl.start();
+  await clock.advance(60000);
+  assert.equal(calls, 1);
+  assert.equal(clock.pending(), 1);
+  await clock.advance(30000);
+  assert.equal(await ctl.refreshNow(), true);
+  assert.equal(calls, 2);
+  await clock.advance(59000);
+  assert.equal(calls, 2, 'interval restarted from the manual refresh');
+  await clock.advance(1000);
+  assert.equal(calls, 3);
+  ctl.stop();
+});
+
+test('funnel: shares and overall completion come only from the returned step counts', () => {
+  const { steps, overall } = funnelSummary([
+    { name: 'Donation page', activeUsers: 200 },
+    { name: 'Form started', activeUsers: 80 },
+    { name: 'Payment', activeUsers: 50 },
+  ]);
+  assert.deepEqual(steps.map((s) => s.shareOfFirst), [1, 0.4, 0.25]);
+  assert.equal(overall, 0.25);
+  assert.equal(funnelSummary([{ name: 'a', activeUsers: null }, { name: 'b', activeUsers: 3 }]).overall, null, 'unknown first step: no ratio');
+  assert.equal(funnelSummary([{ name: 'a', activeUsers: 0 }, { name: 'b', activeUsers: 0 }]).overall, null, 'no division by zero');
+  assert.equal(funnelSummary([]).overall, null);
+});
+
+test('geography: tiles only with ISO codes; never placed from country names', () => {
+  assert.equal(countryTileGroups([{ label: 'India', value: 10 }, { label: 'Nepal', value: 2 }]), null);
+  const groups = countryTileGroups([
+    { code: 'IN', label: 'India', value: 100 },
+    { code: 'us', label: 'United States', value: 50 },
+    { code: 'AQ', label: 'Antarctica', value: 1 },
+    { code: 'NP', label: 'Nepal', value: null },
+    { label: '(not set)', value: 5 },
+  ]);
+  assert.deepEqual(groups.map((g) => g.region), ['Americas', 'Asia', 'Other or unknown']);
+  const asia = groups.find((g) => g.region === 'Asia');
+  assert.deepEqual(asia.tiles.map((t) => [t.code, t.value, t.share]), [['IN', 100, 1], ['NP', null, null]]);
+  assert.equal(groups.find((g) => g.region === 'Americas').tiles[0].share, 0.5);
+});
+
+test('module availability follows the server status; nothing is available until the connection is ready', () => {
+  const modules = [
+    { key: 'website-overview', label: 'Website Overview', implemented: true },
+    { key: 'seo-search-console', label: 'SEO & Search Console', implemented: true },
+    { key: 'campaign', label: 'Campaign Analytics', implemented: true },
+  ];
+  const serverModules = [
+    { key: 'website-overview', implemented: true, source: 'ga4' },
+    { key: 'seo-search-console', implemented: true, source: 'search-console' },
+    { key: 'campaign', implemented: false, source: 'ga4' },
+  ];
+  assert.deepEqual(moduleAvailability(modules, null).map((m) => m.badge), ['Not connected', 'Not connected', 'Not connected']);
+  assert.deepEqual(moduleAvailability(modules, { state: 'not-connected', modules: serverModules }).map((m) => m.badge), ['Not connected', 'Not connected', 'Not implemented']);
+  assert.deepEqual(
+    moduleAvailability(modules, { state: 'ready', modules: serverModules, configuration: { searchConsole: 'not-configured' } }).map((m) => m.badge),
+    ['Available', 'Search Console not connected', 'Not implemented']
+  );
+  assert.equal(moduleAvailability(modules, { state: 'ready', modules: serverModules }).filter((m) => m.available).length, 2);
+  assert.match(connectionMessage('misconfigured'), /incomplete/);
+  assert.match(connectionMessage('something-else'), /could not be read/);
+});
+
+test('the frontend module list, filters and periods match the backend definitions exactly', () => {
+  const src = backend('analyticsModules.js');
+  const implemented = quoted(src.match(/IMPLEMENTED_MODULES = Object\.freeze\(\[([\s\S]*?)\]\)/)[1]);
+  assert.deepEqual(ANALYTICS_MODULES.map((m) => m.key), implemented);
+  const titles = src.match(/MODULE_TITLES = Object\.freeze\(\{([\s\S]*?)\}\)/)[1];
+  const titlePairs = [...titles.matchAll(/'?([a-z-]+)'?: '([^']+)'/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(ANALYTICS_MODULES.map((m) => [m.key, m.label]), titlePairs, 'keys and titles are the frozen backend titles');
+  const filters = src.match(/MODULE_FILTERS = Object\.freeze\(\{([\s\S]*?)\}\);/)[1];
+  for (const name of new Set(quoted(filters).filter((v) => !implemented.includes(v)))) assert.ok(FILTER_FIELDS[name], `filter ${name} has a control`);
+  const query = backend('analyticsQuery.js');
+  assert.deepEqual(RANGE_OPTIONS.map((o) => o.value), quoted(query.match(/RANGE_PRESETS = Object\.freeze\(\[([^\]]*)\]/)[1]));
+  assert.deepEqual(COMPARE_OPTIONS.map((o) => o.value), quoted(query.match(/COMPARISONS = Object\.freeze\(\[([^\]]*)\]/)[1]));
+  assert.deepEqual(SCHEDULE_RANGE_OPTIONS.map((o) => o.value), quoted(backend('analyticsSchedules.js').match(/SCHEDULE_RANGES = Object\.freeze\(\[([^\]]*)\]/)[1]));
+});
+
+test('schedule editing: only accepted filters are sent, only changed fields are patched, invalid zones refused', () => {
+  const form = { ...scheduleToForm({ name: ' Weekly ', module: 'campaign', range: 'last7', compare: 'none', format: 'csv', frequency: 'weekly', dayOfWeek: 2, dayOfMonth: null, timeOfDay: '08:30', timeZone: 'Asia/Kolkata', recipients: [{ id: 'a'.repeat(24) }], filters: {} }) };
+  form.filters = { country: 'India', page: '/donate', device: '' };
+  const body = scheduleRequestBody(form, ['country', 'device', 'channel', 'source']);
+  assert.deepEqual(body.filters, { country: 'India' }, 'page is not a campaign filter; empty values are dropped');
+  assert.equal(body.name, 'Weekly');
+  assert.equal(body.dayOfWeek, 2);
+  assert.match(scheduleFormError({ ...form, name: 'x' }, { allowedFilters: ['country'] }), /not available for the chosen report/);
+  assert.match(scheduleFormError({ ...form, name: 'x', filters: {}, timeZone: 'Mars/Olympus' }), /valid time zone/);
+  assert.match(scheduleFormError({ ...form, name: 'x', filters: {}, recipients: ['1', '2', '3'] }, { maxRecipients: 2 }), /at most 2/);
+  assert.ok(validTimeZone('Asia/Kolkata'));
+
+  const saved = { id: 's1', version: 3, name: 'Weekly', module: 'campaign', range: 'last7', compare: 'none', format: 'csv', frequency: 'weekly', dayOfWeek: 2, dayOfMonth: null, timeOfDay: '08:30', timeZone: 'Asia/Kolkata', recipients: [{ id: 'a' }, { id: 'b' }], filters: {} };
+  const unchanged = scheduleRequestBody(scheduleToForm(saved));
+  assert.deepEqual(schedulePatch(saved, unchanged), {});
+  assert.deepEqual(schedulePatch(saved, { ...unchanged, recipients: ['b', 'a'] }), {}, 'recipient order is not a change');
+  assert.deepEqual(schedulePatch(saved, { ...unchanged, frequency: 'monthly', dayOfMonth: 5 }), { frequency: 'monthly', dayOfWeek: 2, dayOfMonth: 5 });
+  assert.deepEqual(schedulePatch(saved, { ...unchanged, module: 'audience', filters: {} }), { module: 'audience', filters: {} }, 'filters are revalidated with a module change');
+});
+
+test('schedule management needs the export permission as well (display hint; the server enforces)', () => {
+  const marketing = (permissions) => ({ department: 'marketing', roleKey: 'marketing_admin', permissions });
+  const schedulerWithoutExport = marketing(['marketing:dashboard', 'analytics:read', 'analytics:schedules:manage']);
+  const scheduler = marketing(['marketing:dashboard', 'analytics:read', 'analytics:export', 'analytics:schedules:manage']);
+  assert.equal(canExportAnalytics(schedulerWithoutExport), false);
+  assert.equal(canManageAnalyticsSchedules(schedulerWithoutExport), false);
+  assert.equal(canManageAnalyticsSchedules(scheduler), true);
+  assert.equal(canManageAnalyticsSchedules(marketing(['marketing:dashboard', 'analytics:schedules:manage', 'analytics:export'])), false, 'never without analytics:read');
+});

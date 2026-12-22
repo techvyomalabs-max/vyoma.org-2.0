@@ -38,6 +38,7 @@ import path from 'node:path';
 
 import { disconnectDb } from '../../../src/config/db.js';
 import { connectToExplicitMigrationTarget } from './migrationTargetGuard.mjs';
+import { assertMigrationBackupDirAllowed, assertMigrationBackupFileAllowed } from './migrationBackupIsolation.mjs';
 import { recordMigrationRevision } from './migrationRevision.mjs';
 import { pathToFileURL } from 'node:url';
 import { ContentModel } from '../../../src/modules/content/content.model.js';
@@ -53,8 +54,11 @@ function deepEqual(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-export async function main() {
+export async function main({ backupDir = BACKUP_DIR } = {}) {
   const commit = process.argv.includes('--commit');
+  // Under the automated test runner a commit-mode run must use a test-owned
+  // backup directory; refused here, before any database connection or write.
+  if (commit) assertMigrationBackupDirAllowed(backupDir);
   console.log('='.repeat(72));
   console.log(`Patron categories unification -- mode: ${commit ? 'COMMIT (will write)' : 'DRY-RUN (no writes)'}`);
   console.log("Scope: merges data.PATRON_TIERS + data.PATRON_TIER_ROWS into data.PATRON_CATEGORIES, on {type: 'pages/about'}.");
@@ -154,9 +158,11 @@ export async function main() {
       return;
     }
 
-    fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    assertMigrationBackupDirAllowed(backupDir);
+    fs.mkdirSync(backupDir, { recursive: true });
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const backupPath = path.join(BACKUP_DIR, `patron-categories-unify-migration-backup-${timestamp}.json`);
+    const backupPath = path.join(backupDir, `patron-categories-unify-migration-backup-${timestamp}.json`);
+    assertMigrationBackupFileAllowed(backupPath);
     fs.writeFileSync(backupPath, JSON.stringify({ [TYPE]: { data: doc.data, draftData: doc.draftData, status: doc.status } }, null, 2) + '\n');
     console.log(`[OK] Wrote pre-change backup (outside the repo): ${backupPath}`);
 

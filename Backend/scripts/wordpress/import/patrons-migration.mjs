@@ -68,6 +68,7 @@ import { fileURLToPath } from 'node:url';
 
 import { disconnectDb } from '../../../src/config/db.js';
 import { connectToExplicitMigrationTarget } from './migrationTargetGuard.mjs';
+import { assertMigrationBackupDirAllowed, assertMigrationBackupFileAllowed } from './migrationBackupIsolation.mjs';
 import { recordMigrationRevision } from './migrationRevision.mjs';
 import { pathToFileURL } from 'node:url';
 import { ContentModel } from '../../../src/modules/content/content.model.js';
@@ -92,8 +93,11 @@ function deepEqual(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-export async function main() {
+export async function main({ backupDir = BACKUP_DIR } = {}) {
   const commit = process.argv.includes('--commit');
+  // Under the automated test runner a commit-mode run must use a test-owned
+  // backup directory; refused here, before any database connection or write.
+  if (commit) assertMigrationBackupDirAllowed(backupDir);
 
   console.log('='.repeat(72));
   console.log(`Patrons migration -- mode: ${commit ? 'COMMIT (will write)' : 'DRY-RUN (no writes)'}`);
@@ -228,9 +232,11 @@ export async function main() {
     }
 
     // --- Backup: exact pre-change state of the full `data` -------------------
-    fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    assertMigrationBackupDirAllowed(backupDir);
+    fs.mkdirSync(backupDir, { recursive: true });
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const backupPath = path.join(BACKUP_DIR, `patrons-migration-backup-${timestamp}.json`);
+    const backupPath = path.join(backupDir, `patrons-migration-backup-${timestamp}.json`);
+    assertMigrationBackupFileAllowed(backupPath);
     fs.writeFileSync(backupPath, JSON.stringify({ [ABOUT_TYPE]: { data: doc.data, draftData: doc.draftData, status: doc.status } }, null, 2) + '\n');
     console.log(`[OK] Wrote pre-change backup (outside the repo): ${backupPath}`);
 

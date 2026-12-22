@@ -2,7 +2,7 @@
 // scripts/wordpress/import/teamCmsReferenceMigration.mjs). Every network
 // call is mocked -- no real HTTP request, no real MongoDB/AWS connection, no
 // real credentials anywhere in this file, no live write of any kind.
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -25,8 +25,18 @@ import {
   main,
 } from '../../../scripts/wordpress/import/teamCmsReferenceMigration.mjs';
 
+// Every directory this file creates is test-owned (fs.mkdtempSync under the
+// system temporary directory) and removed after the file's tests, whether
+// they passed or failed. Nothing else is ever removed.
+const ownedDirs = new Set();
+after(() => {
+  for (const dir of ownedDirs) fs.rmSync(dir, { recursive: true, force: true });
+});
+
 function isolatedDir(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `team-cms-test-${label}-`));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `team-cms-test-${label}-`));
+  ownedDirs.add(dir);
+  return dir;
 }
 
 const LEDGER_HEADER = ['Page', 'Section', 'Name', 'OriginalURL', 'UploadFile', 'ImageType', 'SHA256', 'SizeBytes', 'S3ObjectKey', 'CloudFrontURL', 'MediaID', 'UploadStatus', 'Notes'];
@@ -639,6 +649,7 @@ test('main(): ALL 81 already migrated -- clean match, no write required, nothing
     originalPackageCsvPath: ledgerPath,
     ...validDbBackupArgs(dir),
     commit: true,
+    backupDir: path.join(dir, 'backups'),
     confirmTarget: async () => true,
     confirmWrite: async () => true,
     promptEmail: async () => 'admin@example.com',
@@ -670,6 +681,7 @@ test('main(): an INCORRECT CloudFront URL for the same member (on the approved C
     originalPackageCsvPath: ledgerPath,
     ...validDbBackupArgs(dir),
     commit: true,
+    backupDir: path.join(dir, 'backups'),
     confirmTarget: async () => true,
     confirmWrite: async () => true,
     promptEmail: async () => 'admin@example.com',
@@ -731,6 +743,7 @@ test('main(): COMMIT aborts when no database backup evidence is supplied at all 
     originalPackageCsvPath: ledgerPath,
     // dbBackupRestorePath intentionally omitted
     commit: true,
+    backupDir: path.join(dir, 'backups'),
     confirmTarget: async () => true,
     confirmWrite: async () => true,
     promptEmail: async () => 'admin@example.com',
@@ -759,6 +772,7 @@ test('main(): COMMIT aborts on STALE database backup evidence (a newer backup ex
     dbBackupRoot,
     validateDbBackupManifest: () => ({ ok: true }),
     commit: true,
+    backupDir: path.join(dir, 'backups'),
     confirmTarget: async () => true,
     confirmWrite: async () => true,
     promptEmail: async () => 'admin@example.com',
@@ -786,6 +800,7 @@ test('main(): COMMIT aborts on INVALID database backup evidence (manifest valida
     dbBackupRoot,
     validateDbBackupManifest: () => ({ ok: false, reason: 'incomplete mongodump' }),
     commit: true,
+    backupDir: path.join(dir, 'backups'),
     confirmTarget: async () => true,
     confirmWrite: async () => true,
     promptEmail: async () => 'admin@example.com',
@@ -808,6 +823,7 @@ test('main(): an existing, unrelated draft aborts before any write (and before t
     expectedLedgerSha256,
     originalPackageCsvPath: ledgerPath,
     commit: true,
+    backupDir: path.join(dir, 'backups'),
     confirmTarget: async () => true,
     confirmWrite: async () => true,
     promptEmail: async () => 'admin@example.com',
@@ -835,6 +851,7 @@ test('main(): a concurrent change between the two pre-write reads aborts without
     originalPackageCsvPath: ledgerPath,
     ...validDbBackupArgs(dir),
     commit: true,
+    backupDir: path.join(dir, 'backups'),
     confirmTarget: async () => true,
     confirmWrite: async () => true,
     promptEmail: async () => 'admin@example.com',
@@ -847,6 +864,7 @@ test('main(): a concurrent change between the two pre-write reads aborts without
       putContentByType: async () => { putCalled = true; return {}; },
     }),
   });
+  assert.equal(fs.readdirSync(path.join(dir, 'backups')).filter((f) => f.startsWith('team-cms-reference-migration-backup-')).length, 1, 'the pre-change backup is written only to the test-owned directory');
   assert.equal(result.aborted, true);
   assert.equal(putCalled, false);
   process.exitCode = 0;
@@ -895,6 +913,7 @@ test('main(): an interrupted write that reconciliation confirms DID land is trea
     originalPackageCsvPath: ledgerPath,
     ...validDbBackupArgs(dir),
     commit: true,
+    backupDir: path.join(dir, 'backups'),
     confirmTarget: async () => true,
     confirmWrite: async () => true,
     promptEmail: async () => 'admin@example.com',
@@ -908,6 +927,7 @@ test('main(): an interrupted write that reconciliation confirms DID land is trea
       },
     }),
   });
+  assert.equal(fs.readdirSync(path.join(dir, 'backups')).filter((f) => f.startsWith('team-cms-reference-migration-backup-')).length, 1, 'the pre-change backup is written only to the test-owned directory');
   assert.equal(putCallCount, 1, 'must never blindly retry the PUT itself');
   assert.equal(result.committed, true);
   assert.equal(result.verified, true);
@@ -924,6 +944,7 @@ test('main(): an interrupted write that reconciliation confirms did NOT land is 
     originalPackageCsvPath: ledgerPath,
     ...validDbBackupArgs(dir),
     commit: true,
+    backupDir: path.join(dir, 'backups'),
     confirmTarget: async () => true,
     confirmWrite: async () => true,
     promptEmail: async () => 'admin@example.com',
@@ -933,6 +954,7 @@ test('main(): an interrupted write that reconciliation confirms did NOT land is 
       getContentByType: async () => liveAboutFixture({ liveData }), // unchanged -- confirms nothing landed
     }),
   });
+  assert.equal(fs.readdirSync(path.join(dir, 'backups')).filter((f) => f.startsWith('team-cms-reference-migration-backup-')).length, 1, 'the pre-change backup is written only to the test-owned directory');
   assert.equal(result.aborted, true);
   process.exitCode = 0;
 });
@@ -950,6 +972,7 @@ test('main(): COMMIT is idempotent -- re-running after a prior successful write 
     expectedLedgerSha256,
     originalPackageCsvPath: ledgerPath,
     commit: true,
+    backupDir: path.join(dir, 'backups'),
     confirmTarget: async () => true,
     confirmWrite: async () => true,
     promptEmail: async () => 'admin@example.com',

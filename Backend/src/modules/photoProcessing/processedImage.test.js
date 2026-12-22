@@ -12,6 +12,8 @@
 // persistProcessedImage()'s own injectable overrides.
 import { test, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import sharp from 'sharp';
 import mongoose from 'mongoose';
 import { setupTestEnv, teardownTestEnv } from '../auth/authTestHelpers.js';
@@ -23,6 +25,7 @@ import {
   MAX_STORED_IMAGE_BYTES,
 } from './backgroundRemoval.service.js';
 import { ProcessedImageModel } from './processedImage.model.js';
+import { LOCAL_MEDIA_DIR } from './localDev.storageAdapter.js';
 
 let ctx;
 const ORIGINAL_NODE_ENV = env.nodeEnv;
@@ -220,12 +223,32 @@ test('the public response body contains only raw image bytes -- no JSON, no sour
 test('the Mongo branch is never reached when local-dev storage is allowed', async () => {
   env.nodeEnv = 'development';
   const before = await ProcessedImageModel.countDocuments();
+  // The local-dev adapter writes to a fixed directory (.local-media/processed
+  // under the working directory). Record what exists first, so cleanup below
+  // removes only what this test itself created.
+  const mediaRoot = path.dirname(LOCAL_MEDIA_DIR);
+  const rootExisted = fs.existsSync(mediaRoot);
+  const dirExisted = fs.existsSync(LOCAL_MEDIA_DIR);
+  const filesBefore = new Set(dirExisted ? fs.readdirSync(LOCAL_MEDIA_DIR) : []);
+  let result = null;
   try {
-    await persistProcessedImage(Buffer.from('fake'), { jobId: fakeJobId() });
+    result = await persistProcessedImage(Buffer.from('fake'), { jobId: fakeJobId() });
   } catch {
     // saveProcessedImage() may itself throw in this sandboxed test
     // environment (e.g. filesystem permissions) -- irrelevant to this
     // test's one real assertion below.
+  } finally {
+    const created = typeof result?.url === 'string' ? path.basename(result.url) : null;
+    // Only a file that did not exist before this call, with a plain file
+    // name, inside the adapter's directory, is removed.
+    if (created && /^[A-Za-z0-9._-]+$/.test(created) && !filesBefore.has(created)) {
+      fs.rmSync(path.join(LOCAL_MEDIA_DIR, created), { force: true });
+    }
+    // Directories are removed only when this test created them and they
+    // are empty.
+    if (!dirExisted && fs.existsSync(LOCAL_MEDIA_DIR) && fs.readdirSync(LOCAL_MEDIA_DIR).length === 0) fs.rmdirSync(LOCAL_MEDIA_DIR);
+    if (!rootExisted && fs.existsSync(mediaRoot) && fs.readdirSync(mediaRoot).length === 0) fs.rmdirSync(mediaRoot);
   }
   assert.equal(await ProcessedImageModel.countDocuments(), before, 'development must never fall through to the Mongo branch');
+  if (dirExisted) assert.deepEqual(new Set(fs.readdirSync(LOCAL_MEDIA_DIR)), filesBefore, 'pre-existing files are left exactly as they were');
 });

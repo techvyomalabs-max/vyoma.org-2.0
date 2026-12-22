@@ -102,6 +102,11 @@ test('proceeds when a non-protected MONGODB_URI is inherited WITH the explicit o
 test('proceeds normally when MONGODB_URI is not set at all (the ordinary, zero-setup local case)', async () => {
   const env = { ...process.env };
   delete env.MONGODB_URI;
+  // testEnvDefaults.mjs loads Backend/.env first; a developer's local .env
+  // that sets MONGODB_URI would otherwise put it straight back (and the guard
+  // would rightly refuse). Point dotenv at a file that does not exist so this
+  // case really has no MONGODB_URI, whatever the local .env contains.
+  env.DOTENV_CONFIG_PATH = path.join(BACKEND_ROOT, '.env.guard-test-does-not-exist');
   const { stdout } = await execFileAsync(
     process.execPath,
     ['--import', './scripts/testEnvDefaults.mjs', PLACEHOLDER_ENTRY],

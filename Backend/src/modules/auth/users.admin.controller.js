@@ -3,8 +3,17 @@ import { RoleModel } from './role.model.js';
 import { hashPassword } from './auth.service.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { ASSIGNABLE_ROLE_KEYS, isAssignableRoleKey } from './assignableRoles.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Fields a client must never set when creating an account: permissions come
+// only from the assigned role, MFA policy only from the role and the
+// account's own enrolment, and status and credentials only from the server.
+const SERVER_CONTROLLED_FIELDS = Object.freeze([
+  'permissions', 'mfaRequired', 'mfaEnabled', 'mfaSecret', 'mfaPendingSecret', 'mfaRecoveryCodesHashed',
+  'passwordHash', 'status', 'refreshTokenVersion', 'failedLoginAttempts', 'lockedUntil',
+]);
 
 function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -49,13 +58,25 @@ export async function listUsers(req, res, next) {
   }
 }
 
-// POST /api/v1/admin/users — Super Admin only. roleKey is validated against
-// the Role collection (data-driven per Phase 2 Decision D8), not a hardcoded
-// enum — a future role only needs a new Role document, not a code change
-// here.
+// POST /api/v1/admin/users — Super Admin only (route-level requireRole).
+// Routine account creation may assign only the Admin (Sub Admin) role or a
+// department role (assignableRoles.js, derived from the canonical role
+// definitions); Super Admin and any other role are refused. The chosen role
+// must also exist in the Role collection. Permissions and MFA settings are
+// never accepted from the client: they come from the role record.
 export async function createUser(req, res, next) {
   try {
-    const { name, email, password, roleKey } = req.body || {};
+    const body = req.body || {};
+    const { name, email, password, roleKey } = body;
+    const supplied = SERVER_CONTROLLED_FIELDS.filter((field) => Object.prototype.hasOwnProperty.call(body, field));
+    if (supplied.length) {
+      throw new ApiError(
+        422,
+        'VALIDATION_ERROR',
+        'Permissions, MFA settings and account status cannot be set when creating an account.',
+        Object.fromEntries(supplied.map((field) => [field, 'Not accepted.']))
+      );
+    }
     const fieldErrors = {};
 
     if (!name || typeof name !== 'string' || !name.trim()) fieldErrors.name = 'Name is required.';
@@ -69,7 +90,16 @@ export async function createUser(req, res, next) {
       throw new ApiError(422, 'VALIDATION_ERROR', 'Please check the highlighted fields.', fieldErrors);
     }
 
-    const role = await RoleModel.findOne({ key: roleKey.toLowerCase().trim() });
+    const requestedRole = roleKey.toLowerCase().trim();
+    if (requestedRole === 'super_admin') {
+      throw new ApiError(422, 'ROLE_NOT_ASSIGNABLE', 'Super Admin accounts cannot be created here.', { roleKey: 'Choose Sub Admin or a department role.' });
+    }
+    if (!isAssignableRoleKey(requestedRole)) {
+      throw new ApiError(422, 'ROLE_NOT_ASSIGNABLE', `Unsupported role "${roleKey}".`, { roleKey: `Choose one of: ${ASSIGNABLE_ROLE_KEYS.join(', ')}.` });
+    }
+
+    // Database role validation is kept: the role must also be provisioned.
+    const role = await RoleModel.findOne({ key: requestedRole });
     if (!role) {
       throw new ApiError(422, 'VALIDATION_ERROR', `Unknown role "${roleKey}".`, { roleKey: 'Unknown role.' });
     }

@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { publicTypesDependingOn } from '../modules/content/publicContentTwins.js';
 import zlib from 'node:zlib';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import {
@@ -99,8 +100,10 @@ export function invalidateOptimizationCache(prefix = '') {
     responseCache.clear();
     return;
   }
+  // CMS-006: '/public/pages/media' also serves the public '/public/media'.
+  const prefixes = /^\/public\//.test(prefix) ? publicTypesDependingOn(prefix.slice('/public/'.length)).map((t) => `/public/${t}`) : [prefix];
   for (const key of responseCache.keys()) {
-    if (key.includes(prefix)) responseCache.delete(key);
+    if (prefixes.some((p) => key.includes(p))) responseCache.delete(key);
   }
 }
 

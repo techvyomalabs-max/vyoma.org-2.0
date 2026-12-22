@@ -284,3 +284,27 @@ export async function authedFetchWithMeta(path, accessToken, options = {}) {
   }
   return { data: payload.data, meta: payload.meta };
 }
+
+// Authenticated download (CSV exports, PDF documents). Returns the response
+// body as a Blob plus the server-provided filename; API error responses
+// (JSON) are raised exactly like authedFetch errors, so callers can show
+// the server's own message and code (e.g. EXPORT_TOO_LARGE). The access
+// token is sent only in the Authorization header -- never in a URL -- so
+// downloads never place it in browser history or server logs.
+export async function authedFetchBlob(path, accessToken) {
+  const API_BASE = getApiBase();
+  const res = await safeFetch(`${API_BASE}${path}`, {
+    credentials: 'include',
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+  });
+  if (res.status === 401) {
+    const err = new Error('Unauthenticated');
+    err.status = 401;
+    throw err;
+  }
+  const type = res.headers.get('content-type') || '';
+  if (!res.ok || type.includes('application/json')) return parseResponse(res);
+  const disposition = res.headers.get('content-disposition') || '';
+  const match = /filename="([^"]+)"/.exec(disposition);
+  return { blob: await res.blob(), filename: match ? match[1] : 'download', contentType: type };
+}

@@ -6,10 +6,18 @@ import { ContentModel } from './modules/content/content.model.js';
 import { RoleModel } from './modules/auth/role.model.js';
 import { runSeed } from '../scripts/runSeed.js';
 import { seedRoles, bootstrapSuperAdmin } from '../scripts/bootstrapAuth.js';
+import { formatProvisioningSummary } from './modules/auth/roleProvisioning.js';
+import { reportDepartmentMfaState } from './modules/auth/departmentAccess.js';
+import { recoverInterruptedApprovals } from './modules/approvals/approval.service.js';
+import { recoverInterruptedRevisions } from './modules/content/contentConcurrency.js';
 import { maybeAutoSeedMockContent } from './startup/autoSeedMockContent.js';
 import { createGracefulShutdown } from './shutdown.js';
 import { logAuthProxyConfigurationStatus } from './middleware/trustedProxyClientIp.js';
 import { syncUrlsToInternet } from './modules/seo/seoSync.service.js';
+import { startRecoveryScheduler } from './startup/operationRecovery.js';
+import { describeDepartmentRollout } from './modules/auth/departmentRollout.js';
+import { verifyPermissionEnvironment, describePermissionEnvironment, currentPermissionEnvironment } from './modules/auth/departmentPermissionEnvironment.js';
+import { reportPublicTwinState } from './modules/content/publicContentTwins.js';
 
 // Exported (and the auto-run below guarded to only fire when this file is
 // executed directly, not imported -- same pattern already used by
@@ -59,13 +67,44 @@ export async function main() {
     // mock content the first time the server connects to it.
     await maybeAutoSeedMockContent({ ContentModel, runSeed });
 
-    // Roles are seeded independently of content (idempotent upsert either
-    // way) so auth works even against a real, already-content-seeded Mongo
-    // that predates the auth module.
-    if ((await RoleModel.countDocuments()) === 0) {
-      await seedRoles();
-      console.log('[server] seeded auth roles (super_admin, admin)');
-    }
+    // Roles are provisioned independently of content so auth works even
+    // against a real, already-content-seeded Mongo that predates the auth
+    // module. Provisioning is insert-only (see
+    // modules/auth/roleProvisioning.js): it runs on every start so an
+    // existing database gains any newly defined role, but it never
+    // modifies an existing role record -- differences are only reported.
+    // SEC-002: grant sets approved for an environment (beyond the dashboard-only
+    // baseline) apply only once the live database connection is verified to
+    // be that environment's target; otherwise the cap stays dashboard-only.
+    // Verified here, after connectDb() and before role provisioning, so the
+    // drift report can accept a stored department role that exactly equals a
+    // grant set approved for this verified environment (and nothing else).
+    verifyPermissionEnvironment({ connection: RoleModel.db });
+    const existingRoleCount = await RoleModel.countDocuments();
+    const roleReport = await seedRoles({ environment: currentPermissionEnvironment() });
+    console.log(
+      `[server] auth role provisioning (${existingRoleCount === 0 ? 'first-time initialisation' : 'additive check'}): ` +
+        formatProvisioningSummary(roleReport)
+    );
+    // Read-only: reports (never changes) department administrators that
+    // already hold MFA state.
+    await reportDepartmentMfaState();
+    // CMS-006: read-only report of public twin records needing reconciliation.
+    await reportPublicTwinState();
+    // SEC-001: department access is inactive unless explicitly enabled.
+    const rollout = describeDepartmentRollout();
+    console.log(`[server] department administrator access: ${rollout.state}${rollout.configured ? '' : ' (default)'}`);
+    if (rollout.unrecognised) console.error('[server] DEPARTMENT_ADMIN_ROLLOUT has an unrecognised value; department access stays disabled.');
+    // SEC-002: the permission environment was verified above, before role
+    // provisioning.
+    console.log(`[server] ${describePermissionEnvironment()}`);
+    // Settles CMS revisions and approval requests left mid-operation by a
+    // previous process stop, once their lease has expired (no-op when there
+    // are none; safe if several instances start together).
+    const settledRevisions = await recoverInterruptedRevisions();
+    if (settledRevisions.length) console.log(`[server] settled ${settledRevisions.length} interrupted CMS revision(s)`);
+    const recovered = await recoverInterruptedApprovals();
+    if (recovered.length) console.log(`[server] settled ${recovered.length} interrupted approval request(s)`);
     await bootstrapSuperAdmin();
   } catch (err) {
     console.error('[server] startup failed after the database connection was established — disconnecting before exit:', err);
@@ -74,6 +113,7 @@ export async function main() {
   }
 
   const app = createApp();
+  let recoveryScheduler = null;
   // KNOWN LIMITATION (Phase 1 Task 4C, deliberately out of scope): app.listen()
   // itself can fail asynchronously (e.g. EADDRINUSE) by emitting an 'error'
   // event on the returned server, not by rejecting a promise or throwing --
@@ -96,13 +136,25 @@ export async function main() {
         syncUrlsToInternet(['/', '/sitemap.xml', '/llms.txt'], { reason: 'periodic-sync' }).catch(() => {});
       }, 6 * 60 * 60 * 1000);
       periodicSyncTimer.unref?.();
+
+      // RCV-001: settles interrupted CMS revisions and approval requests
+      // periodically (not only at startup). Interval: RECOVERY_INTERVAL_MS.
+      recoveryScheduler = startRecoveryScheduler();
     }
   });
 
   // SIGINT (local Ctrl+C / dev interrupt) and SIGTERM (the platform's own
   // graceful-stop request) both trigger the exact same shutdown sequence —
   // only the logged signal name differs.
-  const shutdown = createGracefulShutdown({ server, disconnectDb });
+  // The recovery scheduler is stopped (and a running cycle awaited) before
+  // the database disconnects, inside the same bounded shutdown sequence.
+  const shutdown = createGracefulShutdown({
+    server,
+    disconnectDb: async () => {
+      if (recoveryScheduler) await recoveryScheduler.stop();
+      await disconnectDb();
+    },
+  });
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }

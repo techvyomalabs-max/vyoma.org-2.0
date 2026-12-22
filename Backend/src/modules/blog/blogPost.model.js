@@ -19,6 +19,20 @@ const blogPostSchema = new mongoose.Schema(
     draftData: { type: mongoose.Schema.Types.Mixed, default: null },
     status: { type: String, enum: ['draft', 'published'], default: 'draft', index: true },
     publishedAt: { type: Date, default: null },
+    // Featured posts: an editorial flag on the post itself, outside the
+    // draft/published snapshot, so publishing, revisions and restore never
+    // change it. Only published posts can be featured (blog.admin.controller.js
+    // setFeaturedAdmin). The public blog does not use it yet.
+    featured: { type: Boolean, default: false, index: true },
+    featuredAt: { type: Date, default: null },
+    featuredBy: { type: String, default: null },
+    // Last revision version reserved for this post. Incremented atomically
+    // in the same conditional write that publishes or restores content
+    // (blog.admin.controller.js), so concurrent publishes never reuse a
+    // version number. Absent on posts that have not been published since it
+    // was introduced; the next version then continues from the highest
+    // existing revision.
+    revisionCounter: { type: Number },
   },
   // minimize: false — Mongoose's default (true) strips any key whose value
   // is a plain empty object ({}) out of a Mixed field on every save. `seo`

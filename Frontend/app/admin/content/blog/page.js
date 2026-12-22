@@ -8,6 +8,7 @@ import { useToast } from '@/components/admin/ui/Toast';
 import { Table } from '@/components/admin/ui/Table';
 import { StateBlock } from '@/components/admin/ui/StateBlock';
 import { Pagination } from '@/components/admin/ui/Pagination';
+import { canToggleFeatured, featuredButtonLabel, featuredRequestBody, isFeatured } from '@/lib/blogFeatured';
 
 const inputClass = 'w-full rounded-md border border-[var(--border-subtle)] px-2.5 py-1.5 font-sans text-sm text-charcoal';
 const LIMIT = 20;
@@ -128,6 +129,21 @@ function BlogListContent() {
     load(1);
   }, [load]);
 
+  // Featured flag: an editorial marker only (the public blog does not use it yet).
+  const [featuringId, setFeaturingId] = useState(null);
+  const handleToggleFeatured = async (post) => {
+    setFeaturingId(post._id);
+    try {
+      const updated = await apiFetch(`/admin/blog/${post._id}/featured`, { method: 'PATCH', body: featuredRequestBody(!isFeatured(post)) });
+      setPosts((list) => list.map((p) => (p._id === post._id ? { ...p, featured: updated.featured, featuredAt: updated.featuredAt, featuredBy: updated.featuredBy } : p)));
+      toast.success(updated.featured ? 'Post featured.' : 'Post no longer featured.');
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setFeaturingId(null);
+    }
+  };
+
   const handleCreate = async (e) => {
     e.preventDefault();
     setCreating(true);
@@ -162,6 +178,29 @@ function BlogListContent() {
               </span>
             ) },
             { key: 'categories', label: 'Categories', render: (p) => (p.draftData?.categories || p.data?.categories || []).join(', ') || '—' },
+            {
+              key: 'featured',
+              label: 'Featured',
+              render: (p) =>
+                canToggleFeatured(p) ? (
+                  <button
+                    type="button"
+                    aria-pressed={isFeatured(p)}
+                    disabled={featuringId === p._id}
+                    onClick={(e) => {
+                      e.stopPropagation(); // the row itself opens the editor
+                      handleToggleFeatured(p);
+                    }}
+                    className={`rounded-md border px-2 py-0.5 font-sans text-xs font-semibold disabled:opacity-60 ${isFeatured(p) ? 'border-amber-gold bg-amber-gold/20 text-charcoal' : 'border-vyoma-blue/40 text-vyoma-blue'}`}
+                  >
+                    {featuringId === p._id ? 'Saving…' : featuredButtonLabel(p)}
+                  </button>
+                ) : (
+                  <span className="font-sans text-xs text-charcoal/50" title="Publish the post to feature it">
+                    —
+                  </span>
+                ),
+            },
             { key: 'updatedAt', label: 'Updated', render: (p) => new Date(p.updatedAt).toLocaleDateString() },
           ]}
           rows={posts || []}

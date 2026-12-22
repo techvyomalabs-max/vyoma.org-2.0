@@ -36,6 +36,11 @@ before(async () => {
   const { createApp } = await import('../../app.js');
   ({ DonationModel } = await import('./donation.model.js'));
   ({ PaymentEventModel } = await import('./paymentEvent.model.js'));
+  // Wait for the unique indexes (razorpayPaymentId, provider+eventId) to be
+  // built before any test runs: the duplicate-payment and webhook-idempotency
+  // checks rely on them, and under load Mongoose's background build can lag.
+  await DonationModel.init();
+  await PaymentEventModel.init();
   app = createApp();
   server = await new Promise((resolve) => {
     const s = app.listen(0, () => resolve(s));

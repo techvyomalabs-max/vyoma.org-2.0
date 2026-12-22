@@ -28,6 +28,13 @@ const siteSettingsSchema = new mongoose.Schema(
     // routed to finance, not the general contact inbox).
     financeContactEmail: { type: String, default: null },
     maintenanceMode: { type: Boolean, default: false },
+    // APR-001: ids of the most recent approval applications (capped), written
+    // in the same atomic update as the approved change. Never part of any
+    // public or department response.
+    recentOperationIds: { type: [String], default: undefined },
+    // Fence epoch (RCV-005) for approval operations: advanced by recovery;
+    // approval writes match only the epoch captured at claim.
+    fenceEpoch: { type: Number },
   },
   { timestamps: true }
 );

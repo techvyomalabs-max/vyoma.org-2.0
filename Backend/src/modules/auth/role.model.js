@@ -1,8 +1,8 @@
 import mongoose from 'mongoose';
 
-// RBAC as data, not hardcoded enum branches (Phase 2 Decision D8): ships with
-// exactly 2 roles (super_admin, admin) but new roles/permissions can be added
-// by inserting a document — no code change or redeploy required.
+// RBAC as data, not hardcoded enum branches (Phase 2 Decision D8). The
+// provisioned roles are defined in roleDefinitions.js and inserted (never
+// overwritten) by roleProvisioning.js.
 const roleSchema = new mongoose.Schema(
   {
     key: { type: String, required: true, unique: true, lowercase: true, trim: true },

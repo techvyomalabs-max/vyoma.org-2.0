@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAdminAuth } from '@/lib/AdminAuthContext';
+import { departmentNavFor, coreDepartmentNavFor, homePathFor, roleLabelFor } from '@/lib/adminAccess';
 
 function DashboardIcon(props) {
   return (
@@ -237,10 +238,42 @@ function NavGroup({ group, pathname, onNavigate }) {
   );
 }
 
-function SidebarNav({ pathname, user, onNavigate }) {
+// Department sessions: only their own department's screens, each shown only
+// when the effective permissions (GET /auth/me) include what that screen's
+// API requires -- plus My Profile. Exact-match activity for the overview so
+// it is not highlighted on every sub-screen.
+function DepartmentSidebarNav({ items, pathname, onNavigate }) {
+  return (
+    <nav aria-label="Department navigation" className="flex flex-col gap-0.5 px-2">
+      {items.map((item, index) => (
+        <NavLink
+          key={item.href}
+          href={item.href}
+          label={item.label}
+          Icon={index === 0 ? DashboardIcon : ContentIcon}
+          active={index === 0 ? pathname === item.href : isActive(pathname, item.href)}
+          onNavigate={onNavigate}
+        />
+      ))}
+      <NavLink href="/admin/profile" label="My Profile" Icon={ProfileIcon} active={isActive(pathname, '/admin/profile')} onNavigate={onNavigate} />
+    </nav>
+  );
+}
+
+function SidebarNav({ pathname, user, profile, onNavigate }) {
+  const departmentItems = departmentNavFor(profile);
+  if (departmentItems) return <DepartmentSidebarNav items={departmentItems} pathname={pathname} onNavigate={onNavigate} />;
+  // Core administrators: the existing navigation, unchanged, plus a grouped
+  // Departments section only for sessions holding department dashboard
+  // permissions or approval authority (Super Admin). Admin sees no change.
+  const extra = coreDepartmentNavFor(profile);
+  const entries = NAV.filter((entry) => !entry.roles || entry.roles.includes(user?.roleKey));
+  const withDepartments = extra.length
+    ? [...entries.slice(0, -1), { type: 'group', key: 'departments', label: 'Departments', Icon: DashboardIcon, items: extra }, entries[entries.length - 1]]
+    : entries;
   return (
     <nav className="flex flex-col gap-0.5 px-2">
-      {NAV.filter((entry) => !entry.roles || entry.roles.includes(user?.roleKey)).map((entry) =>
+      {withDepartments.map((entry) =>
         entry.type === 'group' ? (
           <NavGroup key={entry.key} group={entry} pathname={pathname} onNavigate={onNavigate} />
         ) : (
@@ -257,7 +290,7 @@ function SidebarNav({ pathname, user, onNavigate }) {
 // slide-out drawer behind a hamburger button — there was no mobile handling
 // at all before this pass.
 export function AdminShell({ children }) {
-  const { status, user, logout } = useAdminAuth();
+  const { status, user, logout, profile } = useAdminAuth();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -300,7 +333,7 @@ export function AdminShell({ children }) {
               <MenuIcon className="h-5 w-5" />
             </button>
             <Link
-              href="/admin/dashboard"
+              href={homePathFor(profile)}
               className="flex items-center gap-2 font-display text-base font-bold text-white hover:text-sky-accent"
             >
               <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-vyoma-blue font-sans text-xs font-bold text-white">
@@ -321,7 +354,7 @@ export function AdminShell({ children }) {
             <span className="hidden items-center gap-1.5 font-sans text-xs text-white/90 sm:inline-flex">
               <span>{user?.name}</span>
               <span className="rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-medium text-sky-accent">
-                {user?.roleKey}
+                {profile ? roleLabelFor(profile) : user?.roleKey}
               </span>
             </span>
             <button
@@ -337,7 +370,7 @@ export function AdminShell({ children }) {
         {/* Desktop sidebar */}
         {authed && (
           <aside className="hidden w-60 shrink-0 overflow-y-auto border-r border-white/10 bg-vyoma-blue-darker py-3 md:block">
-            <SidebarNav pathname={pathname} user={user} />
+            <SidebarNav pathname={pathname} user={user} profile={profile} />
           </aside>
         )}
 
@@ -357,7 +390,7 @@ export function AdminShell({ children }) {
                   ✕
                 </button>
               </div>
-              <SidebarNav pathname={pathname} user={user} onNavigate={() => setMobileOpen(false)} />
+              <SidebarNav pathname={pathname} user={user} profile={profile} onNavigate={() => setMobileOpen(false)} />
             </aside>
           </div>
         )}

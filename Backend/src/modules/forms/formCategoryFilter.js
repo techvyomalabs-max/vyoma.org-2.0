@@ -64,6 +64,52 @@ function regexSubjectExpr(pattern) {
 const INTERNSHIPS_PATTERN = '^Internships( - .*\\S.*)?\\z';
 const CAREERS_PATTERN = '^Careers(: .*\\S.*)?\\z';
 
+// Verified /contact page reason values (department access checkpoint).
+//
+// The dedicated /contact page (ContactPageForm.jsx) does not send
+// values.subject at all: it submits the selected "Reason for contact" as
+// values.reason, using the CMS-managed pages/contact CONTACT_REASONS list
+// (seed and mock data: 'Donation query', 'CSR partnership', 'Volunteering',
+// 'General', 'Media & Press'). Before this table every such submission fell
+// into Other/Unknown. Each verified value is mapped explicitly -- exact
+// string equality only, never substring or pattern matching -- and only
+// when ALL of these hold, so it can never overlap a subject-based match:
+//   - formKey is 'contact';
+//   - values.subject is not a string (subject, when present, always wins);
+//   - values.reason is a string equal to one of the listed values.
+// Any other reason (including a value later added to CONTACT_REASONS in the
+// CMS without a reviewed mapping here) stays Other/Unknown.
+export const CONTACT_REASON_ALIASES = Object.freeze({
+  'Donation query': 'donation-enquiry',
+  'CSR partnership': 'csr-partnership',
+  Volunteering: 'volunteering',
+  General: 'general-inquiry',
+  'Media & Press': 'press-media',
+});
+
+function reasonAliasExpr(category) {
+  const reasons = Object.keys(CONTACT_REASON_ALIASES).filter((reason) => CONTACT_REASON_ALIASES[reason] === category);
+  if (!reasons.length) return null;
+  return {
+    $and: [
+      { $eq: ['$formKey', 'contact'] },
+      { $ne: [{ $type: '$values.subject' }, 'string'] },
+      { $eq: [{ $type: '$values.reason' }, 'string'] },
+      { $in: ['$values.reason', reasons] },
+    ],
+  };
+}
+
+// Subject rule (unchanged) OR, for categories with verified reason values,
+// the reason alias rule. Categories without aliases keep exactly their
+// original expression.
+function withReasonAliases(category, subjectExpr) {
+  const aliasExpr = reasonAliasExpr(category);
+  if (!aliasExpr) return subjectExpr;
+  if (!subjectExpr) return aliasExpr;
+  return { $or: [subjectExpr, aliasExpr] };
+}
+
 // A Map, deliberately -- not a plain object literal. A plain object's
 // bracket lookup walks the JS prototype chain, so KNOWN_CATEGORY_EXPRS['__proto__']
 // would resolve to Object.prototype itself (truthy), not undefined, which
@@ -74,13 +120,17 @@ const CAREERS_PATTERN = '^Careers(: .*\\S.*)?\\z';
 const KNOWN_CATEGORY_EXPRS = new Map([
   ['internships', regexSubjectExpr(INTERNSHIPS_PATTERN)],
   ['careers', regexSubjectExpr(CAREERS_PATTERN)],
-  ['volunteering', exactSubjectExpr('Volunteering')],
+  ['volunteering', withReasonAliases('volunteering', exactSubjectExpr('Volunteering'))],
   ['institutional-partnership', exactSubjectExpr('Institutional partnership')],
-  ['csr-partnership', exactSubjectExpr('CSR partnership')],
-  ['press-media', exactSubjectExpr('Press & media')],
+  ['csr-partnership', withReasonAliases('csr-partnership', exactSubjectExpr('CSR partnership'))],
+  ['press-media', withReasonAliases('press-media', exactSubjectExpr('Press & media'))],
   ['testimonial-submission', exactSubjectExpr('Testimonial submission')],
   ['corpus-fund', exactSubjectExpr('Corpus fund')],
-  ['general-inquiry', exactSubjectExpr('General inquiry')],
+  ['general-inquiry', withReasonAliases('general-inquiry', exactSubjectExpr('General inquiry'))],
+  // Donation enquiries from the /contact page's verified 'Donation query'
+  // reason. No site CTA sends a donation subject today, so this category
+  // has no subject rule.
+  ['donation-enquiry', withReasonAliases('donation-enquiry', null)],
 ]);
 
 // The fixed allowlist a caller-supplied `category` query value is checked

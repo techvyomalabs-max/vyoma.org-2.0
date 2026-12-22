@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
 import { SmartImage } from '@/components/common/SmartImage';
 import { extractYouTubeId } from '@/lib/youtube';
+import { trackGalleryView } from '@/components/analytics/contentTracking.mjs';
 
 // The album grid on /media/gallery plus its click-to-open lightbox modal.
 // Kept as a single client component (rather than splitting the grid out as
@@ -147,7 +148,10 @@ export function GalleryLightbox({ albums = [], videos = [] }) {
             <button
               key={album.title}
               type="button"
-              onClick={() => setOpenAlbum(album)}
+              onClick={() => {
+                setOpenAlbum(album);
+                trackGalleryView(album);
+              }}
               className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-vyoma-blue/15 bg-white text-left shadow-[0_10px_30px_-14px_rgba(0,51,136,0.16)] transition-all duration-300 ease-[var(--ease-standard)] hover:-translate-y-1.5 hover:border-vyoma-blue/40 hover:shadow-[0_22px_46px_-14px_rgba(0,51,136,0.24)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             >
               {images?.length ? (

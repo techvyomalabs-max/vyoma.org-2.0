@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { FOOTER_LINKS, PLATFORM_LINKS } from '@/lib/navConfig';
 import { getPublicSettings } from '@/services/settingsService';
+import { AnalyticsPreferencesButton } from '@/components/analytics/AnalyticsPreferencesButton';
 
 const SOCIAL_ICON_PATHS = {
   facebook:
@@ -124,6 +125,8 @@ export async function Footer() {
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-6 font-sans text-sm text-white/80">
           <span>© 2026 Vyoma Linguistic Labs Foundation. All rights reserved.</span>
+          {/* Renders nothing unless the analytics consent interface is enabled. */}
+          <AnalyticsPreferencesButton />
           <span className="font-sans text-xs font-medium tracking-wide text-white/75">
             Saṃskṛta · Saṃskṛti · Saṃskāra
           </span>

@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { submitForm } from '@/services/formService';
 import { resolveContactSuccessContent } from '@/components/forms/contactSuccessContent.mjs';
+import { trackContactPageSuccess } from '@/components/analytics/formTracking.mjs';
 
 const field =
   'w-full box-border font-sans text-[15px] text-charcoal border border-vyoma-blue/20 rounded-xl px-4 py-3 bg-sky-tint/35 placeholder:text-charcoal/45 transition-all focus:border-vyoma-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-vyoma-blue/20';
@@ -93,7 +94,10 @@ export function ContactPageForm({ reasons }) {
 
     setPending(true);
     try {
-      await submitForm('contact', { values, sourceUrl: '/contact' });
+      const result = await submitForm('contact', { values, sourceUrl: '/contact' });
+      // Only after the server accepted the submission; sends the form type
+      // and enquiry category only, never the form contents.
+      trackContactPageSuccess(values.reason, result);
       setSentReason(values.reason);
       setSent(true);
     } catch {

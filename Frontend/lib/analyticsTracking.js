@@ -1,4 +1,4 @@
-import { EVENT_SCHEMAS, PARAM_RULES, SENDABLE_STATUSES } from './analyticsEvents.js';
+import { ACTIVATED_PENDING_EVENTS, EVENT_SCHEMAS, PARAM_RULES, SENDABLE_STATUSES } from './analyticsEvents.js';
 import { readAnalyticsConsent } from './analyticsConsent.js';
 
 // Website event tracking layer -- built, DISABLED by default, and inert.
@@ -10,9 +10,17 @@ import { readAnalyticsConsent } from './analyticsConsent.js';
 //      with a SEPARATE test-property measurement ID; never localhost, never
 //      mock-data mode;
 //   3. the visitor has granted analytics consent through an approved consent
-//      interface (none exists yet, so consent stays 'unknown');
+//      interface (components/analytics/AnalyticsConsentBanner.jsx, itself
+//      behind NEXT_PUBLIC_ANALYTICS_CONSENT_UI and pending approval, so
+//      consent stays 'unknown');
 //   4. a GA4 tag (window.gtag) is already on the page. This layer never loads
-//      a Google script and makes no network request of its own.
+//      a Google script and makes no network request of its own; the tag is
+//      placed only by components/analytics/AnalyticsTag.jsx, which applies
+//      the same environment gates (environmentState below) and, in basic
+//      consent mode, places it only after consent has been granted.
+// Withdrawing consent stores 'denied', so every later event is refused here.
+// Events with status 'pending-confirmation' are additionally refused until
+// listed in ACTIVATED_PENDING_EVENTS (lib/analyticsEvents.js; empty).
 // Report activation (server ANALYTICS_LIVE) is separate from this.
 //
 // Every event is validated against lib/analyticsEvents.js; parameters outside
@@ -25,7 +33,21 @@ export const PRODUCTION_HOSTS = Object.freeze(['vyoma.org', 'www.vyoma.org']);
 const MEASUREMENT_ID = /^G-[A-Z0-9]{4,15}$/;
 const LOCAL_HOST = /^(localhost|127\.\d+\.\d+\.\d+|\[?::1\]?|0\.0\.0\.0)$/i;
 
-export function trackingConfigFromEnv(env = process.env) {
+// Next.js inlines NEXT_PUBLIC_* values into the browser bundle only where
+// they are written literally as process.env.NAME; reading them through a
+// variable that holds process.env gives undefined in the browser. Each value
+// is therefore referenced literally here.
+function buildTimeEnv() {
+  return {
+    NEXT_PUBLIC_ANALYTICS_TRACKING: process.env.NEXT_PUBLIC_ANALYTICS_TRACKING,
+    NEXT_PUBLIC_ANALYTICS_ENVIRONMENT: process.env.NEXT_PUBLIC_ANALYTICS_ENVIRONMENT,
+    NEXT_PUBLIC_GA4_MEASUREMENT_ID: process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID,
+    NEXT_PUBLIC_GA4_TEST_MEASUREMENT_ID: process.env.NEXT_PUBLIC_GA4_TEST_MEASUREMENT_ID,
+    NEXT_PUBLIC_USE_MOCK_DATA: process.env.NEXT_PUBLIC_USE_MOCK_DATA,
+  };
+}
+
+export function trackingConfigFromEnv(env = buildTimeEnv()) {
   return {
     tracking: env.NEXT_PUBLIC_ANALYTICS_TRACKING,
     environment: env.NEXT_PUBLIC_ANALYTICS_ENVIRONMENT,
@@ -35,8 +57,30 @@ export function trackingConfigFromEnv(env = process.env) {
   };
 }
 
+export function isMeasurementId(value) {
+  return typeof value === 'string' && MEASUREMENT_ID.test(value);
+}
+
+function currentHostname() {
+  return typeof window !== 'undefined' ? window.location.hostname : '';
+}
+
 // { enabled, reason, measurementId }
-export function trackingState({ config = trackingConfigFromEnv(), hostname = typeof window !== 'undefined' ? window.location.hostname : '', consent = readAnalyticsConsent(), sink = defaultSink() } = {}) {
+export function trackingState({ config = trackingConfigFromEnv(), hostname = currentHostname(), consent = readAnalyticsConsent(), sink = defaultSink() } = {}) {
+  const env = environmentState({ config, hostname });
+  if (!env.enabled) return env;
+  if (consent !== 'granted') return { enabled: false, reason: 'no-consent', measurementId: null };
+  if (typeof sink !== 'function') return { enabled: false, reason: 'tag-not-present', measurementId: null };
+  return env;
+}
+
+// Environment gates only -- the switch, mock mode, host, property separation
+// and measurement ID -- without consent or tag presence. A precondition for
+// placing the GA4 tag on the page; in basic consent mode the tag is placed
+// only when, in addition, the visitor has granted consent
+// (components/analytics/gtagSetup.mjs tagLoadDecision), and events still
+// need trackingState(). { enabled, reason, measurementId }
+export function environmentState({ config = trackingConfigFromEnv(), hostname = currentHostname() } = {}) {
   const off = (reason) => ({ enabled: false, reason, measurementId: null });
   if (config.tracking !== 'enabled') return off('tracking-disabled');
   if (config.mockData) return off('mock-data-mode');
@@ -52,9 +96,7 @@ export function trackingState({ config = trackingConfigFromEnv(), hostname = typ
   } else {
     return off('environment-not-set');
   }
-  if (!MEASUREMENT_ID.test(measurementId || '')) return off('invalid-measurement-id');
-  if (consent !== 'granted') return off('no-consent');
-  if (typeof sink !== 'function') return off('tag-not-present');
+  if (!isMeasurementId(measurementId)) return off('invalid-measurement-id');
   return { enabled: true, reason: null, measurementId };
 }
 
@@ -105,6 +147,7 @@ export function validateEvent(name, params = {}) {
   const schema = Object.prototype.hasOwnProperty.call(EVENT_SCHEMAS, name) ? EVENT_SCHEMAS[name] : null;
   if (!schema) return { ok: false, reason: 'unknown-event' };
   if (!SENDABLE_STATUSES.includes(schema.status)) return { ok: false, reason: `not-sent-by-this-layer:${schema.status}` };
+  if (schema.status === 'pending-confirmation' && !ACTIVATED_PENDING_EVENTS.includes(name)) return { ok: false, reason: 'pending-approval' };
   const out = {};
   for (const [key, value] of Object.entries(params || {})) {
     if (value === undefined || value === null || value === '') continue;

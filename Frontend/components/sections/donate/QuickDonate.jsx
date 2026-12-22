@@ -9,6 +9,15 @@ import { loadRazorpayScript } from '@/lib/loadRazorpayScript';
 import { danamojoHref } from './danamojoProducts.mjs';
 import { DONATION_LINK_CLASS } from './donationLink.mjs';
 import { DEFAULT_PAYMENT_PAGE_URLS, resolveDonateMode, resolvePaymentPageUrl, resolveQuickDonateMode } from './donationPaymentPages.mjs';
+import {
+  trackBeginCheckout,
+  trackDonationDetailsComplete,
+  trackDonationVerified,
+  trackHostedCheckoutClick,
+  trackHostedSubscriptionCheckout,
+  trackPaymentFailed,
+  watchCheckoutFailure,
+} from '@/components/analytics/donationFunnel.mjs';
 
 const PRESETS = [1000, 2500, 5000, 10000];
 const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || null;
@@ -106,7 +115,10 @@ function QuickDonatePaymentPages() {
             </button>
           ))}
         </div>
-        <div className="mx-auto max-w-[460px] rounded-2xl border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-6 py-7 text-center shadow-card">
+        <div
+          className="mx-auto max-w-[460px] rounded-2xl border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-6 py-7 text-center shadow-card"
+          onClickCapture={(e) => trackHostedCheckoutClick(e, path)}
+        >
           <p className="mb-5 font-sans text-[15px] leading-normal text-charcoal">
             {isIndia
               ? 'You will complete your donation on our secure Razorpay page. Your 80G donation receipt is sent to you after the payment.'
@@ -148,6 +160,7 @@ function QuickDonatePaymentPages() {
             href={PAYMENT_PAGE_URLS.subscription}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackHostedSubscriptionCheckout()}
             className="font-semibold text-vyoma-blue underline"
           >
             Annual Subscription Plan – Donate Now
@@ -281,6 +294,7 @@ function QuickDonateCheckout({ schemeSlug = null, initialAmount = null }) {
       setError('Please enter a valid donation amount.');
       return;
     }
+    trackDonationDetailsComplete(schemeSlug, 'INR');
 
     setStage('creating_order');
     let order;
@@ -328,7 +342,7 @@ function QuickDonateCheckout({ schemeSlug = null, initialAmount = null }) {
       handler: async (response) => {
         setStage('verifying');
         try {
-          await verifyDonation({
+          const verification = await verifyDonation({
             donationId: order.donationId,
             razorpayPaymentId: response.razorpay_payment_id,
             razorpaySignature: response.razorpay_signature,
@@ -336,8 +350,12 @@ function QuickDonateCheckout({ schemeSlug = null, initialAmount = null }) {
           // Verified server-side — this is the only path that ever shows
           // success. The Checkout `handler` firing is not itself proof of
           // payment; /donations/verify is authoritative (LLD 9.3).
+          // donation_success is sent only for a verified status, once per
+          // donation.
+          trackDonationVerified(verification, order, schemeSlug);
           setStage('verified');
         } catch (err) {
+          trackPaymentFailed(schemeSlug, 'verification', order.donationId || order.orderId);
           setStage('error');
           setError(err.message || 'We could not verify this payment. If you were charged, please contact us.');
         }
@@ -351,6 +369,8 @@ function QuickDonateCheckout({ schemeSlug = null, initialAmount = null }) {
       },
     });
 
+    watchCheckoutFailure(checkout, schemeSlug, order.donationId || order.orderId);
+    trackBeginCheckout(schemeSlug, order.currency);
     checkout.open();
   };
 

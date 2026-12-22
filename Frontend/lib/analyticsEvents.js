@@ -63,3 +63,9 @@ export const EVENT_SCHEMAS = Object.freeze({
 
 // Statuses the layer may send (still only when activated).
 export const SENDABLE_STATUSES = Object.freeze(['proposed-custom', 'pending-confirmation']);
+
+// A 'pending-confirmation' event is sent only after Marketing approves it AND
+// it is listed here. Empty until that approval, so every pending event
+// (event_register, resource_click, ebook_access, learning_platform_click,
+// course_action, social_link_click) is refused by the tracking layer.
+export const ACTIVATED_PENDING_EVENTS = Object.freeze([]);

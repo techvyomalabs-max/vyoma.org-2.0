@@ -126,7 +126,14 @@ test('buildProductionImageUrlMap returns empty structures for a null/absent mani
 });
 
 test('buildProductionImageUrlMap includes only well-formed, https rows and rejects the rest', () => {
+  // BLOG-MIG-07: status/source are the fail-closed provenance markers only
+  // writeProductionUrlMapAtomic() ever sets on a real mapping file --
+  // required here so this test continues to exercise PER-ROW validation
+  // (its actual subject) rather than being rejected wholesale at the
+  // top-level provenance gate, which is covered by its own dedicated tests.
   const manifest = {
+    status: 'verified',
+    source: 'uploadBlogImagesToS3',
     rows: [
       { postSlug: 'ramanavami', originalUrl: 'https://lh7-us.googleusercontent.com/a', productionUrl: 'https://bucket.s3.us-east-1.amazonaws.com/media/blog/ramanavami/inline-1.png' },
       { postSlug: 'ramanavami', originalUrl: 'https://lh7-us.googleusercontent.com/b', productionUrl: 'http://bucket.s3.us-east-1.amazonaws.com/media/blog/ramanavami/inline-2.png' }, // not https

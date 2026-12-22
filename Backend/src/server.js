@@ -12,6 +12,7 @@ import { recoverInterruptedApprovals } from './modules/approvals/approval.servic
 import { recoverInterruptedRevisions } from './modules/content/contentConcurrency.js';
 import { maybeAutoSeedMockContent } from './startup/autoSeedMockContent.js';
 import { createGracefulShutdown } from './shutdown.js';
+import { logAuthProxyConfigurationStatus } from './middleware/trustedProxyClientIp.js';
 import { syncUrlsToInternet } from './modules/seo/seoSync.service.js';
 import { startRecoveryScheduler } from './startup/operationRecovery.js';
 import { describeDepartmentRollout } from './modules/auth/departmentRollout.js';
@@ -39,6 +40,13 @@ export async function main() {
       'JWT_ACCESS_SECRET / JWT_REFRESH_SECRET must be set outside local development — refusing to boot with dev-insecure defaults.'
     );
   }
+
+  // AUTH-01 (security correction, STEP 59D): a single, sanitized boot-time
+  // line reporting only whether AUTH_PROXY_SHARED_SECRET is configured --
+  // never the value itself. See trustedProxyClientIp.js's own header
+  // comment for why this reports configuration PRESENCE only, not
+  // successful cross-deployment verification.
+  logAuthProxyConfigurationStatus();
 
   await connectDb();
 

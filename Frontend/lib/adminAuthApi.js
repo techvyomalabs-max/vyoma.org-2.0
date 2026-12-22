@@ -6,6 +6,24 @@
 // in like this, and the Backend's CORS config already allows it
 // (Backend/src/app.js: `cors({ origin: env.corsOrigin, credentials: true })`).
 //
+// AUTH-01 — the five calls that issue or clear that cookie (login,
+// login/mfa, mfa/enroll/verify, refresh, logout) go through this app's own
+// same-origin proxy (app/api/v1/auth/*/route.js, see lib/authProxy.js) at a
+// relative path instead of the Backend's absolute cross-origin URL. The
+// Backend's cookie is SameSite=Lax (deliberately — see
+// Backend/src/modules/auth/auth.controller.js's own refreshCookieAttributes()
+// comment), which a real browser never attaches to a genuinely cross-site
+// fetch — exactly what every one of these five calls was before this fix,
+// since the Frontend (Vercel) and Backend (Render) are different
+// registrable domains in the current TEST topology. Routed through this
+// app's own origin instead, the browser's view of these specific requests
+// becomes same-site, so SameSite=Lax works as designed. No cookie
+// attribute is changed by this — HttpOnly/Secure/SameSite/Path are relayed
+// byte-for-byte from the Backend's own Set-Cookie header. Every OTHER
+// endpoint below (enrollMfaSetup, changePassword, forgotPassword,
+// resetPassword, authedFetch, authedFetchWithMeta) is completely
+// unaffected and still calls the Backend directly, unchanged.
+//
 // Task 7L: this file never had a mock-data branch (every admin action
 // always made a real network call) -- but resolving a missing
 // NEXT_PUBLIC_API_BASE_URL to a hardcoded localhost:4000 URL would, in a
@@ -84,8 +102,7 @@ async function parseResponse(res) {
 }
 
 export async function login(email, password) {
-  const API_BASE = getApiBase();
-  const res = await safeFetch(`${API_BASE}/auth/login`, {
+  const res = await safeFetch(`/api/v1/auth/login`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -95,8 +112,7 @@ export async function login(email, password) {
 }
 
 export async function verifyMfa(mfaToken, code) {
-  const API_BASE = getApiBase();
-  const res = await safeFetch(`${API_BASE}/auth/login/mfa`, {
+  const res = await safeFetch(`/api/v1/auth/login/mfa`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -121,8 +137,7 @@ export async function enrollMfaSetup(enrollmentToken) {
 }
 
 export async function enrollMfaVerify(enrollmentToken, code) {
-  const API_BASE = getApiBase();
-  const res = await safeFetch(`${API_BASE}/auth/mfa/enroll/verify`, {
+  const res = await safeFetch(`/api/v1/auth/mfa/enroll/verify`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -132,8 +147,7 @@ export async function enrollMfaVerify(enrollmentToken, code) {
 }
 
 export async function refreshSession() {
-  const API_BASE = getApiBase();
-  const res = await safeFetch(`${API_BASE}/auth/refresh`, {
+  const res = await safeFetch(`/api/v1/auth/refresh`, {
     method: 'POST',
     credentials: 'include',
   });
@@ -204,8 +218,7 @@ export async function resetPassword(token, newPassword) {
 
 export async function logoutSession() {
   try {
-    const API_BASE = getApiBase();
-    const res = await safeFetch(`${API_BASE}/auth/logout`, { method: 'POST', credentials: 'include' });
+    const res = await safeFetch(`/api/v1/auth/logout`, { method: 'POST', credentials: 'include' });
     return await parseResponse(res);
   } catch {
     return null; // logout clears local state regardless of network outcome

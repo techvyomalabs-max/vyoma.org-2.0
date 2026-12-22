@@ -51,37 +51,35 @@ test('production with missing API configuration: importing the module succeeds (
   assert.equal(typeof mod.login, 'function', 'the module must import cleanly regardless of API configuration');
 });
 
-test('production with missing API configuration: an actual admin action still fails with a clear configuration error, before any network request', async () => {
-  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: undefined });
-  const { login } = await freshImport();
-  global.fetch = async () => {
-    throw new Error('must not be called -- a missing API URL must be caught before any network request');
-  };
-  await assert.rejects(() => login('admin@vyoma.org', 'password'), /NEXT_PUBLIC_API_BASE_URL/);
-});
-
-test('development with no API URL configured: falls back to the local Backend default, preserved for local dev', async () => {
-  setEnv({ NODE_ENV: 'development', NEXT_PUBLIC_API_BASE_URL: undefined });
-  const { login } = await freshImport();
-  const calls = [];
-  global.fetch = async (url) => {
-    calls.push(url);
-    return { ok: true, status: 200, json: async () => ({ success: true, data: { accessToken: 'x', user: {} } }) };
-  };
-  await login('admin@vyoma.org', 'password');
-  assert.equal(calls[0], 'http://localhost:4000/api/v1/auth/login');
-});
-
-test('valid production API configuration: login() targets the real configured backend, never localhost', async () => {
-  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' });
-  const { login } = await freshImport();
-  const calls = [];
-  global.fetch = async (url) => {
-    calls.push(url);
-    return { ok: true, status: 200, json: async () => ({ success: true, data: { accessToken: 'x', user: {} } }) };
-  };
-  await login('admin@vyoma.org', 'password');
-  assert.equal(calls[0], 'https://api.vyoma.org/api/v1/auth/login');
+// AUTH-01 — login() (along with verifyMfa/enrollMfaVerify/refreshSession/
+// logoutSession, the other four cookie-issuing/clearing calls) now targets
+// this app's OWN same-origin proxy route (app/api/v1/auth/login/route.js)
+// at a fixed relative path, instead of calling getApiBase()'s resolved
+// absolute Backend URL directly. This is deliberate: the whole point of
+// the proxy is that the browser's view of this request is same-origin
+// regardless of environment, so the real Backend's own
+// NEXT_PUBLIC_API_BASE_URL resolution (and its "missing config is a fatal
+// production error" guarantee) now happens server-side, inside the proxy
+// route itself (see lib/authProxy.test.mjs's own "not configured"
+// coverage) — not in this browser-side function, which no longer needs to
+// know the real Backend URL at all for these five calls.
+test('login() always targets this app\'s own same-origin proxy path, regardless of NODE_ENV or NEXT_PUBLIC_API_BASE_URL', async () => {
+  for (const env of [
+    { NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: undefined },
+    { NODE_ENV: 'development', NEXT_PUBLIC_API_BASE_URL: undefined },
+    { NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' },
+  ]) {
+    setEnv(env);
+    const { login } = await freshImport();
+    const calls = [];
+    global.fetch = async (url, options) => {
+      calls.push({ url, options });
+      return { ok: true, status: 200, json: async () => ({ success: true, data: { accessToken: 'x', user: {} } }) };
+    };
+    await login('admin@vyoma.org', 'password');
+    assert.equal(calls[0].url, '/api/v1/auth/login', `expected the same-origin proxy path regardless of env ${JSON.stringify(env)}`);
+    assert.equal(calls[0].options.credentials, 'include');
+  }
 });
 
 test('valid production API configuration with an unreachable backend: admin login fails with a clear error, never appears successful', async () => {
@@ -306,4 +304,50 @@ test('resetPassword surfaces a network failure as a clear, consistent error', as
     assert.equal(err.networkError, true);
     return true;
   });
+});
+
+// --- AUTH-01: every cookie-issuing/clearing call goes through the
+// same-origin proxy; every other call is completely unaffected ------------
+
+test('verifyMfa, enrollMfaVerify, refreshSession and logoutSession all target their own same-origin proxy path', async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' });
+  const { verifyMfa, enrollMfaVerify, refreshSession, logoutSession } = await freshImport();
+  const calls = [];
+  global.fetch = async (url) => {
+    calls.push(url);
+    return { ok: true, status: 200, json: async () => ({ success: true, data: {} }) };
+  };
+
+  await verifyMfa('mfa-token', '123456');
+  await enrollMfaVerify('enroll-token', '654321');
+  await refreshSession();
+  await logoutSession();
+
+  assert.deepEqual(calls, ['/api/v1/auth/login/mfa', '/api/v1/auth/mfa/enroll/verify', '/api/v1/auth/refresh', '/api/v1/auth/logout']);
+});
+
+test('enrollMfaSetup is NOT routed through the proxy (it never issues a session cookie) -- it still calls the real configured Backend directly', async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' });
+  const { enrollMfaSetup } = await freshImport();
+  const calls = [];
+  global.fetch = async (url) => {
+    calls.push(url);
+    return { ok: true, status: 200, json: async () => ({ success: true, data: {} }) };
+  };
+  await enrollMfaSetup('enrollment-token');
+  assert.equal(calls[0], 'https://api.vyoma.org/api/v1/auth/mfa/enroll/setup');
+});
+
+test('public API and admin API compatibility: authedFetch/authedFetchWithMeta (used by every admin resource page) are unaffected -- still call the real configured Backend directly, never the auth proxy', async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' });
+  const { authedFetch, authedFetchWithMeta } = await freshImport();
+  const calls = [];
+  global.fetch = async (url) => {
+    calls.push(url);
+    return { ok: true, status: 200, json: async () => ({ success: true, data: {}, meta: {} }) };
+  };
+  await authedFetch('/content', 'tok');
+  await authedFetchWithMeta('/blog', 'tok');
+  assert.equal(calls[0], 'https://api.vyoma.org/api/v1/content');
+  assert.equal(calls[1], 'https://api.vyoma.org/api/v1/blog');
 });

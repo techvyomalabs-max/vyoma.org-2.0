@@ -9,6 +9,10 @@
 // never read or relied on.
 import { test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { ContentModel } from './content.model.js';
@@ -46,6 +50,18 @@ const ORIGINAL_ENV = {
   [MIGRATION_TARGET_CONFIRM_ENV_VAR]: process.env[MIGRATION_TARGET_CONFIRM_ENV_VAR],
 };
 const ORIGINAL_ARGV = [...process.argv];
+
+// Test-owned backup directory: commit-mode runs in this file write their
+// pre-change backups only here (never to the scripts' persistent default),
+// and it is removed after this file's tests whether they pass or fail.
+let backupDir;
+before(() => {
+  backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'where-sanskrit-migration-test-backups-'));
+});
+after(() => {
+  if (backupDir) fs.rmSync(backupDir, { recursive: true, force: true });
+});
+const backupFiles = (filePrefix) => fs.readdirSync(backupDir).filter((f) => f.startsWith(filePrefix));
 
 let mem;
 let uri;
@@ -144,7 +160,7 @@ test('valid vyoma_2_0_test target: --commit migrates all 103 resources across 8 
   process.env[MIGRATION_TARGET_ENV_VAR] = uri;
   process.env[MIGRATION_TARGET_CONFIRM_ENV_VAR] = 'vyoma_2_0_test';
 
-  await withCommit(() => whereSanskritMain());
+  await withCommit(() => whereSanskritMain({ backupDir }));
   await ensureConnected(uri);
 
   for (const type of MEDIA_CONTENT_TYPES) {
@@ -158,7 +174,7 @@ test('valid vyoma_2_0_test target: --commit migrates all 103 resources across 8 
 
   const afterFirst = await ContentModel.find().sort({ type: 1 }).lean();
 
-  await withCommit(() => whereSanskritMain());
+  await withCommit(() => whereSanskritMain({ backupDir }));
   await ensureConnected(uri);
   const afterSecond = await ContentModel.find().sort({ type: 1 }).lean();
 
@@ -167,4 +183,27 @@ test('valid vyoma_2_0_test target: --commit migrates all 103 resources across 8 
     afterFirst.map((d) => d.data),
     'an already-migrated re-run must be a provable no-op'
   );
+});
+
+test('a commit run writes its pre-change backup only to the test-owned directory', async () => {
+  await seedBaseline();
+  process.env[MIGRATION_TARGET_ENV_VAR] = uri;
+  process.env[MIGRATION_TARGET_CONFIRM_ENV_VAR] = 'vyoma_2_0_test';
+  const before = backupFiles('where-sanskrit-migration-backup-').length;
+  await withCommit(() => whereSanskritMain({ backupDir }));
+  await ensureConnected(uri);
+  assert.equal(backupFiles('where-sanskrit-migration-backup-').length, before + 1);
+});
+
+test('a commit run without a test-owned backup directory is refused before any database change, and nothing is written to scripts/reports', async () => {
+  await seedBaseline();
+  process.env[MIGRATION_TARGET_ENV_VAR] = uri;
+  process.env[MIGRATION_TARGET_CONFIRM_ENV_VAR] = 'vyoma_2_0_test';
+  const reportsDir = fileURLToPath(new URL('../../../scripts/reports/', import.meta.url));
+  const reportsBefore = fs.readdirSync(reportsDir);
+  const backupsBefore = fs.readdirSync(backupDir);
+  await assert.rejects(() => withCommit(() => whereSanskritMain()), /Refusing to write a migration backup/);
+  await assertBaselineUntouched();
+  assert.deepEqual(fs.readdirSync(reportsDir), reportsBefore, 'nothing is written to scripts/reports');
+  assert.deepEqual(fs.readdirSync(backupDir), backupsBefore, 'no backup is written');
 });

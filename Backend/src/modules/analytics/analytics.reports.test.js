@@ -38,7 +38,8 @@ const USERS = {
   super: stub('super', 'super_admin', ['*']),
   marketing: stub('marketing', 'marketing_admin', ['marketing:dashboard', 'analytics:read']),
   marketingExport: stub('marketing', 'marketing_admin', ['marketing:dashboard', 'analytics:read', 'analytics:export']),
-  marketingSchedules: stub('marketing', 'marketing_admin', ['marketing:dashboard', 'analytics:read', 'analytics:schedules:manage']),
+  // Schedule management requires export as well (a schedule delivers exported files).
+  marketingSchedules: stub('marketing', 'marketing_admin', ['marketing:dashboard', 'analytics:read', 'analytics:export', 'analytics:schedules:manage']),
   marketingDashboardOnly: stub('marketing', 'marketing_admin', ['marketing:dashboard']),
   admin: stub('admin', 'admin', ['content:read', 'content:write', 'settings:read', 'settings:write', 'analytics:read', 'analytics:export']),
   finance: stub('finance', 'finance_admin', ['finance:dashboard', 'analytics:read', 'analytics:export', 'analytics:schedules:manage']),

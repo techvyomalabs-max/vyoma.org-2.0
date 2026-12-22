@@ -4,7 +4,8 @@ import { recordAudit } from '../audit/audit.service.js';
 import { UserModel } from '../auth/user.model.js';
 import { RoleModel } from '../auth/role.model.js';
 import { sessionPermissions } from '../auth/departmentRollout.js';
-import { analyticsAccessFor } from './analyticsAccess.js';
+import { analyticsAccessFor, canReceiveReports } from './analyticsAccess.js';
+import { isValidTimeZone } from './analyticsConfig.js';
 import { validateReportFilters, zonedTimeToUtc, COMPARISONS } from './analyticsQuery.js';
 import { IMPLEMENTED_MODULES, MODULE_FILTERS, MODULE_TITLES } from './analyticsModules.js';
 import { buildModuleReport } from './analyticsReports.js';
@@ -17,9 +18,11 @@ import { AnalyticsReportScheduleModel, AnalyticsReportRunModel } from './analyti
 //   - Disabled by default: schedules are created disabled, and the runner
 //     starts only when ANALYTICS_SCHEDULED_REPORTS is exactly 'enabled'.
 //   - Recipients are administrator accounts chosen by id, never addresses.
-//     Each must be active and hold analytics access under the SAME rules as a
-//     session (department permission cap and rollout switch); this is checked
-//     when saved and again at every run.
+//     Each must be active and hold analytics read AND export access under the
+//     SAME rules as a session (department permission cap and rollout switch);
+//     this is checked when saved, when enabled and again at every run before
+//     the report is generated. A Marketing schedule only ever reaches
+//     Marketing accounts, also re-checked at every run.
 //   - Multi-instance: a schedule is claimed with an atomic lease; each
 //     occurrence has a unique run record, so a retry, restart or second
 //     instance can never deliver the same occurrence twice; the final update
@@ -37,15 +40,7 @@ export function scheduledReportsEnabled(env = process.env) {
   return env.ANALYTICS_SCHEDULED_REPORTS === 'enabled';
 }
 
-export function isValidTimeZone(timeZone) {
-  if (typeof timeZone !== 'string' || !timeZone || timeZone.length > 64) return false;
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone }).format(0);
-    return true;
-  } catch {
-    return false;
-  }
-}
+export { isValidTimeZone };
 
 function zonedParts(instant, timeZone) {
   const parts = Object.fromEntries(
@@ -140,9 +135,10 @@ export function validateScheduleInput(input, { partial = false, existing = null 
 
 // --- Recipient authorisation ----------------------------------------------------------------------
 
-// Active administrator accounts that would themselves be allowed to read
-// analytics (same permission cap and rollout rules as a session).
-export async function authorisedRecipients(ids, { env = process.env } = {}) {
+// Active administrator accounts that would themselves be allowed to read AND
+// export analytics (same permission cap and rollout rules as a session). With
+// `marketingOnly`, only Marketing accounts qualify.
+export async function authorisedRecipients(ids, { env = process.env, marketingOnly = false } = {}) {
   const users = await UserModel.find({ _id: { $in: ids }, status: 'active' }, { email: 1, name: 1, roleKey: 1 }).lean();
   const roles = await RoleModel.find({ key: { $in: [...new Set(users.map((u) => u.roleKey))] } }, { key: 1, permissions: 1 }).lean();
   const roleByKey = new Map(roles.map((r) => [r.key, r]));
@@ -150,8 +146,9 @@ export async function authorisedRecipients(ids, { env = process.env } = {}) {
   for (const user of users) {
     const role = roleByKey.get(user.roleKey);
     if (!role) continue;
+    if (marketingOnly && user.roleKey !== 'marketing_admin') continue;
     const permissions = sessionPermissions(user.roleKey, role.permissions, env);
-    if (analyticsAccessFor({ roleKey: user.roleKey, permissions })) authorised.push({ id: String(user._id), email: user.email, name: user.name, roleKey: user.roleKey });
+    if (canReceiveReports(analyticsAccessFor({ roleKey: user.roleKey, permissions }))) authorised.push({ id: String(user._id), email: user.email, name: user.name, roleKey: user.roleKey });
   }
   const ok = new Set(authorised.map((u) => u.id));
   return { authorised, rejected: ids.map(String).filter((id) => !ok.has(id)) };
@@ -227,7 +224,10 @@ export async function runDueSchedules({ deps, deliver, owner = crypto.randomUUID
     let outcome;
     try {
       // eslint-disable-next-line no-await-in-loop
-      const { authorised, rejected } = await authorisedRecipients(schedule.recipients.map(String), { env });
+      // Permissions are re-validated at every run, before anything is
+      // generated: recipients who lost read or export access (or left
+      // Marketing, for a Marketing schedule) are dropped.
+      const { authorised, rejected } = await authorisedRecipients(schedule.recipients.map(String), { env, marketingOnly: schedule.department === 'marketing' });
       if (!authorised.length) throw Object.assign(new Error('no authorised recipients'), { code: 'NO_AUTHORISED_RECIPIENTS' });
       // eslint-disable-next-line no-await-in-loop
       const body = await buildModuleReport({ deps, moduleKey: schedule.module, rawQuery: { range: schedule.range, compare: schedule.compare, ...(schedule.filters || {}) }, access: { kind: 'viewer' } });
@@ -249,10 +249,12 @@ export async function runDueSchedules({ deps, deliver, owner = crypto.randomUUID
       outcome = { status: 'succeeded', occurrence };
     } catch (err) {
       const errorCode = typeof err?.code === 'string' && /^[A-Z_]{3,40}$/.test(err.code) ? err.code : 'REPORT_FAILED';
+      // A partial delivery reports how many recipients were reached (a count only).
+      const delivered = Number.isInteger(err?.deliveredCount) && err.deliveredCount >= 0 ? { recipientCount: err.deliveredCount } : {};
       // eslint-disable-next-line no-await-in-loop
-      await AnalyticsReportRunModel.updateOne({ scheduleId: schedule._id, occurrence }, { $set: { status: 'failed', finishedAt: now(), errorCode } });
+      await AnalyticsReportRunModel.updateOne({ scheduleId: schedule._id, occurrence }, { $set: { status: 'failed', finishedAt: now(), errorCode, ...delivered } });
       // eslint-disable-next-line no-await-in-loop
-      await recordAudit({ actor: SYSTEM_ACTOR, action: 'analytics.schedule.failed', targetType: 'AnalyticsReportSchedule', targetId: schedule._id, details: { module: schedule.module, errorCode, occurrence } });
+      await recordAudit({ actor: SYSTEM_ACTOR, action: 'analytics.schedule.failed', targetType: 'AnalyticsReportSchedule', targetId: schedule._id, details: { module: schedule.module, errorCode, occurrence, ...delivered } });
       outcome = { status: 'failed', occurrence, errorCode };
     }
     // eslint-disable-next-line no-await-in-loop
@@ -264,13 +266,21 @@ export async function runDueSchedules({ deps, deliver, owner = crypto.randomUUID
 
 // In-process scheduler: one run at a time per instance (in-flight guard);
 // cross-instance safety comes from the lease and the unique run records.
+// Nothing is scheduled (no timer, no database access, no delivery) unless
+// ANALYTICS_SCHEDULED_REPORTS is exactly 'enabled' AND a delivery function is
+// supplied. stop() clears the timer and waits for a run in progress, so the
+// server can stop it before disconnecting the database.
 export function startAnalyticsReportScheduler({ deps, deliver, intervalMs = 60000, env = process.env, logger = console }) {
-  if (!scheduledReportsEnabled(env)) return { stop: async () => {}, enabled: false };
+  if (!scheduledReportsEnabled(env) || typeof deliver !== 'function' || typeof deps !== 'function') return { stop: async () => {}, enabled: false };
   let inFlight = null;
+  let stopped = false;
   const tick = () => {
-    if (inFlight) return;
-    inFlight = runDueSchedules({ deps: deps(), deliver, env })
-      .catch((err) => logger.error('[analytics] scheduled report run failed:', err?.code || err?.message || 'error'))
+    if (inFlight || stopped) return;
+    inFlight = Promise.resolve()
+      .then(() => runDueSchedules({ deps: deps(), deliver, env }))
+      // A code or error class name only: never a message that could carry
+      // report contents, addresses or credentials.
+      .catch((err) => logger.error(`[analytics] scheduled report run failed (${safeErrorLabel(err)})`))
       .finally(() => {
         inFlight = null;
       });
@@ -279,11 +289,23 @@ export function startAnalyticsReportScheduler({ deps, deliver, intervalMs = 6000
   timer.unref?.();
   return {
     enabled: true,
+    // Runs one cycle now (or joins the one in progress); used by tests.
+    async runOnce() {
+      tick();
+      await inFlight;
+    },
     async stop() {
+      stopped = true;
       clearInterval(timer);
       await inFlight;
     },
   };
+}
+
+function safeErrorLabel(err) {
+  if (typeof err?.code === 'string' && /^[A-Z_]{3,40}$/.test(err.code)) return err.code;
+  if (typeof err?.name === 'string' && /^[A-Za-z]{1,40}$/.test(err.name)) return err.name;
+  return 'error';
 }
 
 // --- Management (used by the routes) -------------------------------------------------------------

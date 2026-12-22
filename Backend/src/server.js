@@ -18,6 +18,7 @@ import { startRecoveryScheduler } from './startup/operationRecovery.js';
 import { describeDepartmentRollout } from './modules/auth/departmentRollout.js';
 import { verifyPermissionEnvironment, describePermissionEnvironment, currentPermissionEnvironment } from './modules/auth/departmentPermissionEnvironment.js';
 import { reportPublicTwinState } from './modules/content/publicContentTwins.js';
+import { startScheduledAnalyticsReports } from './modules/analytics/analyticsReportDelivery.js';
 
 // Exported (and the auto-run below guarded to only fire when this file is
 // executed directly, not imported -- same pattern already used by
@@ -114,6 +115,7 @@ export async function main() {
 
   const app = createApp();
   let recoveryScheduler = null;
+  let analyticsReportScheduler = null;
   // KNOWN LIMITATION (Phase 1 Task 4C, deliberately out of scope): app.listen()
   // itself can fail asynchronously (e.g. EADDRINUSE) by emitting an 'error'
   // event on the returned server, not by rejecting a promise or throwing --
@@ -140,18 +142,24 @@ export async function main() {
       // RCV-001: settles interrupted CMS revisions and approval requests
       // periodically (not only at startup). Interval: RECOVERY_INTERVAL_MS.
       recoveryScheduler = startRecoveryScheduler();
+
+      // Scheduled analytics reports: starts nothing unless
+      // ANALYTICS_SCHEDULED_REPORTS is exactly 'enabled' (off by default).
+      analyticsReportScheduler = startScheduledAnalyticsReports();
     }
   });
 
   // SIGINT (local Ctrl+C / dev interrupt) and SIGTERM (the platform's own
   // graceful-stop request) both trigger the exact same shutdown sequence —
   // only the logged signal name differs.
-  // The recovery scheduler is stopped (and a running cycle awaited) before
-  // the database disconnects, inside the same bounded shutdown sequence.
+  // The recovery and analytics report schedulers are stopped (and a running
+  // cycle awaited) before the database disconnects, inside the same bounded
+  // shutdown sequence.
   const shutdown = createGracefulShutdown({
     server,
     disconnectDb: async () => {
       if (recoveryScheduler) await recoveryScheduler.stop();
+      if (analyticsReportScheduler) await analyticsReportScheduler.stop();
       await disconnectDb();
     },
   });

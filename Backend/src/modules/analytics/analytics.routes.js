@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { expectScalarQueryParam } from '../../utils/queryValidation.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { makeRetryAfterRateLimiter } from '../../middleware/rateLimit.js';
 import { readAnalyticsConfig } from './analyticsConfig.js';
 import { AnalyticsError, createGoogleClient, createServiceAccountTokenProvider } from './googleClient.js';
 import { createGa4DataAdapter, createGa4RealtimeAdapter, createSearchConsoleAdapter, createAnalyticsCache, createQuotaGuard } from './analyticsAdapters.js';
@@ -43,7 +44,9 @@ function todayIn(timeZone, now = new Date()) {
 const shared = { cache: createAnalyticsCache(), quota: createQuotaGuard() };
 export function defaultAnalyticsDeps({ env = process.env, transport = globalThis.fetch } = {}) {
   const config = readAnalyticsConfig(env);
-  const timeZone = env.ANALYTICS_TIMEZONE || 'Asia/Kolkata';
+  // Always a valid IANA zone: an invalid ANALYTICS_TIMEZONE is reported by
+  // name in the configuration status and the default zone is used.
+  const { timeZone } = config;
   const deps = {
     env,
     config,
@@ -72,9 +75,35 @@ function toApiError(err) {
   return err;
 }
 
-export function createAnalyticsRouter({ resolveDeps = () => defaultAnalyticsDeps() } = {}) {
+// Per-administrator request limits (on top of, never instead of, the Google
+// quota guard in analyticsAdapters.js). Keyed by the authenticated user id,
+// because every analytics endpoint sits behind authentication and several
+// administrators may share one office IP. Exports are limited more strictly:
+// building a file (PDF in particular) is CPU-bound on this server.
+export const ANALYTICS_RATE_LIMITS = Object.freeze({
+  windowMs: 15 * 60 * 1000,
+  requests: 300,
+  exports: 20,
+});
+
+function analyticsRateLimitKey(req) {
+  const userId = req.user?.id;
+  // requireAnalyticsAccess runs first, so this is unreachable; refuse rather
+  // than collapse every caller into one shared bucket.
+  if (!userId) throw new ApiError(403, 'FORBIDDEN', 'You do not have access to analytics.');
+  return `analytics:${String(userId)}`;
+}
+
+export function createAnalyticsRouter({ resolveDeps = () => defaultAnalyticsDeps(), rateLimits = ANALYTICS_RATE_LIMITS } = {}) {
   const router = Router();
+  const limits = { ...ANALYTICS_RATE_LIMITS, ...rateLimits };
+  // A 429 carries a Retry-After header and the same whole
+  // number of seconds in fieldErrors.retryAfterSeconds, which the dashboard
+  // turns into a "try again in ..." message.
+  const requestLimiter = makeRetryAfterRateLimiter({ windowMs: limits.windowMs, max: limits.requests, keyGenerator: analyticsRateLimitKey });
+  const exportLimiter = makeRetryAfterRateLimiter({ windowMs: limits.windowMs, max: limits.exports, keyGenerator: analyticsRateLimitKey });
   router.use(requireAnalyticsAccess);
+  router.use(requestLimiter);
 
   router.get('/status', (req, res) => {
     const deps = resolveDeps();
@@ -106,7 +135,7 @@ export function createAnalyticsRouter({ resolveDeps = () => defaultAnalyticsDeps
     }
   });
 
-  router.get('/exports/:module', async (req, res, next) => {
+  router.get('/exports/:module', exportLimiter, async (req, res, next) => {
     try {
       if (!req.analyticsAccess.export) throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to export analytics reports.');
       const { format: rawFormat, ...rawQuery } = req.query || {};

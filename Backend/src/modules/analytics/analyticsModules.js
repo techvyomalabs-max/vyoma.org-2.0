@@ -274,23 +274,34 @@ async function audience({ data, ranges }) {
 async function geographic({ data, ranges }) {
   const metrics = ['activeUsers', 'sessions', 'engagementRate', 'keyEvents', 'sessionKeyEventRate'];
   const [country, region, city, language, daily] = await Promise.all([
-    data.runReport({ ranges, dimensions: ['country'], metrics, limit: 50, orderBy: { metric: 'activeUsers' } }),
+    data.runReport({ ranges, dimensions: ['country', 'countryId'], metrics, limit: 50, orderBy: { metric: 'activeUsers' } }),
     data.runReport({ ranges: { current: ranges.current, previous: null }, dimensions: ['region'], metrics, limit: 50, orderBy: { metric: 'activeUsers' } }),
     data.runReport({ ranges: { current: ranges.current, previous: null }, dimensions: ['city'], metrics, limit: 50, orderBy: { metric: 'activeUsers' } }),
     data.runReport({ ranges: { current: ranges.current, previous: null }, dimensions: ['language'], metrics: ['activeUsers', 'sessions'], limit: 30 }),
     data.runReport({ ranges: { current: ranges.current, previous: null }, dimensions: ['date', 'country'], metrics: ['activeUsers'], limit: 250, orderBy: { dimension: 'date' } }),
   ]);
   const countryTable = compareTable(country, 'country', metrics, { key: 'countries', title: 'Country' });
+  // ISO 3166-1 alpha-2 code per country name, used by the dashboard's tile
+  // map. Only genuine two-letter codes are passed on; anything else (for
+  // example '(not set)') leaves the item without a code.
+  const codeByCountry = new Map();
+  for (const row of country.rows) {
+    const code = row.dimensions.countryId;
+    if (typeof code === 'string' && /^[A-Z]{2}$/.test(code) && row.dimensions.country) codeByCountry.set(row.dimensions.country, code);
+  }
+  const hasCodes = codeByCountry.size > 0;
   return {
     sections: [
-      { key: 'top-countries', type: 'bars', title: 'Active users by country', metric: 'activeUsers', items: countryTable.rows.slice(0, 10).map((r) => ({ label: r.country, value: r.activeUsers })) },
+      { key: 'top-countries', type: 'bars', title: 'Active users by country', metric: 'activeUsers', items: countryTable.rows.slice(0, 10).map((r) => ({ label: r.country, value: r.activeUsers, ...(codeByCountry.has(r.country) ? { code: codeByCountry.get(r.country) } : {}) })) },
       countryTable,
       compareTable(region, 'region', metrics, { key: 'regions', title: 'Region' }),
       compareTable(city, 'city', metrics, { key: 'cities', title: 'City' }),
       compareTable(language, 'language', ['activeUsers', 'sessions'], { key: 'languages', title: 'Language' }),
       trend(daily, ['activeUsers'], { key: 'trend', title: 'Active users by country over time', splitBy: 'country', span: ranges.current }),
     ],
-    unavailable: [unavailable('Map visualisation', 'Shown as ranked bars and tables; an interactive map is not part of this batch.', 7)],
+    unavailable: hasCodes
+      ? [unavailable('Geographic boundary map', 'Countries are shown as a tile map grouped by region, ranked bars and tables; a boundary map would need a mapping component (no new dependency added).', 7)]
+      : [unavailable('Country tile map', 'No ISO country codes were returned for this period, so countries are shown as ranked bars and tables.', 8)],
     notices: collectNotices(country, region, city, language, daily),
   };
 }

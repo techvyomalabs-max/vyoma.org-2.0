@@ -15,7 +15,7 @@ export const DATA_METRICS = Object.freeze([
   'eventCountPerUser',
 ]);
 export const DATA_DIMENSIONS = Object.freeze([
-  'date', 'country', 'region', 'city', 'language', 'deviceCategory', 'browser', 'operatingSystem', 'screenResolution',
+  'date', 'country', 'countryId', 'region', 'city', 'language', 'deviceCategory', 'browser', 'operatingSystem', 'screenResolution',
   'sessionDefaultChannelGroup', 'sessionSource', 'sessionMedium', 'sessionSourceMedium', 'sessionCampaignName',
   'newVsReturning', 'userAgeBracket', 'userGender', 'brandingInterest', 'pagePath', 'landingPage', 'eventName',
   'pageTitle', 'sessionManualTerm', 'sessionManualAdContent', 'fileExtension', 'fileName', 'videoTitle', 'linkDomain',

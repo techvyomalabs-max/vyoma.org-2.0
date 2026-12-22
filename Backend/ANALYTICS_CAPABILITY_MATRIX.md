@@ -82,7 +82,7 @@ cannot provide.
 | Country, region, city, language | 1 | `country`, `region`, `city`, `language` | Implemented |
 | Geographic trends | 1 | `date` × `country` | Implemented |
 | Engagement and key events by location | 1, 8 | `engagementRate`, `keyEvents`, `sessionKeyEventRate` | Implemented |
-| Geographic visualisations | 7 | Ranked bars and tables now. An interactive map needs a mapping component (no new dependency added) | Partial |
+| Geographic visualisations | 1, 7 | Ranked bars, tables and a dependency-free country tile map grouped by region, drawn from `countryId` (ISO 3166-1 alpha-2) when Google returns it. A boundary map needs a mapping component (no new dependency added) | Partial |
 
 ## 5. Traffic Acquisition
 
@@ -195,8 +195,8 @@ cannot provide.
 | Today, yesterday, last 7/30/90 days, this month, this year, custom; previous period and previous year | 1 | Server-side resolver in the property time zone | Implemented |
 | Filters: country, device, campaign, source, page, traffic channel, event; report focus (traffic, engagement, conversions) | 1 | Allowlisted values; GA4 string and in-list filters only; each module accepts the filters it supports | Implemented |
 | CSV, Excel and PDF exports; management summary; report charts | 7 | Rendered from the same report body as the dashboard; CSV formula protection; dependency-free .xlsx (inline strings, no formulas); PDF with charts (built-in font) | Implemented |
-| Permission-protected exports | — | `analytics:export` or Super Admin; audited without contents | Implemented |
-| Scheduled reports | 7 | Daily, weekly, monthly in an explicit time zone; administrator recipients only; disabled by default; no emails sent | Implemented (delivery off) |
+| Permission-protected exports | — | `analytics:export` or Super Admin; audited without contents; per-user rate limits on all analytics requests and a stricter limit on exports; a rate-limited response carries `Retry-After` and the same wait in the response body | Implemented |
+| Scheduled reports | 7 | Daily, weekly, monthly in an explicit time zone; managers need read, export and schedule permissions; recipients need read and export (re-checked at every run); delivered through the existing mailer, one message per recipient; disabled by default | Implemented (delivery off; not verified with a live mailer) |
 
 ## Configuration that must be confirmed before live integration
 
@@ -297,8 +297,18 @@ custom dimension only when the property metadata lists it.
 ## Consent and tracking activation (decisions for management)
 
 1. Consent model: whether analytics needs opt-in consent (recommended), and
-   the wording, placement and design of a consent interface. None exists; no
-   banner has been added; consent stays "unknown" and nothing is sent.
+   the wording, placement and design of a consent interface. A banner is
+   implemented behind `NEXT_PUBLIC_ANALYTICS_CONSENT_UI` (off by default) with
+   placeholder wording pending approval; until it is enabled consent stays
+   "unknown" and nothing is sent. The site implements Google's basic consent
+   mode: the Google tag is not loaded, and no gtag() call or analytics
+   request is made, until a visitor accepts. Visitors can reopen their choice
+   from a footer "Analytics preferences" control (shown only with the same
+   switch); declining or withdrawing stores the choice, opts any loaded tag
+   out and deletes only the `_ga` and `_ga_*` cookies, and the tag is fully
+   unloaded on the next page load. Changing `CONSENT_POLICY_VERSION` asks
+   every visitor again. Pending: the wording, a privacy-policy link, and
+   whether `_gid` should also be deleted on withdrawal.
 2. Google consent mode: defaults are all "denied"; advertising storage is
    never granted by analytics consent.
 3. Privacy policy update describing the analytics events and retention.
@@ -310,13 +320,40 @@ custom dimension only when the property metadata lists it.
    enhanced measurement; approve consent; then set
    `NEXT_PUBLIC_ANALYTICS_TRACKING=enabled` with the environment and
    measurement IDs. Report access (`ANALYTICS_LIVE`) is a separate switch.
+   Public build variables are fixed at build time, so activation needs a
+   rebuild.
+8. Web stream setting: enhanced measurement's "page changes based on browser
+   history events" must be off; the site sends page views itself on client
+   navigation, and both together would double count.
+9. Donation success in the default donation modes: hosted Razorpay Payment
+   Pages and the DanaMojo widget complete outside the site, so
+   `donation_success` is sent only by the on-site checkout mode
+   (`NEXT_PUBLIC_DONATE_MODE=checkout`) after server verification. Other
+   modes record `begin_checkout` on the outbound click only; verified amounts
+   still come from the website's own payment records.
+
+## Overall status
+
+Every requirement above is implemented in code and verified offline only;
+none is live verified or active. Modules 1, 6 and 15 have no unimplemented
+requirement; the other twelve are partially implemented because at least one
+requirement depends on an unconnected data source, on property configuration
+to be confirmed, or on tracking that is not activated. Hosted Razorpay
+payments are counted in verified totals from the website's own records but
+are not attributed in GA4; DanaMojo donations are recorded neither in GA4 nor
+in the website's records. See `ANALYTICS_HANDOVER.md` for the per-module
+summary, the browser QA checklist and the activation prerequisites.
 
 ## Scheduled reports
 
-Created disabled; delivery only with `ANALYTICS_SCHEDULED_REPORTS=enabled`.
-Recipients are active administrator accounts with analytics access (checked
-when saved and at each run, under the department permission cap and rollout
-switch); no free-text addresses. One delivery per occurrence across retries,
+Created disabled; delivery only with `ANALYTICS_SCHEDULED_REPORTS=enabled`
+(the server starts the scheduler only then, and stops it during graceful
+shutdown). Recipients are active administrator accounts with analytics read
+and export access (checked when saved, when enabled and at each run, under the
+department permission cap and rollout switch); Marketing schedules reach
+Marketing accounts only; no free-text addresses. Reports are sent through the
+existing mail settings; when mail is not configured a run fails with a safe
+code and nothing is sent. One delivery per occurrence across retries,
 restarts and instances (unique run records, leases). Failures are recorded
 with a safe code; five consecutive failures disable a schedule. Report
 contents are never stored or logged.
@@ -330,4 +367,5 @@ contents are never stored or logged.
   `NEXT_PUBLIC_ANALYTICS_TRACKING` (must be exactly `enabled`),
   `NEXT_PUBLIC_ANALYTICS_ENVIRONMENT` (`production` or `test`),
   `NEXT_PUBLIC_GA4_MEASUREMENT_ID`, `NEXT_PUBLIC_GA4_TEST_MEASUREMENT_ID`
-  (must differ from the production ID).
+  (must differ from the production ID), `NEXT_PUBLIC_ANALYTICS_CONSENT_UI`
+  (must be exactly `enabled` to show the consent banner).

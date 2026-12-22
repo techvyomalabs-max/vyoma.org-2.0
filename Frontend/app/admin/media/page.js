@@ -5,6 +5,7 @@ import { useAdminAuth } from '@/lib/AdminAuthContext';
 import { RequireAdminAuth } from '@/components/admin/RequireAdminAuth';
 import { MediaUploadForm } from '@/components/admin/media/MediaUploadForm';
 import { MediaLibrary } from '@/components/admin/media/MediaLibrary';
+import { sharingRequestBody } from '@/lib/mediaSharing';
 
 function MediaPageContent() {
   const { apiFetch } = useAdminAuth();
@@ -42,6 +43,22 @@ function MediaPageContent() {
     }
   };
 
+  // Explicitly share (or stop sharing) an image with the Blog Editor.
+  const [sharingId, setSharingId] = useState(null);
+  const [sharingError, setSharingError] = useState(null);
+  const handleToggleBlogSharing = async (item, share) => {
+    setSharingId(item._id);
+    setSharingError(null);
+    try {
+      const updated = await apiFetch(`/admin/media/${item._id}/sharing`, { method: 'PATCH', body: sharingRequestBody(share) });
+      setState((s) => ({ ...s, items: s.items.map((m) => (m._id === item._id ? { ...m, ...updated } : m)) }));
+    } catch (err) {
+      setSharingError(err.message);
+    } finally {
+      setSharingId(null);
+    }
+  };
+
   const handleDelete = async (id) => {
     try {
       await apiFetch(`/admin/media/${id}`, { method: 'DELETE' });
@@ -57,7 +74,14 @@ function MediaPageContent() {
       <MediaUploadForm onUpload={handleUpload} uploading={uploading} error={uploadError} errorCode={uploadErrorCode} />
       {state.loading && <p className="font-sans text-sm text-charcoal/60">Loading…</p>}
       {state.error && <p className="font-sans text-sm text-red-600">{state.error}</p>}
-      {!state.loading && !state.error && <MediaLibrary items={state.items} onDelete={handleDelete} />}
+      {sharingError && (
+        <p role="alert" className="font-sans text-sm text-red-600">
+          {sharingError}
+        </p>
+      )}
+      {!state.loading && !state.error && (
+        <MediaLibrary items={state.items} onDelete={handleDelete} onToggleBlogSharing={handleToggleBlogSharing} sharingId={sharingId} />
+      )}
     </div>
   );
 }

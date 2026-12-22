@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { sendSuccess, sendError } from '../../utils/apiResponse.js';
 import { makeRateLimiter } from '../../middleware/rateLimit.js';
 import { requirePermission } from '../../middleware/requireRole.js';
+import { denyDepartmentRoles } from '../../middleware/denyDepartmentRoles.js';
 import { getFirewallStats } from '../../middleware/securityFirewall.js';
 import { getSpamStats } from '../../middleware/spamShield.js';
 import { getOptimizationStats } from '../../middleware/optimizationEngine.js';
@@ -17,7 +18,7 @@ export const seoAdminRouter = Router();
 const syncLimiter = makeRateLimiter({ windowMs: 15 * 60 * 1000, max: 5 });
 
 // GET /api/v1/admin/seo/status — non-sensitive SEO/GEO + protection telemetry
-seoAdminRouter.get('/status', requirePermission('settings:read'), (_req, res) => {
+seoAdminRouter.get('/status', denyDepartmentRoles, requirePermission('settings:read'), (_req, res) => {
   return sendSuccess(res, {
     seoGeo: getSeoSyncStatus(),
     engines: {
@@ -35,7 +36,7 @@ seoPublicRouter.get('/seo/indexnow-key', (_req, res) => {
 });
 
 // POST /api/v1/admin/seo/sync — triggers a bounded full-site SEO & GEO index sync
-seoAdminRouter.post('/sync', requirePermission('settings:write'), syncLimiter, async (_req, res, next) => {
+seoAdminRouter.post('/sync', denyDepartmentRoles, requirePermission('settings:write'), syncLimiter, async (_req, res, next) => {
   try {
     const [posts, schemes] = await Promise.all([
       BlogPostModel.find({ status: 'published' }).select('slug').limit(100).lean(),

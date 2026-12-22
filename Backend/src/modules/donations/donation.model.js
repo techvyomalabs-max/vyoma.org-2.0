@@ -74,4 +74,16 @@ const donationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Non-unique read indexes (DASH-001), each matched to an actual query:
+// - status + paidAt: verified-payment totals and time windows (Finance
+//   dashboard, Finance transaction lists filtered by status and paid date);
+// - status + createdAt: status-filtered transaction lists, newest first
+//   (existing admin list and the Finance list);
+// - createdAt: unfiltered transaction lists, newest first.
+// All-time totals over every verified payment still read each matching
+// donation (the index narrows, it does not avoid, that work).
+donationSchema.index({ status: 1, paidAt: -1 });
+donationSchema.index({ status: 1, createdAt: -1 });
+donationSchema.index({ createdAt: -1 });
+
 export const DonationModel = mongoose.model('Donation', donationSchema);

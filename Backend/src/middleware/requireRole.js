@@ -16,6 +16,32 @@ export function requireRole(...allowedRoleKeys) {
   };
 }
 
+// requireAnyPermission(...perms): passes when the caller holds '*' or ANY of
+// the listed exact permissions. Lets a route accept an existing broad
+// permission (core roles, unchanged) OR a narrower department permission,
+// with the controller then applying the department's data scope. The list
+// is validated once, when the route is defined: an empty list or a
+// wildcard entry is a configuration error, never an open route.
+export function requireAnyPermission(...permissions) {
+  if (permissions.length === 0) {
+    throw new Error('requireAnyPermission() needs at least one permission.');
+  }
+  for (const permission of permissions) {
+    if (typeof permission !== 'string' || !permission || permission.includes('*')) {
+      throw new Error(`requireAnyPermission(): invalid permission "${permission}".`);
+    }
+  }
+  const allowed = Object.freeze([...permissions]);
+  return (req, res, next) => {
+    if (!req.user) return next(new ApiError(401, 'UNAUTHENTICATED', 'Not authenticated.'));
+    const held = req.user.permissions || [];
+    if (!held.includes('*') && !allowed.some((permission) => held.includes(permission))) {
+      return next(new ApiError(403, 'FORBIDDEN', 'Your role does not have this permission.'));
+    }
+    return next();
+  };
+}
+
 export function requirePermission(permission) {
   return (req, res, next) => {
     if (!req.user) return next(new ApiError(401, 'UNAUTHENTICATED', 'Not authenticated.'));

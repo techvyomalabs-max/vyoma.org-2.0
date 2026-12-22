@@ -64,19 +64,68 @@ function pdfAmount(amount, currency) {
   return currency === 'INR' ? `Rs. ${Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : formatAmount(amount, currency);
 }
 
-/**
- * @param {object} donation  lean or hydrated Donation document (needs receipt.receiptNo)
- * @param {object} [opts]    { purpose } — human label for what the donation was for
- * @returns {Promise<Buffer>}
- */
-export function buildReceiptPdf(donation, { purpose } = {}) {
-  const org = env.org;
+// Receipt template version: bump whenever the printed layout or wording of
+// renderReceiptPdf() changes, so every stored receipt records which
+// template produced it.
+export const RECEIPT_TEMPLATE_VERSION = 'donation-receipt-v1';
+
+// Everything printed on a receipt, captured once at issuance (FIN-001):
+// organisation details, scheme/purpose label, donor details, amount,
+// currency, payment date, transaction id, 80G eligibility and the template
+// version. Later changes to settings, CMS content, scheme names or the
+// donation record never alter an issued receipt.
+export function buildReceiptSnapshot(donation, { purpose, org = env.org, issuedAt = new Date() } = {}) {
   const currency = donation.currency || 'INR';
-  const is80GEligible = currency === 'INR' && !donation.fcra;
-  const paidAt = donation.paidAt || donation.updatedAt || new Date();
+  const pick = (value) => (typeof value === 'string' && value.trim() ? value : null);
+  return {
+    templateVersion: RECEIPT_TEMPLATE_VERSION,
+    receiptNo: donation.receipt?.receiptNo || null,
+    issuedAt: new Date(issuedAt).toISOString(),
+    paidAt: new Date(donation.paidAt || donation.updatedAt || issuedAt).toISOString(),
+    org: {
+      name: org.name,
+      address: pick(org.address),
+      pan: pick(org.pan),
+      email: pick(org.email),
+      website: pick(org.website),
+      reg80G: pick(org.reg80G),
+      reg80GDate: pick(org.reg80GDate),
+      signatory: pick(org.signatory),
+    },
+    donor: {
+      name: pick(donation.donor?.name),
+      address: pick(donation.donor?.address),
+      pan: pick(donation.donor?.pan),
+      email: pick(donation.donor?.email),
+      phone: pick(donation.donor?.phone),
+    },
+    amount: donation.amount,
+    currency,
+    fcra: Boolean(donation.fcra),
+    is80GEligible: currency === 'INR' && !donation.fcra,
+    purpose: purpose || 'Donation',
+    paymentMode: 'Online (Razorpay)',
+    transactionId: donation.razorpayPaymentId || null,
+  };
+}
+
+// Renders a receipt PDF from a snapshot ONLY -- never from current settings,
+// CMS content or the donation record -- so the printed information is always
+// exactly what was captured at issuance.
+export function renderReceiptPdf(snapshot) {
+  const { org, donor } = snapshot;
+  const currency = snapshot.currency;
+  const is80GEligible = snapshot.is80GEligible;
+  const paidAt = new Date(snapshot.paidAt);
+  const donation = { donor, amount: snapshot.amount, receipt: { receiptNo: snapshot.receiptNo }, razorpayPaymentId: snapshot.transactionId };
+  const purpose = snapshot.purpose;
 
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margin: 50, info: { Title: `Donation Receipt ${donation.receipt?.receiptNo || ''}` } });
+    const doc = new PDFDocument({
+      size: 'A4',
+      margin: 50,
+      info: { Title: `Donation Receipt ${snapshot.receiptNo || ''}`, CreationDate: new Date(snapshot.issuedAt) },
+    });
     const chunks = [];
     doc.on('data', (c) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
@@ -115,7 +164,7 @@ export function buildReceiptPdf(donation, { purpose } = {}) {
       ['Amount', pdfAmount(donation.amount, currency)],
       ['Amount in words', amountInWords(donation.amount, currency)],
       ['Purpose', purpose || 'Donation'],
-      ['Mode of payment', 'Online (Razorpay)'],
+      ['Mode of payment', snapshot.paymentMode],
       donation.razorpayPaymentId && ['Transaction ID', donation.razorpayPaymentId],
     ].filter(Boolean);
 
@@ -152,4 +201,16 @@ export function buildReceiptPdf(donation, { purpose } = {}) {
 
     doc.end();
   });
+}
+
+/**
+ * Existing entry point, unchanged in behaviour: renders a receipt for a
+ * donation using the CURRENT organisation details. Issued receipts are
+ * never rendered this way after issuance (see receiptArtifact.service.js).
+ * @param {object} donation  lean or hydrated Donation document (needs receipt.receiptNo)
+ * @param {object} [opts]    { purpose } — human label for what the donation was for
+ * @returns {Promise<Buffer>}
+ */
+export function buildReceiptPdf(donation, { purpose } = {}) {
+  return renderReceiptPdf(buildReceiptSnapshot(donation, { purpose }));
 }

@@ -3,6 +3,8 @@ import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { authenticator } from 'otplib';
 import { env } from '../../config/env.js';
+import { excludedPermissions } from './departmentAccess.js';
+import { sessionPermissions } from './departmentRollout.js';
 
 const BCRYPT_ROUNDS = 12;
 
@@ -16,10 +18,30 @@ export async function verifyPassword(plain, hash) {
 
 // Access token: short-lived, carries a snapshot of role + permissions so
 // requireAuth/requirePermission don't need a DB round trip on every request.
-// A role edit takes effect for a given user within one access-token TTL.
+// A role edit takes effect for a given user within one access-token TTL
+// (department roles: on the next request, see requireAuth).
+//
+// This is the single issuance point for every session path (login,
+// login/mfa, refresh, mfa/enroll/verify), so the department permission cap
+// applied here covers all of them. Core roles are passed through unchanged.
 export function signAccessToken(user, role) {
+  const storedPermissions = role?.permissions || [];
+  const excluded = excludedPermissions(user.roleKey, storedPermissions);
+  if (excluded.length) {
+    console.error(
+      `[auth] SECURITY REVIEW REQUIRED: stored role "${user.roleKey}" holds permissions outside its approved definition ` +
+        `([${excluded.join(', ')}]); they were excluded from the issued session.`
+    );
+  }
   return jwt.sign(
-    { sub: String(user._id), email: user.email, roleKey: user.roleKey, permissions: role?.permissions || [] },
+    {
+      sub: String(user._id),
+      email: user.email,
+      roleKey: user.roleKey,
+      // Capped department permissions, or none while department access is
+      // inactive (SEC-001). Core roles unchanged.
+      permissions: sessionPermissions(user.roleKey, storedPermissions),
+    },
     env.auth.accessTokenSecret,
     { expiresIn: env.auth.accessTokenTtl }
   );

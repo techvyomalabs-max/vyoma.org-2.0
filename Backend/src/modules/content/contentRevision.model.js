@@ -24,10 +24,18 @@ const contentRevisionSchema = new mongoose.Schema(
     publishedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     publishedByEmail: { type: String, default: null },
     details: { type: mongoose.Schema.Types.Mixed, default: null },
+    // CMS-004 (additive, optional; absent on historical revisions, which are
+    // treated as committed). See contentConcurrency.js.
+    state: { type: String, enum: ['pending', 'committed', 'abandoned'] },
+    operationId: { type: String },
+    leaseExpiresAt: { type: Date },
+    abandonedAt: { type: Date },
   },
   { timestamps: true }
 );
 
 contentRevisionSchema.index({ contentType: 1, version: -1 });
+// Non-unique, so it builds on any existing data; used by revision recovery.
+contentRevisionSchema.index({ state: 1, leaseExpiresAt: 1 });
 
 export const ContentRevisionModel = mongoose.model('ContentRevision', contentRevisionSchema);

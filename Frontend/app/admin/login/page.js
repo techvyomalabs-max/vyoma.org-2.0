@@ -10,7 +10,7 @@ import { AuthLayout, AUTH_INPUT_CLASS, EmailField, AuthHeading, AuthDescription 
 import { ShieldCheckIcon } from '@/components/admin/authIcons';
 
 export default function AdminLoginPage() {
-  const { status, login, verifyMfa, enrollMfaSetup, enrollMfaVerify } = useAdminAuth();
+  const { status, login, verifyMfa, enrollMfaSetup, enrollMfaVerify, sessionNotice } = useAdminAuth();
   const router = useRouter();
 
   const [email, setEmail] = useState('');
@@ -213,6 +213,12 @@ export default function AdminLoginPage() {
           className={AUTH_INPUT_CLASS}
           required
         />
+        {/* SEC-001: shown when a department session ended because department access is switched off. */}
+        {sessionNotice && !error && (
+          <p role="status" className="font-sans text-sm text-charcoal/80">
+            {sessionNotice}
+          </p>
+        )}
         {error && <p className="font-sans text-sm text-red-600">{error}</p>}
         <Button type="submit" variant="solid" size="lg" className="w-full" disabled={pending}>
           {pending ? 'Signing in…' : 'Sign in'}

@@ -1,3 +1,4 @@
+import { publicTypesDependingOn } from './publicContentTwins.js';
 // PERF-01 — a small, bounded, in-process cache for the generic public
 // content read path (GET /api/v1/public/:type). No external dependency:
 // this is a plain Map used as an LRU (insertion order + delete-then-reset
@@ -121,9 +122,13 @@ export function setCachedPublicContent(key, value, expectedGeneration, type) {
 // immediately, never waiting out the TTL. Also advances that type's
 // generation counter, so any read already in flight when this runs can
 // never repopulate the cache with the data it read before this change.
+// CMS-006: invalidating an authoritative record also invalidates the
+// public twin served from it ('pages/media' -> 'media').
 export function invalidatePublicContentCache(type) {
-  store.delete(publicContentCacheKey(type));
-  generations.set(type, currentCacheGeneration(type) + 1);
+  for (const t of publicTypesDependingOn(type)) {
+    store.delete(publicContentCacheKey(t));
+    generations.set(t, currentCacheGeneration(t) + 1);
+  }
 }
 
 // Test-only: full reset between test cases, and a way to inspect current

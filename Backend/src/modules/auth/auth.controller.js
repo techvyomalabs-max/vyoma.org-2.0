@@ -23,11 +23,33 @@ import {
   generateResetToken,
   hashResetToken,
 } from './auth.service.js';
+import { effectiveMfaRequired, isMfaEnrolmentPermitted } from './departmentAccess.js';
+import { isDepartmentAccessInactive, departmentAccessInactiveError } from './departmentRollout.js';
+import { departmentOf } from './departmentScopes.js';
+
+// SEC-001: refuses a department account while department access is inactive.
+// Called only AFTER the credential (password, MFA code or refresh token) has
+// been verified, so it never reveals the account type to anyone else.
+async function refuseInactiveDepartmentAccess(user, req, stage) {
+  if (!isDepartmentAccessInactive(user.roleKey)) return;
+  await recordAudit({ actor: user, action: 'auth.department_access_inactive', details: { roleKey: user.roleKey, stage }, req });
+  throw departmentAccessInactiveError();
+}
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 const REFRESH_COOKIE_NAME = 'vyoma_refresh';
+
+// Department administrator roles never use MFA (see departmentAccess.js).
+// Called by every MFA enrolment/activation endpoint after the account has
+// been resolved and before anything is written to it. Existing MFA state on
+// such an account is left untouched.
+async function denyMfaEnrolmentForDepartmentRole(user, req) {
+  if (isMfaEnrolmentPermitted(user.roleKey)) return;
+  await recordAudit({ actor: user, action: 'auth.mfa_enrollment_denied', details: { roleKey: user.roleKey }, req });
+  throw new ApiError(403, 'MFA_NOT_PERMITTED_FOR_ROLE', 'Multi-factor authentication enrolment is not available for this administrator role.');
+}
 
 // Identity attributes only (no maxAge) -- shared by both setting the cookie
 // (issueSession, with maxAge added) and clearing it (logout, as-is). Express
@@ -121,6 +143,11 @@ export async function login(req, res, next) {
     user.failedLoginAttempts = 0;
     user.lockedUntil = null;
 
+    if (isDepartmentAccessInactive(user.roleKey)) {
+      await user.save();
+      await refuseInactiveDepartmentAccess(user, req, 'login');
+    }
+
     const role = await RoleModel.findOne({ key: user.roleKey });
 
     if (user.mfaEnabled) {
@@ -133,7 +160,7 @@ export async function login(req, res, next) {
     // yet: never issue a full session (and never call issueSession, so no
     // refresh cookie is set either). Instead hand back a narrowly-scoped
     // enrollment token that only POST /mfa/enroll/setup|verify accept.
-    if (role?.mfaRequired) {
+    if (effectiveMfaRequired(user.roleKey, role)) {
       await user.save();
       const enrollmentToken = signMfaEnrollmentToken(user);
       await recordAudit({ actor: user, action: 'auth.mfa_enrollment_required', req });
@@ -182,6 +209,7 @@ export async function loginMfa(req, res, next) {
       throw new ApiError(401, 'MFA_INVALID', 'Invalid authentication code.');
     }
 
+    await refuseInactiveDepartmentAccess(user, req, 'login-mfa');
     user.lastLoginAt = new Date();
     await user.save();
     const role = await RoleModel.findOne({ key: user.roleKey });
@@ -210,13 +238,14 @@ export async function refresh(req, res, next) {
     if (!user || user.status !== 'active' || user.refreshTokenVersion !== payload.v) {
       throw new ApiError(401, 'UNAUTHENTICATED', 'This session is no longer valid.');
     }
+    await refuseInactiveDepartmentAccess(user, req, 'refresh');
 
     const role = await RoleModel.findOne({ key: user.roleKey });
     // Defense in depth: under the current login() flow a refresh cookie is
     // never issued to an account pending mandatory MFA enrollment in the
     // first place, but this closes the same gap for any refresh token that
     // may have been issued before this check existed.
-    if (role?.mfaRequired && !user.mfaEnabled) {
+    if (effectiveMfaRequired(user.roleKey, role) && !user.mfaEnabled) {
       throw new ApiError(401, 'MFA_ENROLLMENT_REQUIRED', 'Mandatory MFA enrollment was not completed. Please log in again.');
     }
     const session = await issueSession(res, user, role);
@@ -266,7 +295,19 @@ export async function me(req, res, next) {
   try {
     const user = await UserModel.findById(req.user.id);
     if (!user) throw new ApiError(404, 'USER_NOT_FOUND', 'User not found.');
-    return sendSuccess(res, { id: user._id, name: user.name, email: user.email, roleKey: user.roleKey, mfaEnabled: user.mfaEnabled });
+    // Additive (D-P1): the EFFECTIVE permissions the backend enforces for this
+    // session -- requireAuth's live, capped department permissions, or the
+    // core session's permissions -- never the raw stored role record. For
+    // display decisions only; every API still authorises on the server.
+    return sendSuccess(res, {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      roleKey: user.roleKey,
+      mfaEnabled: user.mfaEnabled,
+      department: departmentOf(user.roleKey),
+      permissions: [...new Set(Array.isArray(req.user.permissions) ? req.user.permissions : [])].sort(),
+    });
   } catch (err) {
     next(err);
   }
@@ -277,6 +318,7 @@ export async function mfaSetup(req, res, next) {
   try {
     const user = await UserModel.findById(req.user.id);
     if (!user) throw new ApiError(404, 'USER_NOT_FOUND', 'User not found.');
+    await denyMfaEnrolmentForDepartmentRole(user, req);
 
     const secret = generateTotpSecret();
     user.mfaPendingSecret = secret;
@@ -294,6 +336,7 @@ export async function mfaVerify(req, res, next) {
     const { code } = req.body || {};
     const user = await UserModel.findById(req.user.id);
     if (!user) throw new ApiError(404, 'USER_NOT_FOUND', 'User not found.');
+    await denyMfaEnrolmentForDepartmentRole(user, req);
     if (!user.mfaPendingSecret) {
       throw new ApiError(400, 'MFA_SETUP_NOT_STARTED', 'Call mfa/setup first.');
     }
@@ -339,6 +382,7 @@ export async function mfaEnrollSetup(req, res, next) {
     if (!user || user.status !== 'active') {
       throw new ApiError(401, 'MFA_ENROLLMENT_TOKEN_INVALID', 'This enrollment attempt is no longer valid.');
     }
+    await denyMfaEnrolmentForDepartmentRole(user, req);
     if (user.mfaEnabled) {
       throw new ApiError(409, 'MFA_ALREADY_ENABLED', 'MFA is already enabled for this account.');
     }
@@ -376,6 +420,7 @@ export async function mfaEnrollVerify(req, res, next) {
     if (!user || user.status !== 'active') {
       throw new ApiError(401, 'MFA_ENROLLMENT_TOKEN_INVALID', 'This enrollment attempt is no longer valid.');
     }
+    await denyMfaEnrolmentForDepartmentRole(user, req);
     if (user.mfaEnabled) {
       throw new ApiError(409, 'MFA_ALREADY_ENABLED', 'MFA is already enabled for this account.');
     }

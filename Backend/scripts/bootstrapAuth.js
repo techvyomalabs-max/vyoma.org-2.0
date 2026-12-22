@@ -1,36 +1,17 @@
 import { pathToFileURL } from 'node:url';
 import { connectDb, disconnectDb } from '../src/config/db.js';
-import { RoleModel } from '../src/modules/auth/role.model.js';
 import { UserModel } from '../src/modules/auth/user.model.js';
 import { hashPassword } from '../src/modules/auth/auth.service.js';
+import { provisionRoles, formatProvisioningSummary } from '../src/modules/auth/roleProvisioning.js';
 
-// Phase 2 Decision D8: 2 roles at launch, data-driven so more can be added
-// later without touching code. super_admin gets '*' (everything, including
-// user/role management and audit-log access); admin gets full CRUD on the
-// day-to-day modules only.
-const ROLES = [
-  { key: 'super_admin', name: 'Super Admin', permissions: ['*'], mfaRequired: true },
-  {
-    key: 'admin',
-    name: 'Admin',
-    permissions: [
-      'content:read', 'content:write',
-      'forms:read', 'forms:write',
-      'donations:read', 'donations:write',
-      'media:read', 'media:write',
-      'redirects:read', 'redirects:write',
-      'settings:read', 'settings:write',
-      'blog:read', 'blog:write',
-    ],
-    mfaRequired: false,
-  },
-];
-
-export async function seedRoles() {
-  for (const role of ROLES) {
-    // eslint-disable-next-line no-await-in-loop
-    await RoleModel.findOneAndUpdate({ key: role.key }, role, { upsert: true, new: true });
-  }
+// Phase 2 Decision D8: roles are data. Definitions live in
+// src/modules/auth/roleDefinitions.js. Provisioning is insert-only: a
+// missing role is created, an existing role record is never modified (its
+// permissions, MFA setting and name are preserved exactly), and any
+// difference from the definition is reported rather than overwritten.
+// Safe to run repeatedly and against both empty and existing databases.
+export async function seedRoles(options) {
+  return provisionRoles(options);
 }
 
 // Creates the first Super Admin if BOOTSTRAP_ADMIN_EMAIL/PASSWORD are set.
@@ -69,7 +50,8 @@ export async function bootstrapSuperAdmin() {
 
 async function main() {
   await connectDb();
-  await seedRoles();
+  const roleReport = await seedRoles();
+  console.log(`[bootstrap] role provisioning: ${formatProvisioningSummary(roleReport)}`);
   await bootstrapSuperAdmin();
   await disconnectDb();
   process.exit(0);

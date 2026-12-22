@@ -1,8 +1,19 @@
 import { Router } from 'express';
-import { requirePermission } from '../../middleware/requireRole.js';
+import { requirePermission, requireAnyPermission } from '../../middleware/requireRole.js';
 import { makeRateLimiter } from '../../middleware/rateLimit.js';
 import { makeConcurrencyLimiter } from '../../middleware/concurrencyLimit.js';
 import { listMedia, createMedia, deleteMedia, uploadMiddleware } from './media.admin.controller.js';
+import { getMediaById, updateMediaSharing } from './media.adminAdditions.controller.js';
+import {
+  MEDIA_READ_PERMISSIONS,
+  MEDIA_UPLOAD_PERMISSIONS,
+  resolveMediaAccess,
+  byMediaAccess,
+  denyDepartmentRoles,
+  listMediaForDepartment,
+  getMediaForDepartment,
+  createMediaForDepartment,
+} from './media.department.controller.js';
 
 // Mounted under /api/v1/admin, which already applies requireAuth.
 export const mediaAdminRouter = Router();
@@ -58,17 +69,25 @@ const mediaUploadConcurrencyGuard = makeConcurrencyLimiter({
   keyGenerator: mediaUploadRateLimitKey,
 });
 
-mediaAdminRouter.get('/', requirePermission('media:read'), listMedia);
+// Department media access: list, detail and upload accept the existing
+// media permission (core administrators -> existing handlers, unchanged) or
+// a department media permission (-> department-scoped handlers).
+// resolveMediaAccess() decides BEFORE rate limiting and body parsing.
+// Delete and sharing are core-only: department roles are refused first.
+mediaAdminRouter.get('/', requireAnyPermission(...MEDIA_READ_PERMISSIONS), resolveMediaAccess('read'), byMediaAccess(listMedia, listMediaForDepartment));
+mediaAdminRouter.get('/:id', requireAnyPermission(...MEDIA_READ_PERMISSIONS), resolveMediaAccess('read'), byMediaAccess(getMediaById, getMediaForDepartment));
 // Rate limiting and the concurrency guard both run after requirePermission
 // (so an unauthorized request never consumes a legitimate quota/slot) and
 // before uploadMiddleware (so a rejected request never reaches Multer,
 // which is where the actual memory-buffering happens).
 mediaAdminRouter.post(
   '/',
-  requirePermission('media:write'),
+  requireAnyPermission(...MEDIA_UPLOAD_PERMISSIONS),
+  resolveMediaAccess('upload'),
   mediaUploadLimiter,
   mediaUploadConcurrencyGuard,
   uploadMiddleware,
-  createMedia
+  byMediaAccess(createMedia, createMediaForDepartment)
 );
-mediaAdminRouter.delete('/:id', requirePermission('media:write'), deleteMedia);
+mediaAdminRouter.patch('/:id/sharing', denyDepartmentRoles, requirePermission('media:write'), updateMediaSharing);
+mediaAdminRouter.delete('/:id', denyDepartmentRoles, requirePermission('media:write'), deleteMedia);

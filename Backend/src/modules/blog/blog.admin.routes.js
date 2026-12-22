@@ -7,6 +7,7 @@ import {
   updateSlugAdmin,
   publishPostAdmin,
   unpublishPostAdmin,
+  setFeaturedAdmin,
   listRevisionsAdmin,
   restoreRevisionAdmin,
   listCategoriesAdmin,
@@ -31,5 +32,6 @@ blogAdminRouter.put('/:id', requirePermission('blog:write'), updateDraftAdmin);
 blogAdminRouter.patch('/:id/slug', requirePermission('blog:write'), updateSlugAdmin);
 blogAdminRouter.post('/:id/publish', requirePermission('blog:write'), publishPostAdmin);
 blogAdminRouter.post('/:id/unpublish', requirePermission('blog:write'), unpublishPostAdmin);
+blogAdminRouter.patch('/:id/featured', requirePermission('blog:write'), setFeaturedAdmin);
 blogAdminRouter.get('/:id/revisions', requirePermission('blog:read'), listRevisionsAdmin);
 blogAdminRouter.post('/:id/revisions/restore', requirePermission('blog:write'), restoreRevisionAdmin);

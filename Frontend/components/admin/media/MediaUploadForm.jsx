@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/svg+xml,application/pdf,text/plain,audio/mpeg';
+// Core media screen defaults (unchanged). Department screens pass their own
+// accept list, label and hint from lib/departmentMediaRules.js.
+export const DEFAULT_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/svg+xml,application/pdf,text/plain,audio/mpeg';
+export const DEFAULT_FILE_LABEL = 'File (image, PDF, or text)';
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml']);
 
 // MED-01: a selected file previously had no visible confirmation at all
@@ -18,7 +21,7 @@ function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function MediaUploadForm({ onUpload, uploading, error, errorCode }) {
+export function MediaUploadForm({ onUpload, uploading, error, errorCode, accept: ACCEPT = DEFAULT_ACCEPT, fileLabel = DEFAULT_FILE_LABEL, hint = null }) {
   const [file, setFile] = useState(null);
   const [altText, setAltText] = useState('');
   const [objectUrl, setObjectUrl] = useState(null);
@@ -68,7 +71,7 @@ export function MediaUploadForm({ onUpload, uploading, error, errorCode }) {
     <form onSubmit={handleSubmit} className="mb-6 flex flex-col gap-3 rounded-md border border-[var(--border-subtle)] p-4">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
-          <label className="font-sans text-xs font-semibold text-charcoal/70">File (image, PDF, or text)</label>
+          <label className="font-sans text-xs font-semibold text-charcoal/70">{fileLabel}</label>
           <input
             ref={inputRef}
             type="file"
@@ -94,6 +97,7 @@ export function MediaUploadForm({ onUpload, uploading, error, errorCode }) {
           {uploading ? 'Uploading…' : 'Upload'}
         </button>
       </div>
+      {hint && <p className="font-sans text-xs text-charcoal/70">{hint}</p>}
 
       {file && (
         <div className="flex items-center gap-3 rounded-md border border-[var(--border-subtle)] bg-sky-mist/40 p-2.5">

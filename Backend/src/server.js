@@ -158,8 +158,8 @@ export async function main() {
   const shutdown = createGracefulShutdown({
     server,
     disconnectDb: async () => {
-      if (recoveryScheduler) await recoveryScheduler.stop();
       if (analyticsReportScheduler) await analyticsReportScheduler.stop();
+      if (recoveryScheduler) await recoveryScheduler.stop();
       await disconnectDb();
     },
   });

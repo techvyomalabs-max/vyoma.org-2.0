@@ -11,6 +11,9 @@
 // silently drifting out of sync with the script's own real data.
 import { test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { ContentModel } from './content.model.js';
@@ -52,6 +55,18 @@ const ORIGINAL_ENV = {
   [MIGRATION_TARGET_CONFIRM_ENV_VAR]: process.env[MIGRATION_TARGET_CONFIRM_ENV_VAR],
 };
 const ORIGINAL_ARGV = [...process.argv];
+
+// Test-owned backup directory: commit-mode runs in this file write their
+// pre-change backups only here (never to the scripts' persistent default),
+// and it is removed after this file's tests whether they pass or fail.
+let backupDir;
+before(() => {
+  backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'leadership-awards-migration-test-backups-'));
+});
+after(() => {
+  if (backupDir) fs.rmSync(backupDir, { recursive: true, force: true });
+});
+const backupFiles = (filePrefix) => fs.readdirSync(backupDir).filter((f) => f.startsWith(filePrefix));
 
 let mem;
 let uri;
@@ -105,7 +120,7 @@ function withCommit(fn) {
 test('--commit sets every expected image on both documents and records one revision per document actually changed', async () => {
   await seed();
 
-  await withCommit(() => leadershipAwardsMain());
+  await withCommit(() => leadershipAwardsMain({ backupDir }));
   await ensureConnected();
 
   const about = await ContentModel.findOne({ type: 'pages/about' }).lean();
@@ -131,7 +146,7 @@ test('protects unpublished drafts: a draft on EITHER document aborts the whole r
   await ContentModel.create({ type: 'pages/about', data: baselineAboutData(), draftData: { PENDING: true }, status: 'published' });
   await ContentModel.create({ type: 'pages/credibility', data: baselineCredibilityData(), draftData: null, status: 'published' });
 
-  await withCommit(() => leadershipAwardsMain());
+  await withCommit(() => leadershipAwardsMain({ backupDir }));
   await ensureConnected();
 
   const about = await ContentModel.findOne({ type: 'pages/about' }).lean();
@@ -143,12 +158,12 @@ test('protects unpublished drafts: a draft on EITHER document aborts the whole r
 
 test('safe repeated execution: a second --commit run is a no-op, with no additional revisions', async () => {
   await seed();
-  await withCommit(() => leadershipAwardsMain());
+  await withCommit(() => leadershipAwardsMain({ backupDir }));
   await ensureConnected();
   const afterFirst = await ContentModel.find().sort({ type: 1 }).lean();
   const revisionsAfterFirst = await ContentRevisionModel.countDocuments({});
 
-  await withCommit(() => leadershipAwardsMain());
+  await withCommit(() => leadershipAwardsMain({ backupDir }));
   await ensureConnected();
   const afterSecond = await ContentModel.find().sort({ type: 1 }).lean();
   const revisionsAfterSecond = await ContentRevisionModel.countDocuments({});
@@ -168,4 +183,24 @@ test('dry-run (no --commit) makes no write and records no revision', async () =>
   const about = await ContentModel.findOne({ type: 'pages/about' }).lean();
   assert.ok(about.data.BOARD.every((p) => p.image === null));
   assert.equal(await ContentRevisionModel.countDocuments({}), 0);
+});
+
+test('a commit run writes its pre-change backup only to the test-owned directory', async () => {
+  await seed();
+  const before = backupFiles('leadership-awards-images-migration-backup-').length;
+  await withCommit(() => leadershipAwardsMain({ backupDir }));
+  await ensureConnected();
+  assert.equal(backupFiles('leadership-awards-images-migration-backup-').length, before + 1);
+});
+
+test('a commit run without a test-owned backup directory is refused before any database change or backup write', async () => {
+  await seed();
+  const docsBefore = await ContentModel.find().sort({ type: 1 }).lean();
+  const backupsBefore = fs.readdirSync(backupDir);
+  await assert.rejects(() => withCommit(() => leadershipAwardsMain()), /Refusing to write a migration backup/);
+  await ensureConnected();
+  const docsAfter = await ContentModel.find().sort({ type: 1 }).lean();
+  assert.deepEqual(docsAfter.map((d) => d.data), docsBefore.map((d) => d.data), 'documents are unchanged');
+  assert.equal(await ContentRevisionModel.countDocuments(), 0, 'no revision is recorded');
+  assert.deepEqual(fs.readdirSync(backupDir), backupsBefore, 'no backup is written');
 });

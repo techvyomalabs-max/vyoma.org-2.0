@@ -24,3 +24,12 @@ node_modules
 # Pass --out-dir to redirect elsewhere entirely if preferred (QA Bug 19
 # Stage 9.4B).
 .preservation-backups/
+
+# Pre-change JSON backups that migration scripts write into scripts/reports
+# when run; they belong in the evidence location and are never committed.
+# Tracked report files in that directory do not match this pattern.
+/scripts/reports/*-migration-backup-*.json
+
+# A Windows drive path (for example E:\...) used as a folder name: created
+# beside Backend/ on Linux or macOS if a Windows-only default is resolved there.
+/[A-Za-z]:*/

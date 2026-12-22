@@ -13,6 +13,9 @@
 // creation, and safe repeated execution (idempotency).
 import { test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { ContentModel } from './content.model.js';
@@ -60,6 +63,18 @@ const ORIGINAL_ENV = {
   [MIGRATION_TARGET_CONFIRM_ENV_VAR]: process.env[MIGRATION_TARGET_CONFIRM_ENV_VAR],
 };
 const ORIGINAL_ARGV = [...process.argv];
+
+// Test-owned backup directory: commit-mode runs in this file write their
+// pre-change backups only here (never to the scripts' persistent default),
+// and it is removed after this file's tests whether they pass or fail.
+let backupDir;
+before(() => {
+  backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'patrons-migration-test-backups-'));
+});
+after(() => {
+  if (backupDir) fs.rmSync(backupDir, { recursive: true, force: true });
+});
+const backupFiles = (filePrefix) => fs.readdirSync(backupDir).filter((f) => f.startsWith(filePrefix));
 
 let mem;
 let uri;
@@ -119,7 +134,7 @@ async function ensureConnected() {
 test('patrons-migration.mjs --commit replaces PATRON_TIER_ROWS with the full 1,375-row real dataset and records a migration revision', async () => {
   await ContentModel.create({ type: 'pages/about', data: baselineAboutData(), draftData: null, status: 'published' });
 
-  await withCommit(() => patronsMain());
+  await withCommit(() => patronsMain({ backupDir }));
   await ensureConnected();
 
   const doc = await ContentModel.findOne({ type: 'pages/about' }).lean();
@@ -139,7 +154,7 @@ test('patrons-migration.mjs --commit replaces PATRON_TIER_ROWS with the full 1,3
 test('protects unpublished drafts: aborts entirely (no write) when draftData is non-null', async () => {
   await ContentModel.create({ type: 'pages/about', data: baselineAboutData(), draftData: { SOME: 'pending-edit' }, status: 'published' });
 
-  await withCommit(() => patronsMain());
+  await withCommit(() => patronsMain({ backupDir }));
   await ensureConnected();
 
   const doc = await ContentModel.findOne({ type: 'pages/about' }).lean();
@@ -152,12 +167,12 @@ test('protects unpublished drafts: aborts entirely (no write) when draftData is 
 test('safe repeated execution: running patrons-migration.mjs --commit twice is a no-op the second time, with no second revision', async () => {
   await ContentModel.create({ type: 'pages/about', data: baselineAboutData(), draftData: null, status: 'published' });
 
-  await withCommit(() => patronsMain());
+  await withCommit(() => patronsMain({ backupDir }));
   await ensureConnected();
   const afterFirst = await ContentModel.findOne({ type: 'pages/about' }).lean();
   const revisionsAfterFirst = await ContentRevisionModel.countDocuments({ contentType: 'pages/about' });
 
-  await withCommit(() => patronsMain());
+  await withCommit(() => patronsMain({ backupDir }));
   await ensureConnected();
   const afterSecond = await ContentModel.findOne({ type: 'pages/about' }).lean();
   const revisionsAfterSecond = await ContentRevisionModel.countDocuments({ contentType: 'pages/about' });
@@ -175,7 +190,7 @@ test('correct execution order (1/2): running patron-categories-unify-migration.m
     status: 'published',
   });
 
-  await withCommit(() => unifyMain());
+  await withCommit(() => unifyMain({ backupDir }));
   await ensureConnected();
 
   const doc = await ContentModel.findOne({ type: 'pages/about' }).lean();
@@ -190,7 +205,7 @@ test('correct execution order (1/2): running patron-categories-unify-migration.m
   // Now run patrons-migration.mjs -- it only knows how to write the OLD
   // PATRON_TIER_ROWS shape, which the unify script just removed. It must
   // fail safely rather than silently doing nothing useful or corrupting data.
-  await withCommit(() => patronsMain());
+  await withCommit(() => patronsMain({ backupDir }));
   await ensureConnected();
   const afterPatrons = await ContentModel.findOne({ type: 'pages/about' }).lean();
   assert.ok(Array.isArray(afterPatrons.data.PATRON_CATEGORIES), 'PATRON_CATEGORIES must be untouched by the failed patrons-migration run');
@@ -206,8 +221,8 @@ test('correct execution order (2/2): patrons-migration.mjs THEN patron-categorie
     status: 'published',
   });
 
-  await withCommit(() => patronsMain());
-  await withCommit(() => unifyMain());
+  await withCommit(() => patronsMain({ backupDir }));
+  await withCommit(() => unifyMain({ backupDir }));
   await ensureConnected();
 
   const doc = await ContentModel.findOne({ type: 'pages/about' }).lean();
@@ -236,3 +251,32 @@ test('dry-run (no --commit) makes no write and records no revision for either sc
   assert.equal(total, 1, 'dry-run must not write anything');
   assert.equal(await ContentRevisionModel.countDocuments({}), 0, 'dry-run must not record a revision');
 });
+
+test('commit runs write their pre-change backups only to the test-owned directory', async () => {
+  // Same baseline as the correct-execution-order test: the unification step
+  // needs PATRON_TIERS present.
+  const tiers = TIER_NAMES.map((sanskrit) => ({ sanskrit, meaning: 'M', note: 'N', active: true }));
+  await ContentModel.create({ type: 'pages/about', data: baselineAboutData({ PATRON_TIERS: tiers }), draftData: null, status: 'published' });
+  const patronsBefore = backupFiles('patrons-migration-backup-').length;
+  const unifyBefore = backupFiles('patron-categories-unify-migration-backup-').length;
+  await withCommit(() => patronsMain({ backupDir }));
+  await ensureConnected();
+  await withCommit(() => unifyMain({ backupDir }));
+  await ensureConnected();
+  assert.equal(backupFiles('patrons-migration-backup-').length, patronsBefore + 1);
+  assert.equal(backupFiles('patron-categories-unify-migration-backup-').length, unifyBefore + 1);
+});
+
+for (const [label, run] of [['patrons-migration.mjs', () => patronsMain()], ['patron-categories-unify-migration.mjs', () => unifyMain()]]) {
+  test(`${label}: a commit run without a test-owned backup directory is refused before any database change or backup write`, async () => {
+    await ContentModel.create({ type: 'pages/about', data: baselineAboutData(), draftData: null, status: 'published' });
+    const docsBefore = await ContentModel.find().sort({ type: 1 }).lean();
+    const backupsBefore = fs.readdirSync(backupDir);
+    await assert.rejects(() => withCommit(run), /Refusing to write a migration backup/);
+    await ensureConnected();
+    const docsAfter = await ContentModel.find().sort({ type: 1 }).lean();
+    assert.deepEqual(docsAfter.map((d) => d.data), docsBefore.map((d) => d.data), 'documents are unchanged');
+    assert.equal(await ContentRevisionModel.countDocuments(), 0, 'no revision is recorded');
+    assert.deepEqual(fs.readdirSync(backupDir), backupsBefore, 'no backup is written');
+  });
+}

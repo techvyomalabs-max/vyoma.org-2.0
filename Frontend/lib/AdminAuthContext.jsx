@@ -13,6 +13,7 @@ import {
   authedFetchBlob,
   changePassword as apiChangePassword,
 } from './adminAuthApi';
+import { dedupeInFlight } from './dedupeInFlight';
 
 // Department administrator access switched off on the server (SEC-001):
 // the session is ended locally with a clear notice, never retried.
@@ -42,11 +43,32 @@ export function AdminAuthProvider({ children }) {
   const [sessionNotice, setSessionNotice] = useState(null);
   const markSessionEstablished = useCallback(() => setSessionEpoch((n) => n + 1), []);
 
+  // AUTH-01 — the mount-time init effect below, apiFetch's own 401 retry,
+  // and apiFetchWithMeta's own 401 retry can all independently decide to
+  // call refreshSession() around the same moment (e.g. several admin pages'
+  // own data requests all getting a stale-access-token 401 together, right
+  // as this provider also happens to be re-mounting). Without this, each
+  // would fire its own separate POST /api/v1/auth/refresh. The Backend's
+  // own refresh() does not invalidate the previous refresh token on
+  // rotation (confirmed: it only re-signs a new one; refreshTokenVersion is
+  // unchanged), so concurrent refreshes were never actually destructive —
+  // but they are still wasted round-trips against a rate-limited endpoint
+  // for no benefit, so every caller below is routed through dedupeInFlight()
+  // (lib/dedupeInFlight.js, a plain non-React helper with its own direct
+  // unit tests) instead: the first caller starts the real request, every
+  // other concurrent caller awaits that exact same promise, and the slot
+  // clears once it settles so the next genuinely-new refresh (e.g. after
+  // the token expires again later) starts its own fresh call. Wrapped once,
+  // lazily, via useState's initializer so the SAME deduper instance is kept
+  // for this provider's entire lifetime rather than rebuilt (and its
+  // in-flight state lost) on every render.
+  const [sharedRefresh] = useState(() => dedupeInFlight(refreshSession));
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const session = await refreshSession();
+        const session = await sharedRefresh();
         if (cancelled) return;
         accessTokenRef.current = session.accessToken;
         setUser(session.user);
@@ -63,7 +85,7 @@ export function AdminAuthProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [markSessionEstablished]);
+  }, [markSessionEstablished, sharedRefresh]);
 
   const login = useCallback(async (email, password) => {
     const result = await apiLogin(email, password);
@@ -153,7 +175,7 @@ export function AdminAuthProvider({ children }) {
     } catch (err) {
       if (err.code !== 'UNAUTHENTICATED') throw err;
       try {
-        const session = await refreshSession();
+        const session = await sharedRefresh();
         accessTokenRef.current = session.accessToken;
         setUser(session.user);
         return await apiChangePassword(accessTokenRef.current, currentPassword, newPassword);
@@ -162,7 +184,7 @@ export function AdminAuthProvider({ children }) {
         throw retryErr;
       }
     }
-  }, [clearLocalSession]);
+  }, [clearLocalSession, sharedRefresh]);
 
   // Authenticated fetch with one silent-refresh-and-retry on a 401. The
   // access token is short-lived (~15min per auth.service.js) by design; this
@@ -174,7 +196,7 @@ export function AdminAuthProvider({ children }) {
       endIfInactive(err);
       if (err.status !== 401) throw err;
       try {
-        const session = await refreshSession();
+        const session = await sharedRefresh();
         accessTokenRef.current = session.accessToken;
         setUser(session.user);
         markSessionEstablished();
@@ -188,7 +210,7 @@ export function AdminAuthProvider({ children }) {
         throw err;
       }
     }
-  }, [endIfInactive, markSessionEstablished]);
+  }, [endIfInactive, markSessionEstablished, sharedRefresh]);
 
   // Same one-retry-on-401 contract, for file downloads (CSV, PDF).
   const apiFetchBlob = useCallback(async (path) => {
@@ -197,7 +219,7 @@ export function AdminAuthProvider({ children }) {
     } catch (err) {
       endIfInactive(err);
       if (err.status !== 401) throw err;
-      const session = await refreshSession().catch((refreshErr) => {
+      const session = await sharedRefresh().catch((refreshErr) => {
         endIfInactive(refreshErr);
         clearLocalSession();
         throw err;
@@ -207,7 +229,7 @@ export function AdminAuthProvider({ children }) {
       markSessionEstablished();
       return authedFetchBlob(path, accessTokenRef.current);
     }
-  }, [endIfInactive, clearLocalSession, markSessionEstablished]);
+  }, [endIfInactive, clearLocalSession, markSessionEstablished, sharedRefresh]);
 
   // Loads the effective profile once per established session (no duplicate
   // requests: keyed on the session epoch, latest response wins).
@@ -249,7 +271,7 @@ export function AdminAuthProvider({ children }) {
       endIfInactive(err);
       if (err.status !== 401) throw err;
       try {
-        const session = await refreshSession();
+        const session = await sharedRefresh();
         accessTokenRef.current = session.accessToken;
         setUser(session.user);
         markSessionEstablished();
@@ -263,7 +285,7 @@ export function AdminAuthProvider({ children }) {
         throw err;
       }
     }
-  }, [endIfInactive, markSessionEstablished]);
+  }, [endIfInactive, markSessionEstablished, sharedRefresh]);
 
   // Enables Draft Mode for a "Preview draft" link — see app/api/draft/
   // route.js's security note. The access token never leaves this context;

@@ -8,15 +8,10 @@
 // Phase E Decision D-BLOG1, extended for the WordPress migration: covers
 // every tag the server sanitizer (Backend/src/modules/blog/sanitizeBody.js)
 // now allows, so nothing an admin opens gets silently dropped by the
-// editor's own schema before the server even sees it. One tag the sanitizer
-// allows is deliberately NOT given a dedicated extension here: `ins` (one
-// post, two occurrences, no official Tiptap extension exists for it, and it
-// is visually near-identical to the already-supported `u`). This is a
-// documented, narrow gap -- see the compatibility report -- not an
-// oversight. `figcaption` has zero occurrences in any real post, so it
-// isn't declared as a Figure child type below; adding it is a one-line
-// change whenever real content needs it.
-import { Node, mergeAttributes } from '@tiptap/core';
+// editor's own schema before the server even sees it. `figcaption` has zero
+// occurrences in any real post, so it isn't declared as a Figure child type
+// below; adding it is a one-line change whenever real content needs it.
+import { Mark, Node, mergeAttributes } from '@tiptap/core';
 import { StarterKit } from '@tiptap/starter-kit';
 import { Link } from '@tiptap/extension-link';
 import { Underline } from '@tiptap/extension-underline';
@@ -51,6 +46,26 @@ const Div = Node.create({
   content: 'block+',
   parseHTML: () => [{ tag: 'div' }],
   renderHTML: ({ HTMLAttributes }) => ['div', mergeAttributes(HTMLAttributes), 0],
+});
+
+// The sanitizer allows `<ins>` (sanitizeBody.js's ALLOWED_TAGS), but no
+// official Tiptap extension exists for it. Without a dedicated mark, the
+// editor's parser treats an unrecognized inline tag as plain text -- the
+// wrapping `<ins>` silently disappears on the very next parse/serialize
+// round trip even when nothing else in the post was touched. Because
+// `STRUCTURAL_TAGS` in blog.admin.controller.js tracks `ins`, that silent
+// drop is exactly what trips the backend's structural-content-loss guard
+// on an otherwise-unrelated save (e.g. a title-only edit): confirmed
+// locally by round-tripping a real `<ins>`-containing body through this
+// editor's actual extensions and the real server sanitizer together (see
+// RichTextEditor.roundtrip.test.mjs). This mark is intentionally a plain,
+// separate round trip of the tag itself -- it is NOT merged with the
+// already-supported `u` mark, since doing so would still register as an
+// `ins` -> 0 regression against the guard's per-tag counts.
+const Ins = Mark.create({
+  name: 'ins',
+  parseHTML: () => [{ tag: 'ins' }],
+  renderHTML: ({ HTMLAttributes }) => ['ins', mergeAttributes(HTMLAttributes), 0],
 });
 
 // @tiptap/extension-text-align's own default only reads/writes an inline
@@ -107,6 +122,7 @@ export const blogEditorExtensions = [
   }),
   Link.configure({ openOnClick: false, autolink: false }),
   Underline,
+  Ins,
   Superscript,
   Highlight, // renders <mark> by default; no custom colors (the sanitizer never allows a style/class value for it)
   // inline: true -- several real posts wrap an image in a link

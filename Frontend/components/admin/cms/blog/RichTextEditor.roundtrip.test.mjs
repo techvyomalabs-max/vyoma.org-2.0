@@ -123,13 +123,17 @@ function textOnly(html) {
     .trim();
 }
 
-// `ins` has no dedicated Tiptap extension (documented gap -- see the
-// compatibility report); the editor's schema doesn't recognize it, so a
-// generic Mark-less parse keeps its TEXT but drops the tag itself. That's
-// the one known, accepted exception to full fidelity through the editor
-// specifically (sanitizeBlogBody alone still preserves it on direct API
-// saves that never touch the editor, e.g. the scripted image-URL update).
-const ACCEPTED_EDITOR_DROPPED_TAGS = new Set(['ins']);
+// Previously `ins` sat here as an accepted editor-dropped tag: it had no
+// dedicated Tiptap extension, so the editor's schema didn't recognize it
+// and silently kept its text while dropping the wrapping tag. That silent
+// drop is exactly what could trip the backend's structural-content-loss
+// guard (blog.admin.controller.js's STRUCTURAL_TAGS tracks `ins`) on an
+// otherwise-unrelated save, such as a title-only edit. Fixed by adding a
+// dedicated `Ins` mark (richTextEditorExtensions.mjs) that round-trips the
+// tag like any other supported mark -- this set is now empty, and stays
+// empty on purpose: a tag landing back in here would mean the editor is
+// silently dropping something again.
+const ACCEPTED_EDITOR_DROPPED_TAGS = new Set([]);
 
 // `strong`/`em` raw tag counts can legitimately shift for two independently
 // confirmed, benign reasons (checked by hand against the real output for
@@ -295,4 +299,39 @@ test('full round trip is idempotent: running it a second time changes nothing a 
     const twice = sanitizeBlogBody(editorRoundTrip(once));
     assert.equal(normalize(twice), normalize(once), `${slug}: a second open-edit-save cycle changed visible content further -- not stable`);
   }
+});
+
+// Direct regression for the confirmed structural-content-loss false positive:
+// a post containing `<ins>` previously had that tag silently dropped by the
+// editor (no dedicated extension existed for it), which -- because
+// blog.admin.controller.js's STRUCTURAL_TAGS tracks `ins` -- incorrectly
+// tripped the 409 STRUCTURAL_CONTENT_LOSS guard on ANY save that round-trips
+// the body through the editor, including a save that only touches the
+// title. This reproduces that exact chain end-to-end, using the guard's own
+// counting convention, and asserts it no longer regresses.
+test('a post containing <ins> survives the editor round trip, so an unrelated metadata-only save does not falsely trip the backend structural guard', () => {
+  const STRUCTURAL_TAGS = ['table', 'tr', 'td', 'img', 'h1', 'h2', 'h3', 'h4', 'h6', 'hr', 'sup', 'u', 'ins', 'mark', 'figure', 'div', 'blockquote', 'ul', 'ol', 'li', 'a'];
+  function structuralTagCounts(html) {
+    const counts = {};
+    for (const raw of String(html || '').match(/<[a-zA-Z][a-zA-Z0-9]*[^>]*>/g) || []) {
+      const name = (raw.match(/^<\s*([a-zA-Z0-9]+)/) || [])[1]?.toLowerCase();
+      if (name && STRUCTURAL_TAGS.includes(name)) counts[name] = (counts[name] || 0) + 1;
+    }
+    return counts;
+  }
+
+  const storedBody = '<p>Normal text.</p><p>This word is <ins>inserted</ins> here.</p>';
+  // "base.body" in updateDraftAdmin is read directly from the stored
+  // document, never re-sanitized -- mirrored here as-is.
+  const base = storedBody;
+  // "patch.body" is what sanitizeDraftInput() produces from the editor's
+  // own output, on a save where nothing in the body was actually edited.
+  const patch = sanitizeBlogBody(editorRoundTrip(storedBody));
+
+  assert.match(patch, /<ins>inserted<\/ins>/, '<ins> must survive the editor round trip unchanged');
+
+  const before = structuralTagCounts(base);
+  const after = structuralTagCounts(patch);
+  const regressions = Object.keys(before).filter((tag) => (after[tag] || 0) < before[tag]);
+  assert.deepEqual(regressions, [], `blog.admin.controller.js's assertNoStructuralLoss would incorrectly fire for: ${regressions.join(', ')}`);
 });

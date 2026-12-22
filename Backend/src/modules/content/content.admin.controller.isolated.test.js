@@ -290,6 +290,28 @@ test('isolated: restoreRevision ACCEPTS a historical revision whose item is unch
 
 const FAQ_TYPE = 'pages/faq';
 
+// The controller now reads with findOne().lean() and writes through
+// ContentModel.collection (version reservation, fenced content write,
+// revision commit, evidence release). This maps those writes onto the
+// FAQ tests' existing `doc.save` spy, so every assertion keeps its meaning:
+// save() is called exactly when the content itself is written, and the
+// written fields are applied to `doc`.
+function faqDbMocks(t, doc) {
+  t.mock.method(ContentModel, 'findOne', () => fakeQuery(doc));
+  mockCollectionWrites(t, {
+    findOneAndUpdate: async () => ({ _id: 'faq-content', revisionCounter: 7 }),
+    updateOne: async (_filter, update) => {
+      if (update && update.$set) {
+        await doc.save();
+        Object.assign(doc, update.$set);
+      }
+      return { matchedCount: 1, modifiedCount: 1 };
+    },
+  });
+  t.mock.method(ContentRevisionModel, 'updateOne', async () => ({ matchedCount: 1 }));
+  t.mock.method(ContentRevisionModel, 'distinct', async () => []);
+}
+
 function faqPayload(q, a, active = true) {
   return {
     FAQ_GROUPS: [{
@@ -324,7 +346,7 @@ for (const [label, q, a, expected] of faqInvalidCases) {
       save
     };
 
-    t.mock.method(ContentModel, 'findOne', async () => doc);
+    faqDbMocks(t, doc);
 
     const revisionRead = t.mock.method(
       ContentRevisionModel, 'findOne', () => {
@@ -370,9 +392,14 @@ test('CMS-VAL-01: incomplete FAQ draft can still be saved', async (t) => {
   const draft = faqPayload('', 'Draft answer');
   const doc = { type: FAQ_TYPE, draftData: draft };
 
-  const update = t.mock.method(
-    ContentModel, 'findOneAndUpdate', async () => doc
-  );
+  let findOneCalls = 0;
+  t.mock.method(ContentModel, 'findOne', () => {
+    findOneCalls += 1;
+    return fakeQuery(findOneCalls <= 2 ? null : doc);
+  });
+  const { updateOne: update } = mockCollectionWrites(t, {
+    updateOne: async () => ({ upsertedCount: 1, matchedCount: 0 }),
+  });
 
   const audit = t.mock.method(
     AuditLogModel, 'create', async () => ({})
@@ -424,12 +451,12 @@ for (const [label, data] of faqValidCases) {
       save
     };
 
-    t.mock.method(ContentModel, 'findOne', async () => doc);
+    faqDbMocks(t, doc);
     t.mock.method(ContentRevisionModel, 'findOne', () => fakeQuery(null));
     t.mock.method(ContentRevisionModel, 'find', () => fakeQuery([]));
 
     const revision = t.mock.method(
-      ContentRevisionModel, 'create', async () => ({})
+      ContentRevisionModel, 'create', async (fields) => ({ _id: 'rev-new', ...fields })
     );
 
     const audit = t.mock.method(
@@ -477,7 +504,7 @@ test('CMS-VAL-01: invalid historical revision cannot be restored', async (t) => 
     data: faqPayload('', 'Invalid historical answer')
   };
 
-  t.mock.method(ContentModel, 'findOne', async () => doc);
+  faqDbMocks(t, doc);
   t.mock.method(ContentRevisionModel, 'findOne', () => fakeQuery(oldRevision));
 
   const revision = t.mock.method(
@@ -529,12 +556,12 @@ test('CMS-VAL-01: valid historical revision can be restored', async (t) => {
     data
   };
 
-  t.mock.method(ContentModel, 'findOne', async () => doc);
+  faqDbMocks(t, doc);
   t.mock.method(ContentRevisionModel, 'findOne', () => fakeQuery(oldRevision));
   t.mock.method(ContentRevisionModel, 'find', () => fakeQuery([]));
 
   const revision = t.mock.method(
-    ContentRevisionModel, 'create', async () => ({})
+    ContentRevisionModel, 'create', async (fields) => ({ _id: 'rev-new', ...fields })
   );
 
   const audit = t.mock.method(
@@ -639,12 +666,12 @@ for (const [label, mutate, allowed] of legacyCases) {
       save
     };
 
-    t.mock.method(ContentModel, 'findOne', async () => doc);
+    faqDbMocks(t, doc);
     t.mock.method(ContentRevisionModel, 'findOne', () => fakeQuery(null));
     t.mock.method(ContentRevisionModel, 'find', () => fakeQuery([]));
 
     const revision = t.mock.method(
-      ContentRevisionModel, 'create', async () => ({})
+      ContentRevisionModel, 'create', async (fields) => ({ _id: 'rev-new', ...fields })
     );
 
     const audit = t.mock.method(
@@ -725,7 +752,7 @@ for (const [label, published, draft, expected] of additionalFaqCases) {
       save
     };
 
-    t.mock.method(ContentModel, 'findOne', async () => doc);
+    faqDbMocks(t, doc);
 
     const revisionRead = t.mock.method(
       ContentRevisionModel, 'findOne', () => {
@@ -734,7 +761,7 @@ for (const [label, published, draft, expected] of additionalFaqCases) {
     );
 
     const revision = t.mock.method(
-      ContentRevisionModel, 'create', async () => ({})
+      ContentRevisionModel, 'create', async (fields) => ({ _id: 'rev-new', ...fields })
     );
 
     const audit = t.mock.method(
@@ -783,12 +810,12 @@ for (const allowed of [true, false]) {
       data: historical
     };
 
-    t.mock.method(ContentModel, 'findOne', async () => doc);
+    faqDbMocks(t, doc);
     t.mock.method(ContentRevisionModel, 'findOne', () => fakeQuery(oldRevision));
     t.mock.method(ContentRevisionModel, 'find', () => fakeQuery([]));
 
     const revision = t.mock.method(
-      ContentRevisionModel, 'create', async () => ({})
+      ContentRevisionModel, 'create', async (fields) => ({ _id: 'rev-new', ...fields })
     );
 
     const audit = t.mock.method(

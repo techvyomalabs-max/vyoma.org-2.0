@@ -67,6 +67,7 @@ import {
 // reuses unchanged from the BLOG-MIG-08 hardening -- imported directly here
 // too, rather than re-exporting it a second time through teamMediaApiMigration.mjs.
 import { acquireProductionUrlMapLock, releaseProductionUrlMapLock } from './blogImageManifest.js';
+import { assertMigrationBackupDirAllowed, assertMigrationBackupFileAllowed } from './migrationBackupIsolation.mjs';
 // Requirement 3: reuse the project's existing, already fail-closed full-
 // database-backup manifest validator (Task 7P) rather than inventing a new
 // one -- this is the same function restoreDatabase.mjs itself trusts before
@@ -421,10 +422,12 @@ export function validateFreshDbBackupEvidence({
 
 // --- Backup (requirement 7: required before any write) ----------------------
 export function writeContentBackup(backupDir, type, content) {
+  assertMigrationBackupDirAllowed(backupDir);
   fs.mkdirSync(backupDir, { recursive: true });
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
   const backupPath = path.join(backupDir, `team-cms-reference-migration-backup-${timestamp}.json`);
   const payload = { type, data: content.data ?? null, draftData: content.draftData ?? null, status: content.status ?? null, updatedAt: content.updatedAt ?? null };
+  assertMigrationBackupFileAllowed(backupPath);
   fs.writeFileSync(backupPath, JSON.stringify(payload, null, 2) + '\n');
   return { backupPath, payload };
 }
@@ -533,6 +536,9 @@ export async function main({
   if (commit && publish) {
     throw new Error('Run --commit and --publish as two separate invocations, never together -- publish must re-verify the draft after an independent approval.');
   }
+  // Under the automated test runner a commit-mode run must use a test-owned
+  // backup directory; refused here, before any API sign-in, lock or write.
+  if (commit) assertMigrationBackupDirAllowed(backupDir);
 
   console.log('='.repeat(72));
   console.log(`Team/Leadership CMS reference migration (Stage B) -- mode: ${publish ? 'PUBLISH' : commit ? 'COMMIT (draft write only)' : 'DRY-RUN'}`);

@@ -51,7 +51,9 @@ function notConnected(base, deps, access, reason) {
   };
 }
 
-export async function buildModuleReport({ deps, moduleKey, rawQuery = {}, access = null }) {
+// refresh: true skips the cached copy (the new result replaces it). Only the
+// dashboard's Refresh sends it; exports and scheduled reports never do.
+export async function buildModuleReport({ deps, moduleKey, rawQuery = {}, access = null, refresh = false }) {
   if (!Object.prototype.hasOwnProperty.call(MODULE_TITLES, moduleKey)) throw new ApiError(404, 'ANALYTICS_MODULE_NOT_FOUND', 'Unknown analytics module.');
   const { period, filters } = parseReportQuery(moduleKey, rawQuery);
   const base = { module: moduleKey, title: MODULE_TITLES[moduleKey] };
@@ -70,8 +72,11 @@ export async function buildModuleReport({ deps, moduleKey, rawQuery = {}, access
     ranges ? `${ranges.current.startDate}:${ranges.current.endDate}|${ranges.previous ? `${ranges.previous.startDate}:${ranges.previous.endDate}` : '-'}` : 'realtime',
     JSON.stringify(Object.keys(filters).sort().map((k) => [k, filters[k]])),
   ].join('|');
-  const cached = deps.cache.get(cacheKey);
+  const cached = refresh ? undefined : deps.cache.get(cacheKey);
   if (cached) return { ...cached, cached: true };
+  // A refresh starts only while the shared Google allowance has room for it
+  // (ordinary report loading keeps the rest; see createQuotaGuard).
+  if (refresh) deps.quota.admitRefresh?.();
 
   const conditions = filterConditions(filters);
   const capabilities = await resolveCapabilities({ data: deps.data && wrapAll(deps.data, deps.quota, ['getMetadata']), cache: deps.cache, propertyId: deps.propertyId });

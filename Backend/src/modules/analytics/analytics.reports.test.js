@@ -310,7 +310,7 @@ test('retention: each cohort is compared only with its own first week; missing w
 
 test('trends: a day without a row is zero only when Google applied no thresholds; otherwise unknown', async () => {
   for (const [thresholded, expected] of [[false, 0], [true, null]]) {
-    const { deps } = readyDeps({ thresholded });
+    const { deps } = readyDeps({ thresholded, missingDates: ['20261217'] });
     // eslint-disable-next-line no-await-in-loop
     await withApp(() => deps, async (call) => {
       const body = (await call('marketing', 'GET', '/modules/page-performance?range=last7')).body.data;

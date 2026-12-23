@@ -284,8 +284,8 @@ test('all fifteen modules return complete payloads from the mocked Google APIs',
     const overview = (await get('marketing', '/modules/website-overview?range=last7')).body.data;
     const cards = Object.fromEntries(overview.sections[0].cards.map((c) => [c.metric, c]));
     assert.ok(['totalUsers', 'activeUsers', 'newUsers', 'returningUsers', 'sessions', 'screenPageViews', 'screenPageViewsPerSession', 'averageEngagementTime', 'engagementRate', 'bounceRate', 'keyEvents', 'sessionKeyEventRate', 'userKeyEventRate'].every((m) => m in cards));
-    // Derived as GA4 does: userEngagementDuration / activeUsers (mock: 1200 s / 111 users).
-    assert.equal(cards.averageEngagementTime.value, 1200 / 111);
+    // Derived as GA4 does: userEngagementDuration / activeUsers (mock: 33,750 s / 750 users).
+    assert.equal(cards.averageEngagementTime.value, 33750 / 750);
     assert.equal(cards.averageEngagementTime.format, 'duration');
     assert.ok(typeof cards.activeUsers.changePercent === 'number', 'previous-period change computed');
     assert.equal(overview.range.previous.startDate, '2026-12-04');

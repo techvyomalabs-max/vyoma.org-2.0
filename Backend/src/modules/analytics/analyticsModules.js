@@ -140,14 +140,21 @@ function withDerived(report) {
   return { ...report, rows: report.rows.map((row) => ({ ...row, metrics: deriveRow(row.metrics) })) };
 }
 
+const compactDay = (isoDay) => isoDay.replace(/-/g, '');
+
 // Daily series. GA4 omits rows whose metrics are all zero, so when a span is
 // given every day of it is present: a day without a row is 0 (no recorded
-// activity) -- unless Google applied privacy thresholds, when a missing day
-// stays null (unknown) instead of being shown as zero.
+// activity) -- unless Google applied privacy thresholds or the row limit cut
+// the result, when a missing day stays null (unknown) instead of being shown
+// as zero. Rows dated outside the span are never plotted.
 function trend(report, metrics, { title, key, splitBy, span }) {
   const byDate = new Map();
+  const first = span ? compactDay(span.startDate) : null;
+  const last = span ? compactDay(span.endDate) : null;
   for (const row of withDerived(report).rows) {
     const d = row.dimensions.date;
+    if (typeof d !== 'string' || !/^\d{8}$/.test(d)) continue;
+    if (span && (d < first || d > last)) continue;
     if (!byDate.has(d)) byDate.set(d, {});
     const target = byDate.get(d);
     if (splitBy) target[row.dimensions[splitBy] ?? '(not set)'] = row.metrics[metrics[0]];
@@ -155,6 +162,8 @@ function trend(report, metrics, { title, key, splitBy, span }) {
   }
   const seriesKeys = splitBy ? [...new Set([...byDate.values()].flatMap((v) => Object.keys(v)))].slice(0, 6) : metrics;
   const thresholded = (report.notices || []).some((n) => n.code === 'PRIVACY_THRESHOLD');
+  const truncated = Boolean(report.truncated);
+  const unknownWhenMissing = thresholded || truncated;
   const additive = (m) => !FORMATS[m] || FORMATS[m] === 'number';
   if (span) {
     for (let d = new Date(`${span.startDate}T00:00:00Z`); d <= new Date(`${span.endDate}T00:00:00Z`); d = new Date(d.getTime() + 86400000)) {
@@ -166,14 +175,39 @@ function trend(report, metrics, { title, key, splitBy, span }) {
     const filled = {};
     for (const s of seriesKeys) {
       const metric = splitBy ? metrics[0] : s;
-      filled[s] = values[s] ?? (span && !thresholded && additive(metric) ? 0 : null);
+      filled[s] = values[s] ?? (span && !unknownWhenMissing && additive(metric) ? 0 : null);
     }
     return { date: `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`, values: filled };
   });
   const series = splitBy
     ? seriesKeys.map((name) => ({ key: name, label: name, format: FORMATS[metrics[0]] || 'number' }))
     : metrics.map((m) => ({ key: m, label: LABELS[m] || m, format: FORMATS[m] || 'number' }));
-  return { key, type: 'trend', title, series, points, ...(splitBy ? { metric: metrics[0], metricLabel: LABELS[metrics[0]] } : {}) };
+  return {
+    key,
+    type: 'trend',
+    title,
+    series,
+    points,
+    ...(splitBy ? { metric: metrics[0], metricLabel: LABELS[metrics[0]] } : {}),
+    ...(truncated ? { note: 'Google returned only part of this daily report (row limit). Days without figures are left blank, not shown as zero; choose a shorter period for the full series.' } : {}),
+  };
+}
+
+// Search Console daily points: one per day of the span, in order. A day
+// Search Console does not return stays null (its data arrives two to three
+// days late, so a missing day is unknown rather than zero).
+function searchConsoleDailyPoints(report, metric, span) {
+  const byDate = new Map();
+  for (const row of report.rows) {
+    const d = row.dimensions.date;
+    if (typeof d === 'string' && d >= span.startDate && d <= span.endDate) byDate.set(d, row.metrics[metric] ?? null);
+  }
+  const points = [];
+  for (let t = Date.parse(`${span.startDate}T00:00:00Z`); t <= Date.parse(`${span.endDate}T00:00:00Z`); t += 86400000) {
+    const date = new Date(t).toISOString().slice(0, 10);
+    points.push({ date, values: { [metric]: byDate.has(date) ? byDate.get(date) : null } });
+  }
+  return points;
 }
 
 const collectNotices = (...reports) => {
@@ -697,7 +731,7 @@ async function seoSearchConsole({ searchConsole, ranges, filters, siteUrl }) {
     columns: [textColumn(dim, label), column('clicks'), column('impressions'), column('ctr'), column('position')],
     rows: report.rows.map((r) => ({ [dim]: transform(r.dimensions[dim]), ...r.metrics })),
   });
-  const dailyPoints = (metric) => [...daily.rows].sort((a, b) => String(a.dimensions.date).localeCompare(String(b.dimensions.date))).map((r) => ({ date: r.dimensions.date, values: { [metric]: r.metrics[metric] } }));
+  const dailyPoints = (metric) => searchConsoleDailyPoints(daily, metric, ranges.current);
   return {
     sections: [
       { key: 'summary', type: 'cards', title: 'Search performance', cards: ['clicks', 'impressions', 'ctr', 'position'].map(scCard) },
@@ -858,10 +892,17 @@ async function userBehaviourRetention({ data, ranges }) {
     byCohort.get(name)[Number(row.dimensions.cohortNthWeek)] = row.metrics.cohortActiveUsers;
   }
   const weeks = [1, 2, 3, 4, 5];
+  // Each cohort is the seven days named by its start date (week_YYYY-MM-DD).
+  const cohortLabel = (name) => {
+    const start = name.replace(/^week_/, '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return name;
+    const end = new Date(Date.parse(`${start}T00:00:00Z`) + 6 * 86400000).toISOString().slice(0, 10);
+    return `${start} to ${end}`;
+  };
   const retentionRows = [...byCohort.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, values]) => {
     const base = values[0];
     return {
-      cohort: name.replace(/^week_/, 'Week of '),
+      cohort: cohortLabel(name),
       week0: base ?? null,
       ...Object.fromEntries(weeks.map((w) => [`week${w}`, typeof base === 'number' && base > 0 && typeof values[w] === 'number' ? values[w] / base : null])),
     };
@@ -875,6 +916,7 @@ async function userBehaviourRetention({ data, ranges }) {
         type: 'table',
         heatmap: true,
         title: 'Weekly retention by acquisition cohort (share of each cohort active in later weeks)',
+        note: `Six weekly cohorts ending on ${ranges.current.endDate}, by first visit date. Retention needs earlier weeks, so cohorts can start before the selected period; the comparison period does not apply.`,
         columns: [textColumn('cohort', 'Cohort (first visit)'), { key: 'week0', label: 'Users in week 0', format: 'number' }, ...weeks.map((w) => ({ key: `week${w}`, label: `Week ${w}`, format: 'percent' }))],
         rows: retentionRows,
       },

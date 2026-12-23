@@ -84,7 +84,23 @@ export const ANALYTICS_RATE_LIMITS = Object.freeze({
   windowMs: 15 * 60 * 1000,
   requests: 300,
   exports: 20,
+  // A refresh skips the report cache, so every one reaches Google: at most
+  // 30 per 15 minutes, and at most 5 within any one minute (a burst from one
+  // administrator never takes the shared Google allowance from the others).
+  refreshes: 30,
+  refreshBurstWindowMs: 60 * 1000,
+  refreshBurst: 5,
 });
+
+// ?refresh=1 asks for a fresh report instead of the cached copy. It is read
+// (and removed) here, so it never reaches the report query, an export or a
+// scheduled report.
+function takeRefreshParam(req) {
+  const { refresh, ...rawQuery } = req.query || {};
+  if (refresh === undefined) return { refresh: false, rawQuery };
+  if (expectScalarQueryParam(refresh, 'refresh') !== '1') throw new ApiError(422, 'VALIDATION_ERROR', 'The refresh parameter must be 1.', { refresh: 'Invalid.' });
+  return { refresh: true, rawQuery };
+}
 
 function analyticsRateLimitKey(req) {
   const userId = req.user?.id;
@@ -102,6 +118,12 @@ export function createAnalyticsRouter({ resolveDeps = () => defaultAnalyticsDeps
   // turns into a "try again in ..." message.
   const requestLimiter = makeRetryAfterRateLimiter({ windowMs: limits.windowMs, max: limits.requests, keyGenerator: analyticsRateLimitKey });
   const exportLimiter = makeRetryAfterRateLimiter({ windowMs: limits.windowMs, max: limits.exports, keyGenerator: analyticsRateLimitKey });
+  const refreshLimiter = makeRetryAfterRateLimiter({ windowMs: limits.windowMs, max: limits.refreshes, keyGenerator: (req) => `${analyticsRateLimitKey(req)}:refresh` });
+  const refreshBurstLimiter = makeRetryAfterRateLimiter({ windowMs: limits.refreshBurstWindowMs, max: limits.refreshBurst, keyGenerator: (req) => `${analyticsRateLimitKey(req)}:refresh-burst` });
+  const limitRefreshes = (req, res, next) => {
+    if (req.query?.refresh === undefined) return next();
+    return refreshLimiter(req, res, (err) => (err ? next(err) : refreshBurstLimiter(req, res, next)));
+  };
   router.use(requireAnalyticsAccess);
   router.use(requestLimiter);
 
@@ -127,9 +149,10 @@ export function createAnalyticsRouter({ resolveDeps = () => defaultAnalyticsDeps
     return sendSuccess(res, body);
   });
 
-  router.get('/modules/:module', async (req, res, next) => {
+  router.get('/modules/:module', limitRefreshes, async (req, res, next) => {
     try {
-      return sendSuccess(res, await buildModuleReport({ deps: resolveDeps(), moduleKey: req.params.module, rawQuery: req.query || {}, access: req.analyticsAccess }));
+      const { refresh, rawQuery } = takeRefreshParam(req);
+      return sendSuccess(res, await buildModuleReport({ deps: resolveDeps(), moduleKey: req.params.module, rawQuery, access: req.analyticsAccess, refresh }));
     } catch (err) {
       return next(toApiError(err));
     }

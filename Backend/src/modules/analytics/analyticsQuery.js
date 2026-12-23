@@ -308,7 +308,10 @@ export function normalizeReport(response) {
   if (meta.subjectToThresholding) notices.push({ code: 'PRIVACY_THRESHOLD', message: 'Google applied privacy thresholds: some rows with few users are withheld.' });
   if (meta.dataLossFromOtherRow) notices.push({ code: 'OTHER_ROW', message: 'Some values are grouped into "(other)" by Google because of high cardinality.' });
   if (Array.isArray(meta.samplingMetadatas) && meta.samplingMetadatas.length) notices.push({ code: 'SAMPLED', message: 'Google sampled this report; figures are estimates.' });
-  return { rows, notices, quota: response.propertyQuota || null };
+  // rowCount is the size of the whole result, before the row limit. A daily
+  // series cut by the limit must not show its missing days as zero.
+  const truncated = typeof response.rowCount === 'number' && response.rowCount > rows.length;
+  return { rows, notices, quota: response.propertyQuota || null, ...(truncated ? { truncated: true } : {}) };
 }
 
 // Search Console rows. A metric Google omits stays null (unknown), never 0;

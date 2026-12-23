@@ -28,7 +28,7 @@ export const DATA_DIMENSIONS = Object.freeze([
 // as unavailable (category 4). Never person-identifying.
 export const PROPOSED_CUSTOM_DIMENSIONS = Object.freeze([
   'customEvent:donation_scheme', 'customEvent:content_category', 'customEvent:content_author',
-  'customEvent:form_type', 'customEvent:enquiry_category',
+  'customEvent:form_type', 'customEvent:enquiry_category', 'customEvent:course_action_type',
 ]);
 export const COHORT_METRICS = Object.freeze(['cohortActiveUsers', 'cohortTotalUsers']);
 export const COHORT_DIMENSIONS = Object.freeze(['cohort', 'cohortNthWeek']);

@@ -279,6 +279,7 @@ export default async function ContactPage() {
                           rel="noopener noreferrer"
                           aria-label={`Follow Vyoma on ${slug}`}
                           title={slug}
+                          data-analytics-link="social"
                           className="flex h-10 w-10 items-center justify-center rounded-xl border border-vyoma-blue/15 bg-sky-tint text-vyoma-blue-deep shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-vyoma-blue hover:bg-vyoma-blue hover:text-white"
                         >
                           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">

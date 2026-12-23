@@ -56,6 +56,8 @@ const DIMENSION_VALUES = {
   'customEvent:donation_scheme': ['general', 'vedic'],
   'customEvent:content_category': ['grammar'],
   'customEvent:content_author': ['author-1'],
+  'customEvent:enquiry_category': ['general', 'csr', 'volunteering'],
+  'customEvent:course_action_type': ['view', 'enquiry', 'referral', 'registration'],
 };
 // Dimensions whose value is determined by another dimension of the same row.
 const DERIVED_DIMENSIONS = {
@@ -84,9 +86,9 @@ const PERIOD_VOLUME = 1000;
 const REALTIME_VOLUME = 40;
 const PREVIOUS_FACTOR = 0.8;
 
-const valuesFor = (dimension, eventNames) => (dimension === 'eventName' ? eventNames : DIMENSION_VALUES[dimension]);
-function shareOf(dimension, valueText, eventNames) {
-  const list = valuesFor(dimension, eventNames);
+const valuesFor = (dimension, eventNames, overrides = {}) => (dimension === 'eventName' ? eventNames : overrides[dimension] || DIMENSION_VALUES[dimension]);
+function shareOf(dimension, valueText, eventNames, overrides) {
+  const list = valuesFor(dimension, eventNames, overrides);
   if (!list) return 1;
   const index = list.indexOf(valueText);
   if (index < 0) return 0;
@@ -117,16 +119,16 @@ const conditionsOf = (expr) => (!expr ? [] : expr.andGroup ? expr.andGroup.expre
 
 // Row filter for fields the row carries; returns the volume factor for
 // fields it does not carry (the share of that field's values that match).
-function filterWeight(expr, dims, eventNames) {
+function filterWeight(expr, dims, eventNames, overrides) {
   let weight = 1;
   for (const f of conditionsOf(expr)) {
     if (f.fieldName in dims) {
       if (!filterAccepts(f, dims[f.fieldName])) return 0;
       continue;
     }
-    const list = valuesFor(f.fieldName, eventNames);
+    const list = valuesFor(f.fieldName, eventNames, overrides);
     if (!list) continue;
-    weight *= list.filter((v) => filterAccepts(f, v)).reduce((sum, v) => sum + shareOf(f.fieldName, v, eventNames), 0);
+    weight *= list.filter((v) => filterAccepts(f, v)).reduce((sum, v) => sum + shareOf(f.fieldName, v, eventNames, overrides), 0);
   }
   return weight;
 }
@@ -181,6 +183,8 @@ function report(body, { realtime = false, options = {} } = {}) {
   const ranges = realtime ? [{ name: null }] : body.dateRanges || [];
   const multi = ranges.length > 1;
   const emptyDims = options.emptyDimensions || [];
+  // options.dimensionValues replaces the values of the named dimensions.
+  const overrides = options.dimensionValues || {};
   const independent = dims.filter((d) => !(DERIVED_DIMENSIONS[d] && dims.includes(DERIVED_DIMENSIONS[d].from)));
   const rows = [];
   let rowCount = 0;
@@ -189,18 +193,18 @@ function report(body, { realtime = false, options = {} } = {}) {
   ranges.forEach((range, r) => {
     if (dims.some((d) => emptyDims.includes(d))) return;
     const days = daysOf(realtime ? null : range).filter((d) => !dims.includes('date') || !missingDates.has(d));
-    const values = { ...DIMENSION_VALUES, date: days, eventName: eventNames };
+    const values = { ...DIMENSION_VALUES, ...overrides, date: days, eventName: eventNames };
     const combos = independent.reduce((acc, d) => acc.flatMap((prefix) => (values[d] || ['(not set)']).map((v) => [...prefix, v])), [[]]);
     const matching = [];
     for (const combo of combos) {
       const byName = Object.fromEntries(independent.map((d, i) => [d, combo[i]]));
       for (const d of dims) if (!(d in byName)) byName[d] = DERIVED_DIMENSIONS[d].value(byName[DERIVED_DIMENSIONS[d].from]);
-      const weight = filterWeight(body.dimensionFilter, byName, eventNames);
+      const weight = filterWeight(body.dimensionFilter, byName, eventNames, overrides);
       if (weight <= 0) continue;
       let volume = (realtime ? REALTIME_VOLUME : PERIOD_VOLUME) * weight * (r === 0 ? 1 : PREVIOUS_FACTOR);
       for (const d of independent) {
         if (d === 'date') volume *= dayWave(days.indexOf(byName.date)) / days.length;
-        else volume *= shareOf(d, byName[d], eventNames);
+        else volume *= shareOf(d, byName[d], eventNames, overrides);
       }
       if (volume <= 0) continue;
       matching.push({ byName, volume });
@@ -271,7 +275,7 @@ const json = (status, body) => new Response(JSON.stringify(body), { status, head
 // Returns { transport, calls, options }. `options` can be changed between
 // requests: failStatus, failTimes, hang, thresholded, otherRow,
 // emptyDimensions, missingDates (YYYYMMDD days without rows), remainingTokens,
-// events, keyEvents, customDimensions, metadataFails.
+// events, keyEvents, customDimensions, metadataFails, searchQueries.
 export function createGoogleMock(initial = {}) {
   const calls = [];
   const options = { ...initial };
@@ -318,7 +322,8 @@ export function createGoogleMock(initial = {}) {
         const clicks = Math.round(120 * scale);
         const impressions = Math.round(3400 * scale);
         // CTR and position are Google's own totals (fixed here), never derived from rows.
-        return json(200, { rows: scale > 0 ? [{ keys: [], clicks, impressions, ctr: 0.0353, position: 8.2 }] : [], responseAggregationType: 'byProperty' });
+        // options.noSearchTotals: Google returns no totals row (no data for the period).
+        return json(200, { rows: scale > 0 && !options.noSearchTotals ? [{ keys: [], clicks, impressions, ctr: 0.0353, position: 8.2 }] : [], responseAggregationType: 'byProperty' });
       }
       // Daily rows: every day of the range except the last two days before
       // today, which Search Console has not finalised yet.
@@ -331,6 +336,11 @@ export function createGoogleMock(initial = {}) {
         }
       }
       const sc = { query: ['sanskrit grammar', 'learn sanskrit'], page: ['https://example.org/', 'https://example.org/media/blog/x'], country: ['ind', 'usa'], device: ['MOBILE', 'DESKTOP'], date: days, searchAppearance: ['WEB'] };
+      // options.searchQueries replaces the default query rows ([{ query, clicks, impressions, position }]).
+      if (dims[0] === 'query' && Array.isArray(options.searchQueries)) {
+        const rows = scale > 0 ? options.searchQueries.map((q) => ({ keys: [q.query], clicks: q.clicks, impressions: q.impressions, ctr: q.impressions ? q.clicks / q.impressions : 0, position: q.position })) : [];
+        return json(200, { rows, responseAggregationType: 'byPage' });
+      }
       const rows = (sc[dims[0]] || ['x'])
         .filter((k) => keep(dims[0], k))
         .map((k, i) => {

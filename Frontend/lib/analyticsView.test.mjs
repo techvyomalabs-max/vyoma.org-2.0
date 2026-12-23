@@ -366,3 +366,43 @@ test('refresh: only a manual refresh adds refresh=1, after the unchanged report 
   assert.equal(refreshQuery('', true), '?refresh=1', 'real time has no report query');
   assert.ok(!exportPath('website-overview', query, 'csv').includes('refresh'), 'exports never bypass the cache');
 });
+
+test('approved presentation: monthly and yearly presets keep their labels; search visibility formats CTR as a percent and position as a lower-is-better decimal; unknown is a dash, never zero', () => {
+  const label = (value) => RANGE_OPTIONS.find((o) => o.value === value)?.label;
+  assert.equal(label('month'), 'This month');
+  assert.equal(label('year'), 'This year');
+  assert.ok(SCHEDULE_RANGE_OPTIONS.some((o) => o.value === 'month') && SCHEDULE_RANGE_OPTIONS.some((o) => o.value === 'year'));
+  assert.equal(analyticsQuery({ range: 'month', compare: 'previous_period' }).query, '?range=month&compare=previous_period');
+  assert.equal(analyticsQuery({ range: 'year', compare: 'previous_year' }).query, '?range=year&compare=previous_year');
+  // Search visibility cards: impressions, clicks (number), CTR (percent), average position (decimal).
+  assert.equal(formatAnalyticsValue(12345, 'number'), '12,345');
+  assert.equal(formatAnalyticsValue(0.0523, 'percent'), '5.2%');
+  assert.equal(formatAnalyticsValue(0, 'percent'), '0%', 'a real zero CTR stays zero');
+  assert.equal(formatAnalyticsValue(7.456, 'decimal'), '7.46');
+  assert.equal(formatAnalyticsValue(12, 'decimal'), '12');
+  for (const format of ['number', 'percent', 'decimal', 'duration', 'amount', 'text']) {
+    assert.equal(formatAnalyticsValue(null, format), '—', `${format}: null is a dash`);
+    assert.equal(formatAnalyticsValue(undefined, format), '—', `${format}: missing is a dash`);
+  }
+  assert.equal(formatAnalyticsValue(Number.NaN, 'decimal'), '—');
+  // Position improving (falling) is shown as better; rising is worse.
+  assert.deepEqual(formatChange(-20, { lowerIsBetter: true }), { text: '−20.0%', tone: 'up' });
+  assert.deepEqual(formatChange(5, { lowerIsBetter: true }), { text: '+5.0%', tone: 'down' });
+  assert.deepEqual(formatChange(null, { lowerIsBetter: true }), { text: '—', tone: 'none' });
+});
+
+test('approved presentation: every value format the backend analytics modules emit has a display rule', () => {
+  const src = backend('analyticsModules.js');
+  const used = new Set([...src.matchAll(/format: '([a-z]+)'/g)].map((m) => m[1]));
+  const formatsBlock = src.match(/const FORMATS = [^{]*\{([\s\S]*?)\}\)?;/);
+  if (formatsBlock) for (const m of formatsBlock[1].matchAll(/: '([a-z]+)'/g)) used.add(m[1]);
+  const known = ['number', 'percent', 'duration', 'decimal', 'amount', 'text'];
+  for (const format of used) assert.ok(known.includes(format), `format "${format}" has no display rule in formatAnalyticsValue`);
+  assert.ok(used.has('percent') && used.has('decimal'), 'CTR and position formats are present');
+});
+
+test('approved presentation: the geographic boundary map stays deferred (ISO country tiles and bars only)', () => {
+  const view = fs.readFileSync(new URL('../components/admin/analytics/AnalyticsModuleView.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(view, /geojson|topojson|<path[^>]*\bd=\{?[^}]*boundar|choropleth|leaflet|mapbox/i);
+  assert.match(view, /countryTileGroups\(section\.items\)/);
+});

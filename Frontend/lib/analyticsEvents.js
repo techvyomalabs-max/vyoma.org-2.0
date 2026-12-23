@@ -17,7 +17,11 @@ export const CURRENCIES = Object.freeze(['INR', 'USD', 'EUR', 'GBP', 'AUD', 'CAD
 export const FORM_TYPES = Object.freeze(['contact', 'volunteer', 'internship', 'job', 'newsletter', 'event']);
 export const ENQUIRY_CATEGORIES = Object.freeze(['general', 'donation', 'csr', 'volunteering', 'partnership', 'media', 'courses', 'other']);
 export const LINK_DESTINATIONS = Object.freeze(['facebook', 'instagram', 'youtube', 'linkedin', 'x', 'whatsapp', 'telegram', 'learning-platform', 'other']);
-export const CONTENT_GROUPS = Object.freeze(['blog', 'resources', 'events', 'newsletter', 'gallery', 'press', 'what-sanskrit', 'where-iks']);
+// course_action: the kind of course-related action. 'view' and
+// 'registration' are defined but have no call site: the site has no on-site
+// course pages and no course registration flow.
+export const COURSE_ACTION_TYPES = Object.freeze(['view', 'enquiry', 'referral', 'registration']);
+export const CONTENT_GROUPS =Object.freeze(['blog', 'resources', 'events', 'newsletter', 'gallery', 'press', 'what-sanskrit', 'where-iks']);
 
 export const PARAM_RULES = Object.freeze({
   donation_scheme: slug(60),
@@ -28,6 +32,7 @@ export const PARAM_RULES = Object.freeze({
   content_group: oneOf(CONTENT_GROUPS),
   gallery_album: slug(60),
   link_destination: oneOf(LINK_DESTINATIONS),
+  course_action_type: oneOf(COURSE_ACTION_TYPES),
 });
 
 // name -> { status, params }
@@ -54,9 +59,9 @@ export const EVENT_SCHEMAS = Object.freeze({
   video_complete: { status: 'enhanced-measurement', params: [] },
   gallery_view: { status: 'proposed-custom', params: ['gallery_album'] },
   view_search_results: { status: 'enhanced-measurement', params: [] },
-  learning_platform_click: { status: 'pending-confirmation', params: ['link_destination'] },
-  course_action: { status: 'pending-confirmation', params: ['link_destination'] },
-  social_link_click: { status: 'pending-confirmation', params: ['link_destination'] },
+  learning_platform_click: { status: 'proposed-custom', params: ['link_destination'] },
+  course_action: { status: 'proposed-custom', params: ['course_action_type'] },
+  social_link_click: { status: 'proposed-custom', params: ['link_destination'] },
   page_view: { status: 'automatic', params: [] },
   click: { status: 'enhanced-measurement', params: [] },
 });
@@ -66,6 +71,8 @@ export const SENDABLE_STATUSES = Object.freeze(['proposed-custom', 'pending-conf
 
 // A 'pending-confirmation' event is sent only after Marketing approves it AND
 // it is listed here. Empty until that approval, so every pending event
-// (event_register, resource_click, ebook_access, learning_platform_click,
-// course_action, social_link_click) is refused by the tracking layer.
+// (event_register, resource_click, ebook_access) is refused by the tracking
+// layer. learning_platform_click, social_link_click and course_action are
+// approved custom events ('proposed-custom'); like every event they are sent
+// only when the tracking switch is on and the visitor has granted consent.
 export const ACTIVATED_PENDING_EVENTS = Object.freeze([]);

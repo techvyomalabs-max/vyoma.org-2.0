@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import Script from 'next/script';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { ANALYTICS_CONSENT_CHANGE_EVENT, GA4_SCRIPT_ID, activateTag, ga4ScriptSrc, sendPageView, trackingRequested } from './gtagSetup.mjs';
+import { installLinkClickTracking } from './linkTracking.mjs';
 
 // GA4 tag for the public website, in basic consent mode. Renders NOTHING
 // (no script, no gtag() call, no request) unless NEXT_PUBLIC_ANALYTICS_TRACKING
@@ -42,6 +43,11 @@ function AnalyticsTagActive() {
     window.addEventListener(ANALYTICS_CONSENT_CHANGE_EVENT, activate);
     return () => window.removeEventListener(ANALYTICS_CONSENT_CHANGE_EVENT, activate);
   }, []);
+
+  // Learning-platform, course referral and social profile link clicks (one
+  // delegated listener). Each click is still refused by the tracking layer
+  // without consent.
+  useEffect(() => installLinkClickTracking(document), []);
 
   // Initial load and every client-side navigation; sendPageView itself
   // refuses without granted consent and ignores a repeat of the same

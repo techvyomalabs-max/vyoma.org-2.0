@@ -112,6 +112,7 @@ export async function Footer() {
                   rel="noopener noreferrer"
                   title={p.name}
                   aria-label={p.name}
+                  data-analytics-link="social"
                   className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white transition-colors duration-[var(--duration-fast)] hover:bg-white hover:text-vyoma-blue-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">

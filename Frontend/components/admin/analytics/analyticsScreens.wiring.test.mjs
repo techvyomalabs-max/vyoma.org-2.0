@@ -146,3 +146,19 @@ test('screen-reader text inside scrolling tables stays inside them (positioned b
   assert.match(view, /<span className=\{`relative rounded-pill px-2 py-0\.5 font-sans text-\[11px\] font-semibold \$\{tones\[tone\]\}`\}>/);
   assert.match(view, /<div className="relative overflow-x-auto" tabIndex=\{0\} role="region"/);
 });
+
+test('new report sections render through the generic section types: card formats, lower-is-better hint, notes, dashes for unknown cells', () => {
+  const view = code(VIEW);
+  assert.match(view, /\{ cards: Cards, trend: TrendChart, bars: Bars, table: Table, funnel: Funnel, status: StatusList, links: Links \}\[section\.type\]/, 'search visibility, recent activity, enquiry and course tables use existing types');
+  assert.match(view, /formatAnalyticsValue\(c\.value, c\.format\)/, 'cards use the format the server sends (percent CTR, decimal position)');
+  assert.match(view, /\{c\.lowerIsBetter && <div [^>]*>Lower is better<\/div>\}/);
+  assert.match(view, /<ChangeBadge changePercent=\{c\.changePercent\} lowerIsBetter=\{c\.lowerIsBetter\} \/>/);
+  assert.match(view, /\{section\.note && <p className="mb-3 [^"]*">\{section\.note\}<\/p>\}/, 'section notes are shown under the title');
+  assert.match(view, /\{text \? \(row\[c\.key\] \?\? '\(not set\)'\) : formatAnalyticsValue\(row\[c\.key\], c\.format\)\}/, 'unknown metric cells go through the formatter (a dash, never zero)');
+});
+
+test('recent activity stays aggregate: the screens never read or show visitor identifiers', () => {
+  for (const rel of [VIEW, SCHEDULES]) {
+    assert.doesNotMatch(code(rel), /clientId|client_id|userId\b|user_id|user_pseudo_id|pseudoId|sessionId|ipAddress|\bip\b/, rel);
+  }
+});

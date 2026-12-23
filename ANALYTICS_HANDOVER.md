@@ -63,7 +63,7 @@ synthetic data (192 of 192 checks passed).
 | **PI** | Partially implemented | Part of the requirement is built; the rest is listed |
 | **EXT** | External integration required | Needs a data source or service that is not connected (for example Google Ads, BigQuery, CrUX, DanaMojo) |
 | **CFG** | Configuration or activation pending | Built or ready, but needs a property setting, an approval, or a switch turned on before it can show data |
-| **NA** | Not obtainable | No connected Google API provides it, for privacy or design reasons; the report says so and links the official report where one exists |
+| **NA** | Not obtainable from the connected APIs | No connected Google API provides it (evidence in the row); the report says so and links the official report where one exists |
 
 **Live verification pending applies to every row.** No requirement has been
 verified against the live property. An IOV row is complete in code and
@@ -78,9 +78,9 @@ offline tests only; it still needs the live verification in section 6.4.
 | Sessions, page views, views per session | IOV | |
 | Average engagement time | IOV | Derived as engagement duration ÷ active users |
 | Engagement rate, bounce rate | IOV | |
-| Key events and key-event rates | CFG | Figures are correct only once the property's existing key events are confirmed |
+| Key events and key-event rates | CFG | Figures are meaningful only once the property's existing key events are confirmed |
 | Date trends | IOV | Dates limited to the selected period; truncated reports leave days blank, never zero |
-| Previous-period and previous-year comparison | IOV | |
+| Previous-period comparison and % change | IOV | Previous year also supported |
 
 ### 2. Real-time Analytics
 
@@ -91,18 +91,18 @@ offline tests only; it still needs the live verification in section 6.4.
 | Current popular pages | IOV | |
 | Countries | IOV | |
 | Recent events and key events | IOV | |
-| Real-time traffic sources | CFG | Not built until the property's Realtime schema is confirmed |
-| Recent individual user activity | NA | GA4 returns aggregates only; never shown |
+| Traffic sources | CFG | Not built until the property's Realtime schema is confirmed |
+| Recent individual user activity | NA | The Realtime and Data APIs report grouped figures; user-level data is available only through the BigQuery export, and showing individual activity is excluded by the privacy design |
 
 ### 3. Audience Analytics
 
 | Requirement | Status | Notes |
 |---|---|---|
-| New and returning users, engagement | IOV | |
-| Age and gender | CFG | Needs Google Signals; withheld below privacy thresholds (explained on screen) |
+| New and returning, active users, engagement | IOV | |
+| Age, gender | CFG | Needs Google Signals; Google withholds these below privacy thresholds (explained on screen) |
 | Interests | CFG | Same conditions as age and gender |
 | Language | IOV | |
-| Retention and visit frequency | IOV | Weekly cohorts in module 14 |
+| User retention, visit frequency | IOV | Weekly cohorts in module 14 |
 | Audience segments | CFG | Property audiences must be confirmed; not built |
 
 ### 4. Geographic Analytics
@@ -118,12 +118,12 @@ offline tests only; it still needs the live verification in section 6.4.
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Channels: organic search, direct, organic social, referral, email, paid search, paid social | IOV | Google's default channel grouping |
+| Organic search, direct, organic social, referral, email, paid search, paid social | IOV | Google's default channel grouping |
 | Campaign traffic | IOV | Depends on consistent UTM tagging |
 | Source and medium | IOV | |
 | Users, sessions, engagement, key events, conversion rate | IOV | |
 | Acquisition charts | IOV | |
-| Paid search and paid social cost | EXT | Google Ads link or cost import |
+| Paid search and paid social cost data | EXT | Google Ads link or cost import |
 
 ### 6. Device & Technology
 
@@ -139,9 +139,9 @@ offline tests only; it still needs the live verification in section 6.4.
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Popular pages, views, users, engagement time | IOV | |
+| Popular pages, page views, users, average engagement time | IOV | |
 | Landing page performance | IOV | |
-| Page engagement and key events | IOV | |
+| Page engagement, key events, conversion performance | IOV | |
 | Exit pages | EXT | Not in the Data API; BigQuery export or GA4 explorations |
 | Navigation paths | EXT | BigQuery export; never reconstructed from aggregates |
 | Coverage of all public pages | CFG | Needs the website tracking layer activated |
@@ -150,24 +150,22 @@ offline tests only; it still needs the live verification in section 6.4.
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Key-event counts, session and user rates, trends, comparisons | IOV | |
-| Breakdown by page, campaign, source, device, country | IOV | |
+| Key-event counts, session and user key-event rates, trends, comparisons | IOV | |
+| Breakdown by page, campaign, source, device and country | IOV | |
 | Approved conversion-event filter | IOV | |
 | Existing versus proposed conversions | CFG | Existing key events read from the property and never changed; Marketing to confirm them |
-| Donation and form conversions from the new site | CFG | Needs tracking activated |
+| Verified donations and form conversions from the new site | CFG | Needs tracking activated |
 
 ### 9. Donation Funnel
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Funnel steps 1 to 5 | CFG | Reporting built; the step events are collected only after tracking is activated |
+| Funnel steps 1 to 5 (page visit, scheme selection, details completed, payment initiated, verified payment) | CFG | Reporting built; the step events are collected only after tracking is activated. Step 5 for hosted payment flows depends on supplementary items S1 and S2 |
 | Stage counts, completion, drop-off, abandonment | IOV | Closed funnel via the Data API v1alpha (live verification especially important) |
 | Payment failure | IOV | Unknown, not zero, when not collected |
 | Scheme performance | CFG | `donation_scheme` custom dimension must be registered |
 | Campaign performance | CFG | Needs `donation_success` collected |
-| Verified donation amounts by currency | IOV | From website donation records; never combined across currencies |
-| Hosted Razorpay Payment Page attribution in GA4 | EXT | Options B to D in section 7.3 |
-| DanaMojo donations | EXT | No DanaMojo callback or report import exists |
+| Aggregate donation amounts by currency | PI | Verified website records (on-site checkout and hosted Razorpay pages), never combined across currencies; DanaMojo donations are not in the website records (S2) |
 
 ### 10. Event Tracking
 
@@ -177,15 +175,14 @@ offline tests only; it still needs the live verification in section 6.4.
 | Event trends | IOV | |
 | Breakdowns by page, device and country | IOV | With an event filter |
 | Event availability and configuration status | IOV | |
-| Pending-confirmation events | CFG | Blocked until approved (`ACTIVATED_PENDING_EVENTS` is empty) |
-| Enhanced measurement settings | CFG | Must be read from the existing web stream |
+| Inventory reconciliation | CFG | Documented in the capability matrix; needs Marketing approval of the inventory, including the pending-confirmation events (S3), and confirmation of enhanced measurement settings (S4) |
 
 ### 11. Campaign Analytics
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Campaign names, source and medium, UTM term and content, visitors, sessions, engagement, key events, conversion rates, comparisons | IOV | |
-| Email and social campaigns | IOV | Depends on UTM tagging |
+| Campaign names, source and medium, UTM detail (term, content), visitors, sessions, engagement, key events, conversion rates, comparisons | IOV | |
+| Email campaigns (Email channel) and social campaigns (Organic and Paid Social channels) | IOV | Depends on UTM tagging |
 | Donation campaign performance | CFG | Needs `donation_success` collected |
 | Spend, CPA and ROAS | EXT | Advertising data source or cost import |
 
@@ -193,57 +190,68 @@ offline tests only; it still needs the live verification in section 6.4.
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Clicks, impressions, CTR, position, queries, landing pages, trends, country, device | IOV | Daily points cover the period; days Search Console has not finalised stay blank |
+| Clicks, impressions, CTR, average position, queries, landing pages, date trends, country and device | IOV | Daily points cover the period; days Search Console has not finalised stay blank |
 | Sitemap information | IOV | |
-| Indexing | PI | Official report link only; URL Inspection API is per URL and not run automatically |
-| Search errors | NA | Not exposed by the API; official report linked |
+| Indexing | PI | Official report link; the URL Inspection API checks one URL at a time and is not run automatically |
+| Search errors | NA | The Search Console API offers Search Analytics, Sitemaps, Sites and URL Inspection only; Google deprecated the crawl errors API in 2019 without a replacement. Official report linked |
 | Core Web Vitals | EXT | Chrome UX Report or PageSpeed Insights API |
 
 ### 13. Content & Blog Analytics
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Content and blog views, reading engagement, comparison | IOV | |
+| Content and blog views, reading engagement, content comparison | IOV | |
 | Content grouping | CFG | Grouping by URL path proposed; Marketing to confirm |
-| Blog categories and authors | CFG | Custom dimensions must be registered |
+| Blog categories, authors | CFG | Custom dimensions must be registered |
 | Resource, e-book and PDF access | IOV | |
 | Video engagement | CFG | Depends on enhanced measurement settings |
-| Event engagement, newsletter views and downloads | IOV | |
+| Event engagement; newsletter views and downloads | IOV | |
 | Gallery interactions | CFG | `gallery_view` collected only after tracking is activated |
 
 ### 14. User Behaviour & Retention
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Returning users, engagement, entry pages, frequent pages | IOV | |
+| Returning users, engagement, entry pages, frequently visited pages | IOV | |
 | Retention and cohorts | IOV | Six weekly cohorts ending on the period end, labelled with their dates |
 | Supported funnel reports | IOV | Donation funnel (module 9) |
 | Behaviour visualisations | IOV | Retention heatmap, trends |
-| Navigation paths and user journeys | EXT | BigQuery export |
+| Navigation paths, user journeys | EXT | BigQuery export |
 
 ### 15. Reports & Export
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Date presets, custom range, previous period and previous year | IOV | |
-| Filters (country, device, campaign, source, page, channel, event, report focus) | IOV | |
-| CSV, Excel and PDF exports, management summary | IOV | Files carry the server filename |
+| Today, yesterday, last 7/30/90 days, this month, this year, custom; previous period and previous year | IOV | |
+| Filters: country, device, campaign, source, page, traffic channel, event; report focus (traffic, engagement, conversions) | IOV | |
+| CSV, Excel and PDF exports; management summary; report charts | IOV | Files carry the server filename |
 | Permission-protected exports | IOV | Audited without contents |
-| Refresh with fresh figures | IOV | See section 5.3 |
 | Scheduled reports | CFG | Management verified; delivery is off and has been tested with stub mail transports only |
+
+### Supplementary items (dependencies and additions; not frozen requirements)
+
+| # | Item | Status | Relates to |
+|---|---|---|---|
+| S1 | Hosted Razorpay Payment Page attribution in GA4 | EXT | Module 9, step 5 (options in section 7.3) |
+| S2 | DanaMojo donations in GA4 and website totals | EXT | Module 9 |
+| S3 | Pending-confirmation events (blocked until approved) | CFG | Module 10 |
+| S4 | Enhanced measurement settings of the existing web stream | CFG | Modules 10 and 13 |
+| S5 | Refresh with fresh figures (added during browser QA) | IOV | All report modules |
 
 ### Summary
 
-| Status | Requirements |
+| Status | Frozen requirements |
 |---|---|
-| Implemented and offline verified (IOV) | 57 |
-| Partially implemented (PI) | 2 |
-| External integration required (EXT) | 8 |
-| Configuration or activation pending (CFG) | 19 |
-| Not obtainable (NA) | 2 |
-| **Total** | **88** |
+| Implemented and offline verified (IOV) | 55 |
+| Partially implemented (PI) | 3 |
+| External integration required (EXT) | 6 |
+| Configuration or activation pending (CFG) | 18 |
+| Not obtainable from the connected APIs (NA) | 2 |
+| **Total** | **84** |
 
-All 88 are pending live verification.
+The 84 rows are the frozen requirements exactly as worded in
+`Backend/ANALYTICS_CAPABILITY_MATRIX.md`, unchanged since that matrix was
+first committed. All 84 are pending live verification.
 
 | Module | Overall |
 |---|---|
@@ -275,6 +283,8 @@ All 88 are pending live verification.
 
 ### Automated regression (disposable in-memory databases, mocked Google)
 
+Local run (Windows 11, Node 22.18.0):
+
 | Suite | Total | Passed | Failed | Skipped |
 |---|---|---|---|---|
 | Backend | 2,918 | 2,883 | 0 | 35 |
@@ -283,7 +293,25 @@ All 88 are pending live verification.
 
 The 35 skips are documented and unrelated to analytics: 14 need the real
 WordPress export, 20 need the blog image manifest (both absent from this
-checkout), and 1 needs Windows file-link privileges (it passes on Linux CI).
+checkout), and 1 needs Windows file-link privileges.
+
+Linux CI (GitHub Actions, PR #66, commit `5dae335`, run 51255681530):
+
+| Attempt | Backend | Frontend | Production build |
+|---|---|---|---|
+| 1 | 2,918 total, 2,883 passed, **1 failed**, 34 skipped | 1,968 / 1,968 passed | Passed |
+| 2 (re-run of the failed job, no code change) | 2,918 total, 2,884 passed, 0 failed, 34 skipped | 1,968 / 1,968 passed | Passed |
+
+On Linux the Windows file-link test runs and passes, so there are 34 skips.
+
+**Intermittent CI failure (disclosed).** Attempt 1 failed one test outside
+this work: `concurrent first reads still produce exactly one settings
+document` (`Backend/src/modules/settings/settings.publicRead.test.js`), which
+found two settings documents instead of one. The suspected cause, not proven,
+is a race in the existing settings first-read upsert, which has no unique key.
+This branch does not modify the settings implementation or the test. The test
+passed in 20 of 20 local repetitions and in the CI re-run. It is recommended
+for a separate investigation and fix; details are posted on PR #66.
 
 ### Browser validation (isolated local environment, 192 of 192 passed)
 

@@ -133,6 +133,7 @@ test('error messages: rate limits and quota give the wait, export of a not-conne
   assert.match(analyticsErrorMessage({ status: 429, code: 'RATE_LIMITED', fieldErrors: { retryAfterSeconds: 30 } }), /Too many analytics requests.*30 seconds/);
   assert.match(analyticsErrorMessage({ status: 429, code: 'RATE_LIMITED' }), /few minutes/, 'no invented wait when the server gives none');
   assert.match(analyticsErrorMessage({ status: 429, code: 'ANALYTICS_QUOTA_EXHAUSTED', fieldErrors: { retryAfterSeconds: 60 } }), /quota.*60 seconds/);
+  assert.match(analyticsErrorMessage({ status: 429, code: 'ANALYTICS_REFRESH_DEFERRED', fieldErrors: { retryAfterSeconds: 25 } }), /^Fresh figures are paused for a moment so the dashboards stay available\. Try again in 25 seconds\.$/);
   assert.equal(
     analyticsErrorMessage({ status: 409, code: 'ANALYTICS_NOT_CONNECTED', message: 'There is no analytics data to export. Google Analytics is not connected.' }),
     'There is no analytics data to export. Google Analytics is not connected.'
@@ -335,4 +336,33 @@ test('schedule management needs the export permission as well (display hint; the
   assert.equal(canManageAnalyticsSchedules(schedulerWithoutExport), false);
   assert.equal(canManageAnalyticsSchedules(scheduler), true);
   assert.equal(canManageAnalyticsSchedules(marketing(['marketing:dashboard', 'analytics:schedules:manage', 'analytics:export'])), false, 'never without analytics:read');
+});
+
+test('charts: a value standing alone between gaps (or a single-day period) is drawn as a marker, never as an invisible one-point line', async () => {
+  const { chartMarkers } = await import('./analyticsView.js');
+  assert.deepEqual(chartMarkers([5], 300, 100), [{ index: 0, x: 150, y: 0, isolated: true }], 'a single day sits in the middle and is marked');
+  const markers = chartMarkers([1, null, 3, 4], 300, 100);
+  assert.deepEqual(markers.map((m) => [m.index, m.isolated]), [[0, true], [2, false], [3, false]]);
+  assert.deepEqual(chartMarkers([null, null], 300, 100), [], 'unknown values are never drawn');
+  assert.deepEqual(chartMarkers([0, 0], 300, 100).map((m) => m.y), [100, 100], 'a real zero sits on the baseline');
+});
+
+test('charts: the axis maximum is a rounded value at or above the largest figure', async () => {
+  const { chartScale } = await import('./analyticsView.js');
+  assert.equal(chartScale(87), 100);
+  assert.equal(chartScale(130), 200);
+  assert.equal(chartScale(2400), 2500);
+  assert.equal(chartScale(5), 5);
+  assert.equal(chartScale(0), 1, 'all-zero series still get a scale');
+  assert.equal(chartScale(0.62, { ratio: true }), 1);
+  assert.equal(chartScale(0.18, { ratio: true }), 0.2);
+});
+
+test('refresh: only a manual refresh adds refresh=1, after the unchanged report query', async () => {
+  const { refreshQuery } = await import('./analyticsView.js');
+  const { query } = analyticsQuery({ range: 'last7', compare: 'previous_year', filters: { channel: 'Email' } });
+  assert.equal(refreshQuery(query, false), query);
+  assert.equal(refreshQuery(query, true), `${query}&refresh=1`);
+  assert.equal(refreshQuery('', true), '?refresh=1', 'real time has no report query');
+  assert.ok(!exportPath('website-overview', query, 'csv').includes('refresh'), 'exports never bypass the cache');
 });

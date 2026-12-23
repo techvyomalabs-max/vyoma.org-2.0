@@ -6,7 +6,7 @@ import { apiErrorMessage, saveBlob } from '@/lib/departmentFormat';
 import {
   RANGE_OPTIONS, COMPARE_OPTIONS, FILTER_FIELDS, EXPORT_FORMATS, REALTIME_REFRESH_MS, UNAVAILABLE_CATEGORIES,
   analyticsQuery, analyticsErrorMessage, exportPath, formatAnalyticsValue, formatChange, polylineSegments, heatmapShade,
-  funnelSummary, countryTileGroups, createAutoRefresh, localToday,
+  funnelSummary, countryTileGroups, createAutoRefresh, localToday, refreshQuery, chartScale, chartMarkers,
 } from '@/lib/analyticsView';
 import { StateBlock } from '@/components/admin/ui/StateBlock';
 import { UnavailableNote } from '@/components/admin/departments/MetricBlocks';
@@ -33,7 +33,9 @@ function ChangeBadge({ changePercent, lowerIsBetter }) {
   const tones = { up: 'bg-green-100 text-green-800', down: 'bg-red-100 text-red-800', flat: 'bg-sky-mist text-charcoal', none: 'bg-sky-mist text-charcoal/70' };
   const meaning = { up: 'better', down: 'worse', flat: 'unchanged', none: 'no comparison available' }[tone];
   return (
-    <span className={`rounded-pill px-2 py-0.5 font-sans text-[11px] font-semibold ${tones[tone]}`}>
+    // relative: its screen-reader text is positioned inside the badge, so a
+    // badge in a scrolling table never widens the page.
+    <span className={`relative rounded-pill px-2 py-0.5 font-sans text-[11px] font-semibold ${tones[tone]}`}>
       {text}
       <span className="sr-only"> change ({meaning})</span>
     </span>
@@ -60,28 +62,59 @@ function Cards({ section, comparing }) {
   );
 }
 
+// Markers on every point for short series; on long series only where a
+// value stands alone between gaps (a line needs two points).
+const MARKER_POINT_LIMIT = 45;
+
 function TrendChart({ section }) {
   const width = 640;
   const height = 160;
   if (!section.points.length) return <p className="font-sans text-sm text-charcoal/75">{EMPTY_TEXT}</p>;
-  const all = section.points.flatMap((p) => section.series.map((s) => p.values[s.key])).filter((v) => typeof v === 'number');
-  const max = Math.max(...all, 0);
+  const all = section.points.flatMap((p) => section.series.map((s) => p.values[s.key])).filter((v) => typeof v === 'number' && Number.isFinite(v));
+  if (!all.length) return <p className="font-sans text-sm text-charcoal/75">No figures are available for the days in this period (unknown, not zero).</p>;
+  const format = section.series[0]?.format || 'number';
+  const top = chartScale(Math.max(...all, 0), { ratio: format === 'percent' });
   const hasGaps = section.points.some((p) => section.series.some((s) => p.values[s.key] === null || p.values[s.key] === undefined));
   const first = section.points[0].date;
   const last = section.points[section.points.length - 1].date;
+  const middle = section.points.length >= 5 ? section.points[Math.floor((section.points.length - 1) / 2)].date : null;
+  const allMarkers = section.points.length <= MARKER_POINT_LIMIT;
   return (
     <figure>
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-40 w-full" role="img" aria-label={`${section.title}, ${first} to ${last}. The figures are listed in the table that follows.`} preserveAspectRatio="none">
-        {section.series.map((s, i) =>
-          polylineSegments(section.points.map((p) => p.values[s.key]), width, height, max).map((points, j) => (
-            // eslint-disable-next-line react/no-array-index-key
-            <polyline key={`${s.key}-${j}`} fill="none" stroke={SERIES_COLOURS[i % SERIES_COLOURS.length]} strokeWidth="2" vectorEffect="non-scaling-stroke" points={points} />
-          ))
-        )}
-      </svg>
-      <div aria-hidden="true" className="mt-1 flex justify-between font-sans text-[11px] text-charcoal/60">
-        <span>{first}</span>
-        <span>{last}</span>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
+        <div aria-hidden="true" className="flex h-40 shrink-0 flex-col justify-between text-right font-sans text-[11px] tabular-nums text-charcoal/60">
+          <span>{formatAnalyticsValue(top, format)}</span>
+          <span>{formatAnalyticsValue(top / 2, format)}</span>
+          <span>{formatAnalyticsValue(0, format)}</span>
+        </div>
+        <svg viewBox={`0 0 ${width} ${height}`} className="h-40 w-full min-w-0 overflow-visible" role="img" aria-label={`${section.title}, ${first} to ${last}. The figures are listed in the table that follows.`} preserveAspectRatio="none">
+          {[0, height / 2, height].map((y) => (
+            <line key={y} x1="0" y1={y} x2={width} y2={y} stroke="#d9e2ec" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          ))}
+          {section.series.map((s, i) => {
+            const values = section.points.map((p) => p.values[s.key]);
+            const colour = SERIES_COLOURS[i % SERIES_COLOURS.length];
+            return (
+              <g key={s.key}>
+                {polylineSegments(values, width, height, top).map((points, j) => (
+                  // eslint-disable-next-line react/no-array-index-key
+                  <polyline key={j} fill="none" stroke={colour} strokeWidth="2" vectorEffect="non-scaling-stroke" points={points} />
+                ))}
+                {chartMarkers(values, width, height, top)
+                  .filter((m) => allMarkers || m.isolated)
+                  .map((m) => (
+                    <line key={m.index} x1={m.x} y1={m.y} x2={m.x} y2={m.y} stroke={colour} strokeWidth="7" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                  ))}
+              </g>
+            );
+          })}
+        </svg>
+        <span aria-hidden="true" />
+        <div aria-hidden="true" className={`mt-1 flex font-sans text-[11px] text-charcoal/60 ${last === first ? 'justify-center' : 'justify-between'}`}>
+          <span>{first}</span>
+          {middle && <span>{middle}</span>}
+          {last !== first && <span>{last}</span>}
+        </div>
       </div>
       <figcaption className="mt-2 flex flex-wrap gap-3 font-sans text-xs text-charcoal/80">
         {section.series.map((s, i) => (
@@ -206,7 +239,7 @@ function Table({ section, comparing }) {
           <span>Blank cells are weeks not yet reached or withheld; they are not zero.</span>
         </p>
       )}
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${section.title} (scrollable table)`}>
+      <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={`${section.title} (scrollable table)`}>
         <table className="w-full min-w-[480px] border-collapse font-sans text-sm">
           <caption className="sr-only">{section.title}</caption>
           <thead className="bg-sky-mist/40">
@@ -329,9 +362,10 @@ function Section({ section, comparing, moduleKey }) {
   if (!Body) return null;
   return (
     <section aria-labelledby={`an-${section.key}`} className={section.type === 'cards' ? '' : 'min-w-0 rounded-md border border-[var(--border-subtle)] bg-white p-4 shadow-card'}>
-      <h2 id={`an-${section.key}`} className="mb-3 font-sans text-sm font-bold text-charcoal">
+      <h2 id={`an-${section.key}`} className={`${section.note ? 'mb-1' : 'mb-3'} font-sans text-sm font-bold text-charcoal`}>
         {section.title}
       </h2>
+      {section.note && <p className="mb-3 font-sans text-xs text-charcoal/70">{section.note}</p>}
       <Body section={section} comparing={comparing} moduleKey={moduleKey} />
     </section>
   );
@@ -396,6 +430,27 @@ function NotConnected({ data, moduleKey }) {
   );
 }
 
+const timeText = (iso) => {
+  const t = new Date(iso);
+  return Number.isNaN(t.getTime()) ? '' : t.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+};
+
+// Status line for a manual refresh (announced politely to screen readers).
+function RefreshStatus({ refreshing, result }) {
+  const text = refreshing
+    ? 'Refreshing the report…'
+    : result?.ok
+      ? `Refreshed: figures generated ${result.at ? timeText(result.at) : 'just now'}.`
+      : result && !result.ok
+        ? 'Refresh failed; the figures shown are unchanged.'
+        : '';
+  return (
+    <p role="status" aria-live="polite" className={`font-sans text-xs ${result && !result.ok ? 'text-admin-destructive' : 'text-charcoal/75'} ${text ? '' : 'sr-only'}`}>
+      {text}
+    </p>
+  );
+}
+
 export function AnalyticsModuleView({ moduleKey }) {
   const { apiFetch, apiFetchBlob } = useAdminAuth();
   const realtime = moduleKey === 'real-time';
@@ -412,9 +467,17 @@ export function AnalyticsModuleView({ moduleKey }) {
   const [exporting, setExporting] = useState(null);
   const [exportError, setExportError] = useState(null);
   const [exportDone, setExportDone] = useState(null);
+  // Outcome of the last manual refresh: { ok: true, at } or { ok: false }.
+  const [refreshResult, setRefreshResult] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
   const mounted = useRef(true);
   const requestId = useRef(0);
   const refresher = useRef(null);
+  // The next load asks the server for fresh figures (skipping its cache);
+  // set only by a manual refresh. refreshInFlight blocks a second refresh
+  // until the first one has finished.
+  const freshNext = useRef(false);
+  const refreshInFlight = useRef(false);
   const today = localToday();
 
   useEffect(() => {
@@ -445,22 +508,31 @@ export function AnalyticsModuleView({ moduleKey }) {
   const load = useCallback(async () => {
     const id = ++requestId.current;
     const current = () => mounted.current && id === requestId.current;
+    const fresh = freshNext.current;
+    freshNext.current = false;
     setLoading(true);
-    if (!realtime) setError(null);
+    if (!realtime && !fresh) setError(null);
     try {
       const { query } = realtime ? { query: '' } : analyticsQuery(applied);
-      const result = await apiFetch(`/admin/analytics/modules/${moduleKey}${query}`);
+      const result = await apiFetch(`/admin/analytics/modules/${moduleKey}${refreshQuery(query, fresh)}`);
       if (!current()) return;
       setData(result);
       setError(null);
       setUpdatedAt(new Date());
+      if (fresh) setRefreshResult({ ok: true, at: result.generatedAt || null });
     } catch (err) {
       if (!current()) return;
-      // Real time keeps the last figures on screen (labelled with their
-      // time); a report for another period or filter is never left showing.
-      if (!realtime) setData(null);
+      // Real time and a failed refresh keep the figures on screen (labelled
+      // with their time: the period and filters are unchanged); a report for
+      // another period or filter is never left showing.
+      if (!realtime && !fresh) setData(null);
       setError(analyticsErrorMessage(err) || apiErrorMessage(err));
+      if (fresh) setRefreshResult({ ok: false });
     } finally {
+      if (fresh) {
+        refreshInFlight.current = false;
+        if (mounted.current) setRefreshing(false);
+      }
       if (current()) setLoading(false);
     }
   }, [apiFetch, applied, moduleKey, realtime]);
@@ -473,6 +545,10 @@ export function AnalyticsModuleView({ moduleKey }) {
   useEffect(() => {
     load();
   }, [load, refreshTick]);
+
+  useEffect(() => {
+    setRefreshResult(null);
+  }, [applied]);
 
   // Real time: refresh every 60 seconds (the server's real-time cache), never
   // overlapping, paused while the tab is hidden, stopped on leaving the page.
@@ -494,10 +570,24 @@ export function AnalyticsModuleView({ moduleKey }) {
     };
   }, [realtime, autoRefresh]);
 
+  // Manual refresh: the same period, comparison and filters (the applied
+  // ones), fetched fresh from the provider. Never two at once.
   const refreshNow = () => {
-    if (loading) return;
-    if (refresher.current) refresher.current.refreshNow();
-    else setRefreshTick((n) => n + 1);
+    if (loading || refreshInFlight.current) return;
+    refreshInFlight.current = true;
+    freshNext.current = true;
+    setRefreshing(true);
+    setRefreshResult(null);
+    if (refresher.current) {
+      // The controller skips a manual run while an automatic one is in
+      // flight; then nothing was requested and the refresh is released.
+      refresher.current.refreshNow().then((ran) => {
+        if (ran) return;
+        freshNext.current = false;
+        refreshInFlight.current = false;
+        if (mounted.current) setRefreshing(false);
+      });
+    } else setRefreshTick((n) => n + 1);
   };
 
   const set = (key) => (e) => setFilters((f) => ({ ...f, [key]: e.target.value }));
@@ -528,8 +618,8 @@ export function AnalyticsModuleView({ moduleKey }) {
       {realtime ? (
         <div className="flex flex-wrap items-center gap-3 rounded-md border border-[var(--border-subtle)] bg-white p-4 shadow-card">
           <p className="basis-full font-sans text-sm text-charcoal/80 sm:basis-auto">Activity in the last 30 minutes. Report filters do not apply to real-time data.</p>
-          <button type="button" onClick={refreshNow} disabled={loading} className={buttonClass}>
-            {loading ? 'Refreshing…' : 'Refresh now'}
+          <button type="button" onClick={refreshNow} disabled={loading} aria-busy={refreshing} className={buttonClass}>
+            {refreshing ? 'Refreshing…' : 'Refresh now'}
           </button>
           <label className="inline-flex items-center gap-2 font-sans text-sm text-charcoal">
             <input type="checkbox" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} />
@@ -600,8 +690,8 @@ export function AnalyticsModuleView({ moduleKey }) {
           >
             Reset
           </button>
-          <button type="button" onClick={refreshNow} disabled={loading} className={buttonClass}>
-            Refresh
+          <button type="button" onClick={refreshNow} disabled={loading} aria-busy={refreshing} className={buttonClass}>
+            {refreshing ? 'Refreshing…' : 'Refresh'}
           </button>
           {formError && (
             <p role="alert" className="basis-full font-sans text-sm text-admin-destructive">
@@ -610,6 +700,8 @@ export function AnalyticsModuleView({ moduleKey }) {
           )}
         </form>
       )}
+
+      <RefreshStatus refreshing={refreshing} result={refreshResult} />
 
       {error && data && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md border border-admin-destructive/30 bg-red-50 px-4 py-3 font-sans text-sm text-admin-destructive">
@@ -643,7 +735,8 @@ export function AnalyticsModuleView({ moduleKey }) {
                   {data.range ? `${data.range.current.startDate} to ${data.range.current.endDate}` : 'Last 30 minutes'}
                   {data.range?.previous ? ` · compared with ${data.range.previous.startDate} to ${data.range.previous.endDate}` : ''}
                   {Object.keys(data.filters || {}).length ? ` · filters: ${Object.entries(data.filters).map(([k, v]) => `${FILTER_FIELDS[k]?.label || k} ${v}`).join(', ')}` : ''}
-                  {data.cached ? ' · from recent cache' : ''}
+                  {data.generatedAt ? ` · figures generated ${timeText(data.generatedAt)}` : ''}
+                  {data.cached ? ' (from recent cache; use Refresh for the latest figures)' : ''}
                 </p>
                 {canExport && (
                   <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Export this report" aria-busy={Boolean(exporting)}>

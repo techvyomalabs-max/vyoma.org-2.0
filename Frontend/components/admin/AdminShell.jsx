@@ -320,7 +320,10 @@ export function AdminShell({ children }) {
   const authed = status === 'authenticated';
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    // The shell is exactly one viewport tall (the dynamic viewport where
+    // supported, so mobile browser toolbars never hide the bottom of the
+    // page); <main> is the only page scroll area.
+    <div className="flex h-screen flex-col overflow-hidden supports-[height:100dvh]:h-dvh">
       {authed && (
         <header className="flex h-12 shrink-0 items-center justify-between border-b border-white/10 bg-vyoma-blue-darker px-4 shadow-sm">
           <div className="flex items-center gap-2.5">
@@ -395,7 +398,11 @@ export function AdminShell({ children }) {
           </div>
         )}
 
-        <main className="min-w-0 flex-1 overflow-y-auto bg-sky-tint">{children}</main>
+        {/* relative: absolutely positioned content (such as screen-reader-only
+            text) is placed inside this scroll area, never relative to the
+            document, where it would add a second page scrollbar and blank
+            space below the shell. */}
+        <main className="relative min-w-0 flex-1 overflow-y-auto bg-sky-tint">{children}</main>
       </div>
     </div>
   );

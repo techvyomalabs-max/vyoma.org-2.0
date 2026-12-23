@@ -19,7 +19,9 @@ import { StateBlock } from '@/components/admin/ui/StateBlock';
 
 const fieldClass = 'mt-1 rounded-md border border-[var(--border-subtle)] bg-white px-2 py-1.5 font-sans text-sm';
 const labelClass = 'flex min-w-0 flex-col font-sans text-xs font-semibold text-charcoal/80';
-const smallButton = 'rounded-lg border bg-white px-3 py-1.5 font-sans text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-vyoma-blue disabled:opacity-60';
+// No background here: each button sets its own, so a filled (destructive)
+// button never competes with a white background utility.
+const smallButton = 'rounded-lg border px-3 py-1.5 font-sans text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-vyoma-blue disabled:opacity-60';
 const errorText = (err) => analyticsErrorMessage(err) || apiErrorMessage(err);
 
 function RunHistory({ runs, timeZone }) {
@@ -270,28 +272,28 @@ export function AnalyticsSchedules({ modules = [] }) {
                         </div>
                       </div>
                       <div className="flex shrink-0 flex-wrap gap-2">
-                        <button type="button" disabled={Boolean(busy)} onClick={() => startEdit(s)} className={`${smallButton} border-vyoma-blue/40 text-vyoma-blue`}>
+                        <button type="button" disabled={Boolean(busy)} onClick={() => startEdit(s)} className={`${smallButton} border-vyoma-blue/40 bg-white text-vyoma-blue hover:bg-sky-mist/60`}>
                           Edit<span className="sr-only"> {s.name}</span>
                         </button>
-                        <button type="button" disabled={Boolean(busy)} onClick={() => act(s, s.enabled ? 'disable' : 'enable')} className={`${smallButton} border-vyoma-blue/40 text-vyoma-blue`}>
+                        <button type="button" disabled={Boolean(busy)} onClick={() => act(s, s.enabled ? 'disable' : 'enable')} className={`${smallButton} border-vyoma-blue/40 bg-white text-vyoma-blue hover:bg-sky-mist/60`}>
                           {busy === `${s.id}:enable` || busy === `${s.id}:disable` ? 'Saving…' : s.enabled ? 'Disable' : 'Enable'}
                           <span className="sr-only"> {s.name}</span>
                         </button>
-                        <button type="button" aria-expanded={openRuns === s.id} onClick={() => toggleRuns(s)} className={`${smallButton} border-vyoma-blue/40 text-vyoma-blue`}>
+                        <button type="button" aria-expanded={openRuns === s.id} onClick={() => toggleRuns(s)} className={`${smallButton} border-vyoma-blue/40 bg-white text-vyoma-blue hover:bg-sky-mist/60`}>
                           {openRuns === s.id ? 'Hide runs' : 'Run history'}
                           <span className="sr-only"> for {s.name}</span>
                         </button>
                         {confirmDelete === s.id ? (
                           <>
-                            <button type="button" disabled={Boolean(busy)} onClick={() => act(s, 'delete')} className={`${smallButton} border-admin-destructive bg-admin-destructive text-white`}>
+                            <button type="button" disabled={Boolean(busy)} onClick={() => act(s, 'delete')} className={`${smallButton} border-admin-destructive bg-admin-destructive text-white hover:border-admin-destructive-hover hover:bg-admin-destructive-hover focus-visible:outline-offset-2 focus-visible:outline-admin-destructive disabled:cursor-not-allowed`}>
                               {busy === `${s.id}:delete` ? 'Deleting…' : 'Confirm delete'}
                             </button>
-                            <button type="button" disabled={Boolean(busy)} onClick={() => setConfirmDelete(null)} className={`${smallButton} border-[var(--border-subtle)] text-charcoal`}>
+                            <button type="button" disabled={Boolean(busy)} onClick={() => setConfirmDelete(null)} className={`${smallButton} border-[var(--border-subtle)] bg-white text-charcoal hover:bg-sky-mist/60`}>
                               Cancel
                             </button>
                           </>
                         ) : (
-                          <button type="button" disabled={Boolean(busy)} onClick={() => setConfirmDelete(s.id)} className={`${smallButton} border-admin-destructive/40 text-admin-destructive`}>
+                          <button type="button" disabled={Boolean(busy)} onClick={() => setConfirmDelete(s.id)} className={`${smallButton} border-admin-destructive/40 bg-white text-admin-destructive hover:bg-red-50`}>
                             Delete<span className="sr-only"> {s.name}</span>
                           </button>
                         )}
@@ -458,7 +460,7 @@ export function AnalyticsSchedules({ modules = [] }) {
                   {busy === 'save' ? 'Saving…' : editing ? 'Save changes' : 'Save schedule'}
                 </button>
                 {editing && (
-                  <button type="button" disabled={Boolean(busy)} onClick={resetForm} className={`${smallButton} border-[var(--border-subtle)] text-sm text-charcoal`}>
+                  <button type="button" disabled={Boolean(busy)} onClick={resetForm} className={`${smallButton} border-[var(--border-subtle)] bg-white text-sm text-charcoal hover:bg-sky-mist/60`}>
                     Cancel editing
                   </button>
                 )}

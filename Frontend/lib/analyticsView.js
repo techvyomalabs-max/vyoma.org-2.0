@@ -152,21 +152,56 @@ export function polylinePoints(values, width, height) {
 // One polyline per run of known values: an unknown value (null) is a gap,
 // never drawn as zero. `max` lets several series share one scale.
 export function polylineSegments(values, width, height, max = null) {
-  const known = values.filter((v) => typeof v === 'number' && Number.isFinite(v));
+  return chartMarkers(values, width, height, max).reduce((segments, m, k, all) => {
+    const point = `${m.x},${m.y}`;
+    if (k > 0 && all[k - 1].index === m.index - 1) segments[segments.length - 1] += ` ${point}`;
+    else segments.push(point);
+    return segments;
+  }, []);
+}
+
+const isKnown = (v) => typeof v === 'number' && Number.isFinite(v);
+
+// One marker per known value: { index, x, y, isolated }. A marker is isolated
+// when neither neighbour is known (a one-point line would draw nothing, so
+// such a value must be drawn as a dot). A single value sits in the middle.
+export function chartMarkers(values, width, height, max = null) {
+  const known = values.filter(isKnown);
   const top = max ?? Math.max(...known, 0);
   const step = values.length > 1 ? width / (values.length - 1) : 0;
-  const segments = [];
-  let current = [];
+  const markers = [];
   values.forEach((v, i) => {
-    if (typeof v !== 'number' || !Number.isFinite(v)) {
-      if (current.length) segments.push(current);
-      current = [];
-      return;
-    }
-    current.push(`${Math.round(i * step * 10) / 10},${Math.round((height - (top > 0 ? (v / top) * height : 0)) * 10) / 10}`);
+    if (!isKnown(v)) return;
+    const x = values.length > 1 ? i * step : width / 2;
+    markers.push({
+      index: i,
+      x: Math.round(x * 10) / 10,
+      y: Math.round((height - (top > 0 ? (v / top) * height : 0)) * 10) / 10,
+      isolated: !isKnown(values[i - 1]) && !isKnown(values[i + 1]),
+    });
   });
-  if (current.length) segments.push(current);
-  return segments.map((s) => s.join(' '));
+  return markers;
+}
+
+// A rounded axis maximum at or above the largest value (1, 2, 2.5 or 5 times
+// a power of ten), so the axis label is a readable number. Ratios (0..1)
+// keep at most 1.
+export function chartScale(max, { ratio = false } = {}) {
+  if (!isKnown(max) || max <= 0) return 1;
+  if (ratio && max <= 1) {
+    const steps = [0.1, 0.2, 0.25, 0.5, 1];
+    return steps.find((s) => s >= max) ?? 1;
+  }
+  const power = 10 ** Math.floor(Math.log10(max));
+  const nice = [1, 2, 2.5, 5, 10].find((m) => m * power >= max);
+  return nice * power;
+}
+
+// The report query with ?refresh=1 added for a manual refresh (the server
+// then skips its cached copy). Exports never use it.
+export function refreshQuery(query, fresh) {
+  if (!fresh) return query || '';
+  return query ? `${query}&refresh=1` : '?refresh=1';
 }
 
 // Background for a retention heatmap cell (share 0..1); null for unknown.
@@ -201,6 +236,7 @@ export function analyticsErrorMessage(err) {
   const wait = retryAfterSeconds(err);
   const retry = wait ? `Try again in ${waitText(wait)}.` : 'Try again in a minute.';
   if (err.networkError) return 'The server could not be reached. Check the connection and try again.';
+  if (err.code === 'ANALYTICS_REFRESH_DEFERRED') return `Fresh figures are paused for a moment so the dashboards stay available. ${wait ? retry : 'Try again in a minute.'}`;
   if (err.code === 'RATE_LIMITED' || err.status === 429) {
     if (err.code === 'ANALYTICS_QUOTA_EXHAUSTED') return `The Google Analytics quota is used up for now. ${retry}`;
     return `Too many analytics requests in a short time. ${wait ? retry : 'Wait a few minutes and try again.'}`;

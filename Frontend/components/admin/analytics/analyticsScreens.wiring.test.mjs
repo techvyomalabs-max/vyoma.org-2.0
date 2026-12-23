@@ -97,3 +97,52 @@ test('no analytics screen loads a Google script or stores data in the browser', 
     assert.doesNotMatch(src, /googletagmanager|gtag|localStorage|sessionStorage|console\.(log|debug|info)/, rel);
   }
 });
+
+test('refresh: asks the server for fresh figures with the applied period and filters, never twice at once, and reports the outcome', () => {
+  const view = code(VIEW);
+  assert.match(view, /apiFetch\(`\/admin\/analytics\/modules\/\$\{moduleKey\}\$\{refreshQuery\(query, fresh\)\}`\)/, 'the applied query plus refresh=1');
+  assert.match(view, /analyticsQuery\(applied\)/, 'the applied (not the edited) filters');
+  assert.match(view, /if \(loading \|\| refreshInFlight\.current\) return;/, 'no concurrent refresh');
+  assert.match(view, /if \(!realtime && !fresh\) setData\(null\);/, 'a failed refresh keeps the figures on screen');
+  assert.match(view, /setRefreshResult\(\{ ok: true, at: result\.generatedAt \|\| null \}\)/, 'success shows the server generation time, not a client claim');
+  assert.match(view, /<RefreshStatus refreshing=\{refreshing\} result=\{refreshResult\} \/>/);
+  assert.match(view, /role="status" aria-live="polite"/);
+  assert.match(view, /refresher\.current\.refreshNow\(\)\.then\(\(ran\) => \{/, 'a skipped real-time run releases the refresh');
+  assert.match(view, /figures generated \$\{timeText\(data\.generatedAt\)\}/);
+});
+
+test('trend charts: value axis, markers for isolated points, gaps never drawn as zero, section notes shown', () => {
+  const view = code(VIEW);
+  assert.match(view, /chartScale\(Math\.max\(\.\.\.all, 0\), \{ ratio: format === 'percent' \}\)/);
+  assert.match(view, /chartMarkers\(values, width, height, top\)/);
+  assert.match(view, /\.filter\(\(m\) => allMarkers \|\| m\.isolated\)/);
+  assert.match(view, /Gaps mark days without data \(not zero\)\./);
+  assert.match(view, /unknown, not zero/);
+  assert.match(view, /\{section\.note && <p /);
+});
+
+test('schedules: the confirm-delete button is filled red with white text (no competing white background) and keeps hover, focus and disabled states', () => {
+  const schedules = code(SCHEDULES);
+  const small = schedules.match(/const smallButton = '([^']+)'/)[1];
+  assert.doesNotMatch(small, /\bbg-/, 'the shared class sets no background');
+  const confirm = schedules.match(/className=\{`\$\{smallButton\} ([^`]+)`\}>\s*\{busy === `\$\{s\.id\}:delete` \? 'Deleting…' : 'Confirm delete'\}/);
+  assert.ok(confirm, 'confirm button found');
+  assert.match(confirm[1], /\bbg-admin-destructive\b/);
+  assert.match(confirm[1], /\btext-white\b/);
+  assert.doesNotMatch(confirm[1], /\bbg-white\b/);
+  assert.match(confirm[1], /hover:bg-admin-destructive-hover/);
+  assert.match(confirm[1], /focus-visible:outline-admin-destructive/);
+  for (const m of schedules.matchAll(/className=\{`\$\{smallButton\} ([^`]+)`\}/g)) assert.equal((m[1].match(/(^|\s)bg-/g) || []).length, 1, `one background per button: ${m[1]}`);
+});
+
+test('an unknown module key shows a message and a link back to the module list, and fetches nothing', () => {
+  const page = code(MODULE_PAGE);
+  assert.match(page, /Unknown analytics module\. Choose a module from the list\./);
+  assert.match(page, /if \(!analyticsModule\) \{[\s\S]*?href="\/admin\/departments\/marketing\/analytics"[\s\S]*?\}\s*if \(analyticsModule\.implemented\)/);
+});
+
+test('screen-reader text inside scrolling tables stays inside them (positioned badge and table region), so narrow screens never scroll sideways', () => {
+  const view = code(VIEW);
+  assert.match(view, /<span className=\{`relative rounded-pill px-2 py-0\.5 font-sans text-\[11px\] font-semibold \$\{tones\[tone\]\}`\}>/);
+  assert.match(view, /<div className="relative overflow-x-auto" tabIndex=\{0\} role="region"/);
+});

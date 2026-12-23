@@ -1,4 +1,5 @@
 import { SiteSettingsModel } from './setting.model.js';
+import { findSiteSettings, updateSiteSettings } from './siteSettingsStore.js';
 import { ALLOWED_SOCIAL_KEYS } from './settings.controller.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { recordAudit } from '../audit/audit.service.js';
@@ -66,7 +67,7 @@ function rejectQueryParameters(req) {
 }
 
 async function currentSettings() {
-  const doc = await SiteSettingsModel.findOne({}).lean();
+  const doc = await findSiteSettings();
   // Without a stored document, report the schema defaults (no write).
   return doc || new SiteSettingsModel().toObject();
 }
@@ -118,7 +119,7 @@ export async function updateSettingsForDepartment(req, res, next) {
       for (const key of keys) update[`socialLinks.${key}`] = links[key];
     }
 
-    const doc = await SiteSettingsModel.findOneAndUpdate({}, { $set: update }, { upsert: true, new: true, setDefaultsOnInsert: true }).lean();
+    const doc = await updateSiteSettings(update, { lean: true });
     await recordAudit({
       actor: { _id: req.user.id, email: req.user.email },
       action: 'settings.updated',

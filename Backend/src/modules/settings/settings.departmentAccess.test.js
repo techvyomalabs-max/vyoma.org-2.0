@@ -93,7 +93,10 @@ async function call(who, method, path, body, rawBody) {
 const getSettings = (who) => call(who, 'GET', '/admin/settings');
 const put = (who, body, rawBody) => call(who, 'PUT', '/admin/settings', body, rawBody);
 const stored = async () => {
-  const { _id, createdAt, updatedAt, __v, ...rest } = await mongoose.connection.collection('sitesettings').findOne({});
+  // singletonKey is the internal singleton marker added when a write adopts
+  // the document; it is not a setting.
+  const { _id, createdAt, updatedAt, __v, singletonKey, ...rest } = await mongoose.connection.collection('sitesettings').findOne({});
+  assert.ok(singletonKey === undefined || singletonKey === 'site');
   return rest;
 };
 

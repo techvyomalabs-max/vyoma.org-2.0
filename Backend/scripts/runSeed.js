@@ -1,6 +1,6 @@
 import { ContentModel } from '../src/modules/content/content.model.js';
 import { DonationSchemeModel } from '../src/modules/donations/donationScheme.model.js';
-import { SiteSettingsModel } from '../src/modules/settings/setting.model.js';
+import { ensureSiteSettings } from '../src/modules/settings/siteSettingsStore.js';
 import { BlogPostModel } from '../src/modules/blog/blogPost.model.js';
 import { BlogCategoryModel } from '../src/modules/blog/blogCategory.model.js';
 
@@ -184,29 +184,27 @@ export async function runSeed() {
   // always dead "#" placeholders. linkedin is deliberately left unset (null)
   // — no approved URL exists yet, and one is never fabricated; it stays
   // absent from the footer/contact page until a real one is provided.
-  await SiteSettingsModel.findOneAndUpdate(
-    {},
-    {
-      $setOnInsert: {
-        contactInboxEmail: 'deepalakshmi.vyoma@gmail.com',
-        financeContactEmail: 'accounts@vyomalabs.in',
-        donationBankDetails: {
-          indiaAccountName: 'Vyoma Linguistic Labs Foundation',
-          indiaBankName: 'City Union Bank',
-          fcraAccountName: 'Vyoma Linguistic Labs Foundation',
-          fcraBankName: 'State Bank of India (FCRA)',
-        },
-        socialLinks: {
-          facebook: 'https://www.facebook.com/Vyomalabs/',
-          youtube: 'https://www.youtube.com/channel/UCp5mvCwXR-drTRyzNUUjdZg',
-          instagram: 'https://www.instagram.com/sanskrit_from_home/',
-          x: 'https://x.com/VyomaSanskrit',
-          linkedin: null,
-        },
+  // Created only when no settings document exists (an existing one, even
+  // without the singleton key, is kept as-is and adopted).
+  await ensureSiteSettings({
+    insertValues: {
+      contactInboxEmail: 'deepalakshmi.vyoma@gmail.com',
+      financeContactEmail: 'accounts@vyomalabs.in',
+      donationBankDetails: {
+        indiaAccountName: 'Vyoma Linguistic Labs Foundation',
+        indiaBankName: 'City Union Bank',
+        fcraAccountName: 'Vyoma Linguistic Labs Foundation',
+        fcraBankName: 'State Bank of India (FCRA)',
+      },
+      socialLinks: {
+        facebook: 'https://www.facebook.com/Vyomalabs/',
+        youtube: 'https://www.youtube.com/channel/UCp5mvCwXR-drTRyzNUUjdZg',
+        instagram: 'https://www.instagram.com/sanskrit_from_home/',
+        x: 'https://x.com/VyomaSanskrit',
+        linkedin: null,
       },
     },
-    { upsert: true }
-  );
+  });
 
   await seedBlogCategories();
   await seedBlogPosts();

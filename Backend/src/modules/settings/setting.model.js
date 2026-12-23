@@ -5,10 +5,17 @@ import mongoose from 'mongoose';
 // hold a secret/credential (there is deliberately no field shape here that
 // could hold one; JWT/Razorpay/SMTP/AWS/OAuth secrets live only in env vars,
 // see src/config/env.js, never in this collection). A singleton document:
-// every read/write in setting.controller.js queries with an empty filter, so
-// the same one row is always the one found/updated.
+// every read/write goes through siteSettingsStore.js, which resolves the one
+// document carrying singletonKey (or, for a database that predates the key,
+// the oldest existing document, which the store adopts on a write path).
+export const SITE_SETTINGS_KEY = 'site';
+
 const siteSettingsSchema = new mongoose.Schema(
   {
+    // Fixed singleton key. Once the unique index below has been built, the
+    // database also refuses a second keyed document. Never returned in
+    // responses (select: false) and never changed once set.
+    singletonKey: { type: String, enum: [SITE_SETTINGS_KEY], immutable: true, select: false },
     contactInboxEmail: { type: String, default: null },
     socialLinks: {
       linkedin: { type: String, default: null },
@@ -36,7 +43,19 @@ const siteSettingsSchema = new mongoose.Schema(
     // approval writes match only the epoch captured at claim.
     fenceEpoch: { type: Number },
   },
-  { timestamps: true }
+  // autoIndex is off: starting a server never builds this model's index on
+  // its own. Duplicate prevention does not depend on it (a created document
+  // uses the fixed _id, unique by MongoDB's default _id index, and adoption
+  // keys only a document that has no key yet). Building the index below is
+  // an explicit, approved deployment step (SiteSettingsModel.createIndexes()).
+  { timestamps: true, autoIndex: false }
+);
+
+// Partial: only documents that carry the key are indexed, so building the
+// index never fails because of an existing document without it.
+siteSettingsSchema.index(
+  { singletonKey: 1 },
+  { name: 'singletonKey_unique', unique: true, partialFilterExpression: { singletonKey: { $exists: true } } }
 );
 
 export const SiteSettingsModel = mongoose.model('SiteSettings', siteSettingsSchema);

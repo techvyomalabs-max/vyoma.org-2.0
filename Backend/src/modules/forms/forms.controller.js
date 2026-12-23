@@ -1,5 +1,5 @@
 import { FormSubmissionModel } from './formSubmission.model.js';
-import { SiteSettingsModel } from '../settings/setting.model.js';
+import { findSiteSettings } from '../settings/siteSettingsStore.js';
 import { sendMail } from '../../services/mailer.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { buildFormNotificationEmail } from '../../services/emailTemplates/formNotification.js';
@@ -77,7 +77,7 @@ const MESSAGE_MAX_LENGTH = 2000;
 const FALLBACK_CONTACT_INBOX = 'support@vyomalabs.in';
 
 async function resolveNotificationRecipient() {
-  const settings = await SiteSettingsModel.findOne({}).select('contactInboxEmail').lean();
+  const settings = await findSiteSettings({ select: 'contactInboxEmail' });
   return settings?.contactInboxEmail?.trim() || FALLBACK_CONTACT_INBOX;
 }
 

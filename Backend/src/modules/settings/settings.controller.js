@@ -1,4 +1,5 @@
-import { SiteSettingsModel, ALLOWED_TOP_LEVEL_KEYS, PUBLIC_KEYS } from './setting.model.js';
+import { ALLOWED_TOP_LEVEL_KEYS, PUBLIC_KEYS } from './setting.model.js';
+import { ensureSiteSettings, findSiteSettings, updateSiteSettings } from './siteSettingsStore.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { isValidSocialLink, publicSocialLinks } from './socialLinks.js';
@@ -24,7 +25,7 @@ function assertAllowedKeys(obj, allowed, label) {
 // defaults on first read if it doesn't exist yet.
 export async function getSettings(req, res, next) {
   try {
-    const doc = await SiteSettingsModel.findOneAndUpdate({}, {}, { upsert: true, new: true, setDefaultsOnInsert: true });
+    const doc = await ensureSiteSettings();
     return sendSuccess(res, doc);
   } catch (err) {
     next(err);
@@ -39,11 +40,9 @@ export async function getSettings(req, res, next) {
 export async function getPublicSettings(req, res, next) {
   try {
     // SET-002: an ordinary read does not write. Only when no settings
-    // document exists yet is it created (the same atomic upsert as before,
-    // so concurrent first reads still produce exactly one document).
-    const doc =
-      (await SiteSettingsModel.findOne({}).lean()) ||
-      (await SiteSettingsModel.findOneAndUpdate({}, {}, { upsert: true, new: true, setDefaultsOnInsert: true }).lean());
+    // document exists yet is it created (siteSettingsStore.js, so
+    // concurrent first reads still produce exactly one document).
+    const doc = (await findSiteSettings()) || (await ensureSiteSettings({ lean: true }));
     const shaped = {};
     for (const key of PUBLIC_KEYS) shaped[key] = doc[key];
     // SET-001: a stored social link that is not a safe https platform URL
@@ -109,7 +108,7 @@ export async function updateSettings(req, res, next) {
       throw new ApiError(422, 'VALIDATION_ERROR', 'Provide at least one setting to update.');
     }
 
-    const doc = await SiteSettingsModel.findOneAndUpdate({}, { $set: update }, { upsert: true, new: true, setDefaultsOnInsert: true });
+    const doc = await updateSiteSettings(update);
 
     await recordAudit({ actor: actorOf(req), action: 'settings.updated', targetType: 'SiteSettings', details: { keys: Object.keys(update) }, req });
     return sendSuccess(res, doc);

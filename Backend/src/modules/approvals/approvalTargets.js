@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { SiteSettingsModel } from '../settings/setting.model.js';
+import { ensureSiteSettings, findSiteSettings, siteSettingsTargetFilter } from '../settings/siteSettingsStore.js';
 import { ContentModel } from '../content/content.model.js';
 import { sanitizeLegalBody } from '../content/sanitizeLegalBody.js';
 import {
@@ -201,7 +202,7 @@ export async function readTargetState(targetKey, targetRef) {
     return { target, doc, current: schemeState(doc), operationIds: doc?.recentOperationIds || [], fenceEpoch: currentFenceEpoch(doc) };
   }
   if (target.kind === 'settings') {
-    const doc = await SiteSettingsModel.findOne({}).lean();
+    const doc = await findSiteSettings();
     const source = doc || new SiteSettingsModel().toObject();
     return { target, doc, current: source[target.field] ?? null, operationIds: doc?.recentOperationIds || [], fenceEpoch: currentFenceEpoch(doc) };
   }
@@ -246,13 +247,13 @@ export function isAttributablyApplied(state, operationIds) {
   return (operationIds || []).some((id) => id && evidence.has(id));
 }
 
-function targetDocument(target, targetRef) {
+async function targetDocument(target, targetRef) {
   if (target.kind === 'donation-scheme') {
     if (!isSchemeSlug(targetRef)) throw new Error('A donation scheme target needs a valid scheme slug.');
     return { collection: DonationSchemeModel.collection, filter: { slug: targetRef } };
   }
   return target.kind === 'settings'
-    ? { collection: SiteSettingsModel.collection, filter: {} }
+    ? { collection: SiteSettingsModel.collection, filter: await siteSettingsTargetFilter() }
     : { collection: ContentModel.collection, filter: { type: target.type } };
 }
 
@@ -260,13 +261,13 @@ function targetDocument(target, targetRef) {
 // of that attempt can never land after the request is released or settled.
 // Returns 'fenced', 'applied' (the attempt's write landed first) or 'missing'.
 export async function fenceAttempt(targetKey, operationId, targetRef) {
-  const { collection, filter } = targetDocument(targetFor(targetKey), targetRef);
+  const { collection, filter } = await targetDocument(targetFor(targetKey), targetRef);
   return fenceOperation(collection, filter, operationId);
 }
 
 // RCV-002: removes a finalised request's evidence from its target.
 export async function releaseRequestEvidence(request) {
-  const { collection, filter } = targetDocument(targetFor(request.targetKey), request.targetRef);
+  const { collection, filter } = await targetDocument(targetFor(request.targetKey), request.targetRef);
   await releaseOperationEvidence(collection, filter, [request.applyOperationId, ...(request.priorOperationIds || [])]);
 }
 
@@ -318,7 +319,7 @@ export async function applyProposal(request) {
       let { doc } = state;
       if (!doc) {
         // eslint-disable-next-line no-await-in-loop
-        doc = await SiteSettingsModel.findOneAndUpdate({}, {}, { upsert: true, new: true, setDefaultsOnInsert: true }).lean();
+        doc = await ensureSiteSettings({ lean: true });
         continue;
       }
       const set = target.field === 'donationBankDetails'

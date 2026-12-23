@@ -14,7 +14,14 @@ function ModuleState() {
   const params = useParams();
   const analyticsModule = analyticsModuleByKey(Array.isArray(params?.module) ? params.module[0] : params?.module);
   if (!analyticsModule) {
-    return <p className="font-sans text-sm text-charcoal/80">Unknown analytics module.</p>;
+    return (
+      <div className="flex flex-col gap-4">
+        <p className="font-sans text-sm text-charcoal/80">Unknown analytics module. Choose a module from the list.</p>
+        <Link href="/admin/departments/marketing/analytics" className="font-sans text-sm font-semibold text-vyoma-blue hover:underline">
+          ← All analytics modules
+        </Link>
+      </div>
+    );
   }
   if (analyticsModule.implemented) {
     return (

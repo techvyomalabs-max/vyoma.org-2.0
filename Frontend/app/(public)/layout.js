@@ -3,6 +3,8 @@ import { ModalProvider } from '@/components/layout/ModalProvider';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { GlobalModals } from '@/components/layout/GlobalModals';
+import { AnalyticsTag } from '@/components/analytics/AnalyticsTag';
+import { AnalyticsConsentBanner } from '@/components/analytics/AnalyticsConsentBanner';
 
 export default async function PublicLayout({ children }) {
   const { isEnabled } = await draftMode();
@@ -30,6 +32,11 @@ export default async function PublicLayout({ children }) {
       <main id="main-content" className="overflow-x-clip">{children}</main>
       <Footer />
       <GlobalModals />
+      {/* Public website only (never the admin area, never draft previews).
+          Both render nothing unless their environment switches are
+          enabled; see components/analytics/. */}
+      {!isEnabled && <AnalyticsTag />}
+      {!isEnabled && <AnalyticsConsentBanner />}
     </ModalProvider>
   );
 }

@@ -154,22 +154,22 @@ export const EVENT_INVENTORY = Object.freeze([
 
   // --- Outbound and learning ------------------------------------------------------------------
   e('learning_platform_click', {
-    requirement: 'named', group: 'outbound', status: 'pending-confirmation',
-    trigger: 'A link to an approved learning platform is clicked.',
+    requirement: 'named', group: 'outbound', status: 'proposed-custom',
+    trigger: 'A link to an approved official learning platform (sanskritfromhome.org, sanskritlanguagelab.com, digitalsanskrit.com) is clicked, other than a link to a specific course (that click is course_action with course_action_type = referral). Consent-based; only link_destination = learning-platform is sent, never the URL.',
     params: ['link_destination'],
-    notes: 'Enhanced measurement already counts outbound clicks (with the link domain). Send this named event only if Marketing needs it; otherwise report outbound clicks by domain. Never both for the same click without a documented reporting rule.',
+    notes: 'Approved by management. Enhanced measurement also counts outbound clicks by domain; report this named event, not both, for these platforms. Total learning-platform referrals = learning_platform_click + course_action (referral).',
   }),
   e('course_action', {
-    requirement: 'additional (course actions)', group: 'outbound', status: 'pending-confirmation',
-    trigger: 'To be defined: the site links to courses on external platforms; on-site course actions do not exist yet.',
-    params: ['link_destination'],
-    notes: 'Needs a definition of which course actions are measured and where.',
+    requirement: 'additional (course actions)', group: 'outbound', status: 'proposed-custom',
+    trigger: 'A course-related action, by course_action_type: enquiry = a contact enquiry whose topic is a course returned a successful server response; referral = a link to a course page on an approved learning platform is clicked. view and registration are defined but not sent: the site has no on-site course pages or course registration.',
+    params: ['course_action_type'], customDimensions: ['customEvent:course_action_type'],
+    notes: 'Approved by management. A course enquiry is also a contact_form_submit (enquiry_category = courses): the two answer different questions and each is sent once per submission. A course referral click sends course_action only, never learning_platform_click as well. A click is never a registration.',
   }),
   e('social_link_click', {
-    requirement: 'named', group: 'outbound', status: 'pending-confirmation',
-    trigger: 'A social media profile link is clicked.',
+    requirement: 'named', group: 'outbound', status: 'proposed-custom',
+    trigger: 'A marked social media profile link in the footer, on the contact page or on the our-work platform cards is clicked. Consent-based; only the network name is sent.',
     params: ['link_destination'],
-    notes: 'Also counted as an outbound click by enhanced measurement; same rule as learning_platform_click.',
+    notes: 'Approved by management. Also counted as an outbound click by enhanced measurement; report this named event, not both.',
   }),
 
   // --- Reference: events other rows depend on ---------------------------------------------------

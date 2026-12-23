@@ -332,6 +332,8 @@ export function canViewAnalytics(profile) {
 export function canExportAnalytics(profile) {
   return canViewAnalytics(profile) && (permissionsOf(profile).includes('*') || hasPermission(profile, 'analytics:export'));
 }
+// A scheduled report delivers an export, so managing schedules also needs
+// the export permission.
 export function canManageAnalyticsSchedules(profile) {
-  return canViewAnalytics(profile) && (permissionsOf(profile).includes('*') || hasPermission(profile, 'analytics:schedules:manage'));
+  return canExportAnalytics(profile) && (permissionsOf(profile).includes('*') || hasPermission(profile, 'analytics:schedules:manage'));
 }

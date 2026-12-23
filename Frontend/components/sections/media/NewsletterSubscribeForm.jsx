@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { submitForm } from '@/services/formService';
+import { trackNewsletterSuccess } from '@/components/analytics/formTracking.mjs';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -33,10 +34,13 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
 
     setStatus('submitting');
     try {
-      await submitForm('newsletter', {
+      const result = await submitForm('newsletter', {
         values: { email: email.trim(), _hp: hp, _ts: mountedAtRef.current },
         sourceUrl: typeof window !== 'undefined' ? window.location.href : undefined,
       });
+      // Only after the server accepted the subscription; the email address
+      // is never sent.
+      trackNewsletterSuccess(result);
       setStatus('done');
     } catch (err) {
       setStatus('error');

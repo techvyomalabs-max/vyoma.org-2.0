@@ -12,6 +12,7 @@ import {
   getPagination,
   buildQueryString,
 } from './resourcesTableLogic.mjs';
+import { trackResourceClick } from '@/components/analytics/contentTracking.mjs';
 
 // Category pills + "show N entries" + search + table + pagination for
 // /media/resources. State (category/search/page size/page) is mirrored to
@@ -132,7 +133,7 @@ function ResourcesTableInner({ categories, rows }) {
                 <td className="p-3 text-charcoal">{startIndex + i + 1}</td>
                 <td className="p-3 font-semibold text-vyoma-blue">{r.title}</td>
                 <td className="p-3 text-charcoal">{r.desc}</td>
-                <td className="p-3">
+                <td className="p-3" onClick={(e) => trackResourceClick(e)}>
                   <a href={r.link} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap font-bold text-vyoma-blue">
                     Visit →
                   </a>

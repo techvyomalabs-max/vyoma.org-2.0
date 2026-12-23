@@ -99,6 +99,10 @@ export function createApp() {
       return callback(null, false);
     },
     credentials: true,
+    // Lets the allowed admin frontend read a download's server-chosen
+    // filename (the response body is already readable to it). Only this
+    // header is exposed; origins, credentials and methods are unchanged.
+    exposedHeaders: ['Content-Disposition'],
   }));
   app.use(morgan(env.nodeEnv === 'development' ? 'dev' : 'combined'));
   // `verify` stashes the raw bytes on req.rawBody, needed for Razorpay

@@ -38,7 +38,8 @@ const USERS = {
   super: stub('super', 'super_admin', ['*']),
   marketing: stub('marketing', 'marketing_admin', ['marketing:dashboard', 'analytics:read']),
   marketingExport: stub('marketing', 'marketing_admin', ['marketing:dashboard', 'analytics:read', 'analytics:export']),
-  marketingSchedules: stub('marketing', 'marketing_admin', ['marketing:dashboard', 'analytics:read', 'analytics:schedules:manage']),
+  // Schedule management requires export as well (a schedule delivers exported files).
+  marketingSchedules: stub('marketing', 'marketing_admin', ['marketing:dashboard', 'analytics:read', 'analytics:export', 'analytics:schedules:manage']),
   marketingDashboardOnly: stub('marketing', 'marketing_admin', ['marketing:dashboard']),
   admin: stub('admin', 'admin', ['content:read', 'content:write', 'settings:read', 'settings:write', 'analytics:read', 'analytics:export']),
   finance: stub('finance', 'finance_admin', ['finance:dashboard', 'analytics:read', 'analytics:export', 'analytics:schedules:manage']),
@@ -309,7 +310,7 @@ test('retention: each cohort is compared only with its own first week; missing w
 
 test('trends: a day without a row is zero only when Google applied no thresholds; otherwise unknown', async () => {
   for (const [thresholded, expected] of [[false, 0], [true, null]]) {
-    const { deps } = readyDeps({ thresholded });
+    const { deps } = readyDeps({ thresholded, missingDates: ['20261217'] });
     // eslint-disable-next-line no-await-in-loop
     await withApp(() => deps, async (call) => {
       const body = (await call('marketing', 'GET', '/modules/page-performance?range=last7')).body.data;

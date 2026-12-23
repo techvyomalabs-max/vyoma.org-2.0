@@ -505,6 +505,12 @@ export function buildPasswordResetEmailHtml(token) {
          <p>If you did not request this, you can ignore this email.</p>`;
 }
 
+// The mailer's reason code, or 'unknown' when it is missing or not shaped
+// like a code, so free text can never reach the log.
+export function passwordResetMailReason(reason) {
+  return typeof reason === 'string' && /^[a-z][a-z0-9_]{1,39}$/.test(reason) ? reason : 'unknown';
+}
+
 // POST /api/v1/auth/password/forgot
 export async function forgotPassword(req, res, next) {
   try {
@@ -529,13 +535,15 @@ export async function forgotPassword(req, res, next) {
       // is unconfigured or the send itself fails (see mailer.js). The
       // public response below must stay generic either way (no
       // email/account enumeration), so this is server-side-only visibility
-      // into a real delivery problem. Never log the token, the user's
-      // password, or any SMTP credential — only the recipient and the
-      // mailer's own non-sensitive reason code ('smtp_not_configured' |
-      // 'send_failed'), so an operator can notice a genuine outage without
-      // this ever becoming a security-sensitive log line.
+      // into a real delivery problem. Never log the recipient address, the
+      // token, the user's password, message contents or any mail credential
+      // or provider error text — only a fixed line with the mailer's own
+      // reason code (for example 'smtp_not_configured' or 'send_failed'),
+      // passed through only when it has the shape of such a code, so an
+      // operator can notice a genuine outage without this ever becoming a
+      // personal-data or security-sensitive log line.
       if (!mailResult.sent) {
-        console.error(`[auth] password-reset email not sent for ${user.email} — reason: ${mailResult.reason}`);
+        console.error(`[auth] password-reset email not sent. reason=${passwordResetMailReason(mailResult.reason)}`);
       }
       await recordAudit({ actor: user, action: 'auth.password_reset_requested', req });
     }

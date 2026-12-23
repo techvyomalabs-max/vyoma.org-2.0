@@ -6,11 +6,15 @@ import {
   validateScheduleInput, authorisedRecipients, recipientOptions, computeNextRun, scheduleScope, serialiseSchedule,
   auditSchedule, scheduledReportsEnabled, SCHEDULE_RANGES, SCHEDULE_FREQUENCIES, MAX_RECIPIENTS,
 } from './analyticsSchedules.js';
+import { canManageSchedules } from './analyticsAccess.js';
 
-// /api/v1/admin/analytics/schedules -- scheduled report management. Needs the
-// schedules capability (Super Admin, or Marketing with
-// analytics:schedules:manage). Marketing sees and manages Marketing schedules
-// only. Every change is audited; concurrent edits are refused (version).
+// /api/v1/admin/analytics/schedules -- scheduled report management. Needs
+// read, export AND schedules capability (Super Admin, or Marketing with
+// analytics:read + analytics:export + analytics:schedules:manage): a
+// schedule delivers exported files, so it can never be used to obtain
+// exports without the export permission. Marketing sees and manages
+// Marketing schedules only. Recipients are checked on every save and every
+// enable. Every change is audited; concurrent edits are refused (version).
 
 const requireVersion = (body) => {
   const v = body?.version;
@@ -24,11 +28,11 @@ const notFound = () => new ApiError(404, 'NOT_FOUND', 'Schedule not found.');
 // Marketing manager may address Marketing accounts only (as offered by
 // /options), Super Admin any authorised administrator.
 async function requireAuthorisedRecipients(ids, env, access) {
-  const { authorised } = await authorisedRecipients(ids, { env });
-  const allowed = new Set(authorised.filter((u) => access.kind === 'admin' || u.roleKey === 'marketing_admin').map((u) => u.id));
+  const { authorised } = await authorisedRecipients(ids, { env, marketingOnly: access.kind !== 'admin' });
+  const allowed = new Set(authorised.map((u) => u.id));
   const rejected = ids.map(String).filter((id) => !allowed.has(id));
   if (rejected.length) {
-    throw new ApiError(422, 'RECIPIENT_NOT_AUTHORISED', 'Every recipient must be an active administrator with analytics access.', { recipients: rejected });
+    throw new ApiError(422, 'RECIPIENT_NOT_AUTHORISED', 'Every recipient must be an active administrator with analytics read and export access.', { recipients: rejected });
   }
 }
 
@@ -41,7 +45,7 @@ async function withRecipients(schedules) {
 
 export function createScheduleRouter({ resolveDeps }) {
   const router = Router();
-  router.use((req, _res, next) => (req.analyticsAccess?.schedules ? next() : next(new ApiError(403, 'FORBIDDEN', 'You do not have permission to manage scheduled analytics reports.'))));
+  router.use((req, _res, next) => (canManageSchedules(req.analyticsAccess) ? next() : next(new ApiError(403, 'FORBIDDEN', 'You do not have permission to manage scheduled analytics reports.'))));
   router.param('id', (req, _res, next, id) => (mongoose.isValidObjectId(id) ? next() : next(notFound())));
 
   const findScoped = async (req) => {
@@ -98,7 +102,9 @@ export function createScheduleRouter({ resolveDeps }) {
       if ('department' in changes) throw new ApiError(422, 'VALIDATION_ERROR', 'The owning department cannot be changed.', { department: 'Not editable.' });
       const input = validateScheduleInput(changes, { partial: true, existing: { ...existing, recipients: existing.recipients.map(String) } });
       if (!Object.keys(input).length) throw new ApiError(422, 'VALIDATION_ERROR', 'Nothing to change.');
-      if (input.recipients) await requireAuthorisedRecipients(input.recipients, env(), req.analyticsAccess);
+      // Every save re-checks the full recipient list (changed or not), so an
+      // edit can never keep delivering to someone who has lost access.
+      await requireAuthorisedRecipients(input.recipients || existing.recipients.map(String), env(), req.analyticsAccess);
       const merged = { ...existing, ...input };
       const updated = await AnalyticsReportScheduleModel.findOneAndUpdate(
         { _id: existing._id, version },

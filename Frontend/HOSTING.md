@@ -105,3 +105,49 @@ has been provisioned, and no code has been changed as a result of this
 document. A product/infrastructure owner must approve one of the above
 before any staging deployment proceeds (Task 7O's deployment-blocker item
 "Staging deployment" remains open until this decision is made).
+
+## Website analytics (Google Analytics 4)
+
+Applies whichever hosting option is chosen. Nothing here is activated.
+
+**Admin analytics dashboard** (`/admin/departments/marketing/analytics`)
+needs no frontend configuration. All 15 approved modules read their reports
+from the backend API (`/api/v1/admin/analytics`); the Google credentials and
+`ANALYTICS_LIVE` exist only in the backend environment. Until the backend
+connection is approved and configured, every module shows "not connected"
+and no figures. Live reports remain marked "pending live verification" until
+the live property has been checked. The real-time screen refreshes every 60
+seconds (the backend's real-time cache), pauses while the browser tab is
+hidden, and never sends overlapping requests.
+
+**Public website tracking** is built but disabled. It is controlled by these
+build-time variables (names only; see `deploy/lightsail/frontend.env.example`,
+where they are left commented out):
+
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_ANALYTICS_TRACKING` | Exactly `enabled` to allow tracking; anything else keeps it off |
+| `NEXT_PUBLIC_ANALYTICS_ENVIRONMENT` | `production` (vyoma.org hosts only) or `test` (non-production hosts only) |
+| `NEXT_PUBLIC_GA4_MEASUREMENT_ID` | Production property measurement ID |
+| `NEXT_PUBLIC_GA4_TEST_MEASUREMENT_ID` | Separate test property measurement ID (required for `test`) |
+| `NEXT_PUBLIC_ANALYTICS_CONSENT_UI` | Exactly `enabled` to show the approved consent interface and the footer "Analytics preferences" control |
+
+**Consent (basic consent mode).** The Google tag is never loaded, and no
+gtag() call or analytics request is made, until a visitor explicitly accepts
+analytics. Loading requires `NEXT_PUBLIC_ANALYTICS_TRACKING=enabled`, valid
+environment and measurement-ID settings for the host, and a stored "accepted"
+choice. While `NEXT_PUBLIC_ANALYTICS_CONSENT_UI` is unset nobody can accept,
+so nothing is tracked. Visitors can reopen their choice from the footer at any
+time; declining or withdrawing stores the choice, opts any loaded tag out and
+deletes only the `_ga` and `_ga_*` cookies, and the tag is fully unloaded on
+the next page load. Changing `CONSENT_POLICY_VERSION` in
+`lib/analyticsConsent.js` asks every visitor again. The consent wording is
+pending management approval. On the GA4 web stream, enhanced measurement's
+"page changes based on browser history events" must be off: the site sends
+page views itself on client-side navigation.
+
+Because `NEXT_PUBLIC_*` values are compiled into the build, changing any of
+them requires a rebuild and redeploy, not just a restart. Setting them is an
+activation step that needs separate approval; no Google property, data
+stream, tag container, key event or custom dimension is created or changed
+by this repository.

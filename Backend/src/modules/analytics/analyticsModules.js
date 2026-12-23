@@ -140,14 +140,21 @@ function withDerived(report) {
   return { ...report, rows: report.rows.map((row) => ({ ...row, metrics: deriveRow(row.metrics) })) };
 }
 
+const compactDay = (isoDay) => isoDay.replace(/-/g, '');
+
 // Daily series. GA4 omits rows whose metrics are all zero, so when a span is
 // given every day of it is present: a day without a row is 0 (no recorded
-// activity) -- unless Google applied privacy thresholds, when a missing day
-// stays null (unknown) instead of being shown as zero.
+// activity) -- unless Google applied privacy thresholds or the row limit cut
+// the result, when a missing day stays null (unknown) instead of being shown
+// as zero. Rows dated outside the span are never plotted.
 function trend(report, metrics, { title, key, splitBy, span }) {
   const byDate = new Map();
+  const first = span ? compactDay(span.startDate) : null;
+  const last = span ? compactDay(span.endDate) : null;
   for (const row of withDerived(report).rows) {
     const d = row.dimensions.date;
+    if (typeof d !== 'string' || !/^\d{8}$/.test(d)) continue;
+    if (span && (d < first || d > last)) continue;
     if (!byDate.has(d)) byDate.set(d, {});
     const target = byDate.get(d);
     if (splitBy) target[row.dimensions[splitBy] ?? '(not set)'] = row.metrics[metrics[0]];
@@ -155,6 +162,8 @@ function trend(report, metrics, { title, key, splitBy, span }) {
   }
   const seriesKeys = splitBy ? [...new Set([...byDate.values()].flatMap((v) => Object.keys(v)))].slice(0, 6) : metrics;
   const thresholded = (report.notices || []).some((n) => n.code === 'PRIVACY_THRESHOLD');
+  const truncated = Boolean(report.truncated);
+  const unknownWhenMissing = thresholded || truncated;
   const additive = (m) => !FORMATS[m] || FORMATS[m] === 'number';
   if (span) {
     for (let d = new Date(`${span.startDate}T00:00:00Z`); d <= new Date(`${span.endDate}T00:00:00Z`); d = new Date(d.getTime() + 86400000)) {
@@ -166,14 +175,39 @@ function trend(report, metrics, { title, key, splitBy, span }) {
     const filled = {};
     for (const s of seriesKeys) {
       const metric = splitBy ? metrics[0] : s;
-      filled[s] = values[s] ?? (span && !thresholded && additive(metric) ? 0 : null);
+      filled[s] = values[s] ?? (span && !unknownWhenMissing && additive(metric) ? 0 : null);
     }
     return { date: `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`, values: filled };
   });
   const series = splitBy
     ? seriesKeys.map((name) => ({ key: name, label: name, format: FORMATS[metrics[0]] || 'number' }))
     : metrics.map((m) => ({ key: m, label: LABELS[m] || m, format: FORMATS[m] || 'number' }));
-  return { key, type: 'trend', title, series, points, ...(splitBy ? { metric: metrics[0], metricLabel: LABELS[metrics[0]] } : {}) };
+  return {
+    key,
+    type: 'trend',
+    title,
+    series,
+    points,
+    ...(splitBy ? { metric: metrics[0], metricLabel: LABELS[metrics[0]] } : {}),
+    ...(truncated ? { note: 'Google returned only part of this daily report (row limit). Days without figures are left blank, not shown as zero; choose a shorter period for the full series.' } : {}),
+  };
+}
+
+// Search Console daily points: one per day of the span, in order. A day
+// Search Console does not return stays null (its data arrives two to three
+// days late, so a missing day is unknown rather than zero).
+function searchConsoleDailyPoints(report, metric, span) {
+  const byDate = new Map();
+  for (const row of report.rows) {
+    const d = row.dimensions.date;
+    if (typeof d === 'string' && d >= span.startDate && d <= span.endDate) byDate.set(d, row.metrics[metric] ?? null);
+  }
+  const points = [];
+  for (let t = Date.parse(`${span.startDate}T00:00:00Z`); t <= Date.parse(`${span.endDate}T00:00:00Z`); t += 86400000) {
+    const date = new Date(t).toISOString().slice(0, 10);
+    points.push({ date, values: { [metric]: byDate.has(date) ? byDate.get(date) : null } });
+  }
+  return points;
 }
 
 const collectNotices = (...reports) => {
@@ -216,16 +250,29 @@ async function websiteOverview({ data, ranges }) {
 }
 
 async function realtime({ realtime: rt }) {
-  const [total, minutes, pages, countries, events] = await Promise.all([
+  // The last three reports aggregate recent activity: totals, per-minute
+  // activity and devices for all visitors combined (Realtime API aggregates;
+  // never individual-level).
+  const [total, minutes, pages, countries, events, activityTotals, activityMinutes, devices] = await Promise.all([
     rt.runRealtimeReport({ metrics: ['activeUsers'] }),
     rt.runRealtimeReport({ dimensions: ['minutesAgo'], metrics: ['activeUsers'], limit: 30 }),
     rt.runRealtimeReport({ dimensions: ['unifiedScreenName'], metrics: ['screenPageViews', 'activeUsers'], limit: 10 }),
     rt.runRealtimeReport({ dimensions: ['country'], metrics: ['activeUsers'], limit: 10 }),
     rt.runRealtimeReport({ dimensions: ['eventName'], metrics: ['eventCount', 'keyEvents'], limit: 15 }),
+    rt.runRealtimeReport({ metrics: ['eventCount', 'screenPageViews', 'keyEvents'] }),
+    rt.runRealtimeReport({ dimensions: ['minutesAgo'], metrics: ['activeUsers', 'eventCount', 'screenPageViews'], limit: 30 }),
+    rt.runRealtimeReport({ dimensions: ['deviceCategory'], metrics: ['activeUsers', 'eventCount'], limit: 10 }),
   ]);
   const minuteRows = minutes.rows
     .map((row) => ({ minutesAgo: Number(row.dimensions.minutesAgo), activeUsers: row.metrics.activeUsers }))
     .sort((a, b) => b.minutesAgo - a.minutesAgo);
+  const activity = activityTotals.rows[0]?.metrics ?? null;
+  const activityCard = (metric, label) => ({ metric, label, format: 'number', value: activity?.[metric] ?? null, previous: null, changePercent: null });
+  const activityByMinute = activityMinutes.rows
+    .filter((row) => /^\d+$/.test(String(row.dimensions.minutesAgo ?? '')))
+    .map((row) => ({ minutesAgo: Number(row.dimensions.minutesAgo), ...row.metrics }))
+    .sort((a, b) => a.minutesAgo - b.minutesAgo)
+    .map(({ minutesAgo, ...metrics }) => ({ minute: minutesAgo === 0 ? 'Current minute' : `${minutesAgo} min ago`, ...metrics }));
   return {
     sections: [
       { key: 'summary', type: 'cards', title: 'Last 30 minutes', cards: [{ ...card('activeUsers', total.rows[0]?.metrics ?? { activeUsers: 0 }, null), label: 'Active users (last 30 minutes)' }] },
@@ -233,12 +280,27 @@ async function realtime({ realtime: rt }) {
       { key: 'pages', type: 'table', title: 'Popular pages now', columns: [column('unifiedScreenName', 'Page title'), column('screenPageViews'), column('activeUsers')], rows: pages.rows.map((row) => ({ unifiedScreenName: row.dimensions.unifiedScreenName, ...row.metrics })) },
       { key: 'countries', type: 'table', title: 'Countries now', columns: [column('country', 'Country'), column('activeUsers')], rows: countries.rows.map((row) => ({ country: row.dimensions.country, ...row.metrics })) },
       { key: 'events', type: 'table', title: 'Recent events', columns: [column('eventName', 'Event'), column('eventCount'), column('keyEvents')], rows: events.rows.map((row) => ({ eventName: row.dimensions.eventName, ...row.metrics })) },
+      {
+        key: 'activity',
+        type: 'cards',
+        title: 'Recent activity (last 30 minutes, all visitors combined)',
+        cards: [activityCard('eventCount', 'Events (last 30 minutes)'), activityCard('screenPageViews', 'Page views (last 30 minutes)'), activityCard('keyEvents', 'Key events (last 30 minutes)')],
+      },
+      {
+        key: 'activity-by-minute',
+        type: 'table',
+        title: 'Recent activity per minute (aggregate)',
+        note: 'Combined figures for all visitors in each minute, as reported by the GA4 Realtime API. Individual visitor activity is never shown.',
+        columns: [textColumn('minute', 'Minute'), column('activeUsers'), column('eventCount'), column('screenPageViews')],
+        rows: activityByMinute,
+      },
+      { key: 'devices', type: 'table', title: 'Devices now', columns: [textColumn('deviceCategory', 'Device'), column('activeUsers'), column('eventCount')], rows: devices.rows.map((row) => ({ deviceCategory: row.dimensions.deviceCategory, ...row.metrics })) },
     ],
     unavailable: [
       unavailable('Traffic sources (real time)', 'Source dimensions in the Realtime API must be confirmed against the property before they are shown.', 8),
       unavailable('Recent individual user activity', 'GA4 reports aggregates only; individual visitor activity is not available and is never shown.', 9),
     ],
-    notices: collectNotices(total, minutes, pages, countries, events),
+    notices: collectNotices(total, minutes, pages, countries, events, activityTotals, activityMinutes, devices),
   };
 }
 
@@ -274,23 +336,34 @@ async function audience({ data, ranges }) {
 async function geographic({ data, ranges }) {
   const metrics = ['activeUsers', 'sessions', 'engagementRate', 'keyEvents', 'sessionKeyEventRate'];
   const [country, region, city, language, daily] = await Promise.all([
-    data.runReport({ ranges, dimensions: ['country'], metrics, limit: 50, orderBy: { metric: 'activeUsers' } }),
+    data.runReport({ ranges, dimensions: ['country', 'countryId'], metrics, limit: 50, orderBy: { metric: 'activeUsers' } }),
     data.runReport({ ranges: { current: ranges.current, previous: null }, dimensions: ['region'], metrics, limit: 50, orderBy: { metric: 'activeUsers' } }),
     data.runReport({ ranges: { current: ranges.current, previous: null }, dimensions: ['city'], metrics, limit: 50, orderBy: { metric: 'activeUsers' } }),
     data.runReport({ ranges: { current: ranges.current, previous: null }, dimensions: ['language'], metrics: ['activeUsers', 'sessions'], limit: 30 }),
     data.runReport({ ranges: { current: ranges.current, previous: null }, dimensions: ['date', 'country'], metrics: ['activeUsers'], limit: 250, orderBy: { dimension: 'date' } }),
   ]);
   const countryTable = compareTable(country, 'country', metrics, { key: 'countries', title: 'Country' });
+  // ISO 3166-1 alpha-2 code per country name, used by the dashboard's tile
+  // map. Only genuine two-letter codes are passed on; anything else (for
+  // example '(not set)') leaves the item without a code.
+  const codeByCountry = new Map();
+  for (const row of country.rows) {
+    const code = row.dimensions.countryId;
+    if (typeof code === 'string' && /^[A-Z]{2}$/.test(code) && row.dimensions.country) codeByCountry.set(row.dimensions.country, code);
+  }
+  const hasCodes = codeByCountry.size > 0;
   return {
     sections: [
-      { key: 'top-countries', type: 'bars', title: 'Active users by country', metric: 'activeUsers', items: countryTable.rows.slice(0, 10).map((r) => ({ label: r.country, value: r.activeUsers })) },
+      { key: 'top-countries', type: 'bars', title: 'Active users by country', metric: 'activeUsers', items: countryTable.rows.slice(0, 10).map((r) => ({ label: r.country, value: r.activeUsers, ...(codeByCountry.has(r.country) ? { code: codeByCountry.get(r.country) } : {}) })) },
       countryTable,
       compareTable(region, 'region', metrics, { key: 'regions', title: 'Region' }),
       compareTable(city, 'city', metrics, { key: 'cities', title: 'City' }),
       compareTable(language, 'language', ['activeUsers', 'sessions'], { key: 'languages', title: 'Language' }),
       trend(daily, ['activeUsers'], { key: 'trend', title: 'Active users by country over time', splitBy: 'country', span: ranges.current }),
     ],
-    unavailable: [unavailable('Map visualisation', 'Shown as ranked bars and tables; an interactive map is not part of this batch.', 7)],
+    unavailable: hasCodes
+      ? [unavailable('Geographic boundary map', 'Countries are shown as a tile map grouped by region, ranked bars and tables; a boundary map would need a mapping component (no new dependency added).', 7)]
+      : [unavailable('Country tile map', 'No ISO country codes were returned for this period, so countries are shown as ranked bars and tables.', 8)],
     notices: collectNotices(country, region, city, language, daily),
   };
 }
@@ -333,6 +406,70 @@ function multiTable(report, dimensions, metrics, { title, key, labels = {}, limi
 // Availability indicators: { label, state: available|unavailable|link-only|pending|disabled, detail }.
 const statusSection = (key, title, items) => ({ key, type: 'status', title, items });
 const textColumn = (k, label) => ({ key: k, label, format: 'text' });
+
+// Approved values of the enquiry_category and course_action_type event
+// parameters (the website sends only these). Anything else GA4 returns is
+// grouped, labelled honestly and kept, never dropped.
+export const ENQUIRY_EVENT = 'contact_form_submit';
+export const ENQUIRY_CATEGORIES = Object.freeze([
+  { value: 'general', label: 'General' },
+  { value: 'csr', label: 'CSR' },
+  { value: 'donation', label: 'Donation' },
+  { value: 'volunteering', label: 'Volunteering' },
+  { value: 'partnership', label: 'Partnership' },
+  { value: 'media', label: 'Media' },
+  { value: 'courses', label: 'Courses' },
+  { value: 'other', label: 'Other (topic outside the listed categories)' },
+]);
+export const COURSE_ACTION_EVENT = 'course_action';
+export const COURSE_ACTION_TYPES = Object.freeze([
+  { value: 'view', label: 'Course views' },
+  { value: 'enquiry', label: 'Course enquiries' },
+  { value: 'referral', label: 'Referrals to a learning platform' },
+  { value: 'registration', label: 'Verified registrations' },
+]);
+export const NOT_SET_LABEL = 'Not set (no value sent)';
+export const UNRECOGNISED_LABEL = 'Unrecognised value (outside the approved list)';
+
+// One row per approved value (in a fixed order, then by count), plus a
+// "not set" row and an "unrecognised" row when GA4 returns such values.
+// Only additive event counts are combined; no rate is summed or averaged.
+function approvedCategoryTable(report, dimension, approved, { key, title, columnKey, columnLabel, comparing, note, metric = 'eventCount' }) {
+  const NOT_SET = Symbol('not-set');
+  const OTHER = Symbol('unrecognised');
+  const known = new Set(approved.map((c) => c.value));
+  const bucketOf = (raw) => {
+    const v = typeof raw === 'string' ? raw.trim() : '';
+    if (!v || v === '(not set)') return NOT_SET;
+    return known.has(v) ? v : OTHER;
+  };
+  const totals = new Map();
+  for (const row of report.rows) {
+    const value = row.metrics[metric];
+    if (typeof value !== 'number') continue;
+    const bucket = bucketOf(row.dimensions[dimension]);
+    const entry = totals.get(bucket) ?? { current: 0, previous: 0 };
+    entry[row.range === 'previous' ? 'previous' : 'current'] += value;
+    totals.set(bucket, entry);
+  }
+  // A category without a row had no events, unless Google withheld rows
+  // (privacy thresholds) or the row limit cut the report: then it is unknown.
+  const unknownWhenMissing = Boolean(report.truncated) || (report.notices || []).some((n) => n.code === 'PRIVACY_THRESHOLD');
+  const make = (bucket, label) => {
+    if (!totals.has(bucket) && unknownWhenMissing) {
+      return { [columnKey]: label, [metric]: null, ...(comparing ? { [`${metric}__previous`]: null, changePercent: null } : {}) };
+    }
+    const t = totals.get(bucket) ?? { current: 0, previous: 0 };
+    return { [columnKey]: label, [metric]: t.current, ...(comparing ? { [`${metric}__previous`]: t.previous, changePercent: percentChange(t.current, t.previous) } : {}) };
+  };
+  const rows = [
+    // Known counts in descending order; unknown (null) rows last.
+    ...approved.map((c) => make(c.value, c.label)).sort((a, b) => (b[metric] ?? -1) - (a[metric] ?? -1)),
+    ...(totals.has(NOT_SET) ? [make(NOT_SET, NOT_SET_LABEL)] : []),
+    ...(totals.has(OTHER) ? [make(OTHER, UNRECOGNISED_LABEL)] : []),
+  ];
+  return { key, type: 'table', title, note, columns: [textColumn(columnKey, columnLabel), column(metric)], rows };
+}
 
 // Event names that occurred in the current period (from an eventName report).
 const collectedEvents = (report) => new Set(report.rows.filter((r) => r.range !== 'previous' && (r.metrics.eventCount ?? 0) > 0).map((r) => r.dimensions.eventName));
@@ -444,6 +581,24 @@ async function conversion({ data, ranges, filters, capabilities }) {
     data.runReport({ ranges: current(ranges), dimensions: ['deviceCategory'], metrics, limit: 10 }),
     data.runReport({ ranges: current(ranges), dimensions: ['country'], metrics, limit: 25, orderBy: { metric: 'keyEvents' } }),
   ]);
+  // Contact enquiries by category (CSR is one category): queried only when the
+  // property registers the enquiry_category parameter as a custom dimension,
+  // and only for successful contact form submissions. The report filters are
+  // AND-ed in by the adapter; an event filter naming another event would make
+  // the table empty, so the query is skipped and a notice explains why.
+  const hasEnquiryCategory = capabilities.customDimensions.includes('customEvent:enquiry_category');
+  const enquiryFilterExcludes = Boolean(filters.event) && filters.event !== ENQUIRY_EVENT;
+  const enquiries = hasEnquiryCategory && !enquiryFilterExcludes
+    ? await data.runReport({ ranges, dimensions: ['customEvent:enquiry_category'], metrics: ['eventCount'], filters: [{ field: 'eventName', match: 'exact', value: ENQUIRY_EVENT }], limit: 50, orderBy: { metric: 'eventCount' } })
+    : null;
+  const enquiryTable = enquiries && approvedCategoryTable(enquiries, 'customEvent:enquiry_category', ENQUIRY_CATEGORIES, {
+    key: 'enquiries-by-category',
+    title: 'Contact enquiries by category',
+    columnKey: 'enquiryCategory',
+    columnLabel: 'Enquiry category',
+    comparing: Boolean(ranges.previous),
+    note: 'Successful contact form submissions (contact_form_submit) by enquiry category; CSR enquiries are their own row. Every approved category is listed (no GA4 row means no recorded submissions). Submissions without a category, and values outside the approved list, are grouped in their own rows and never dropped. Counts are GA4 events and depend on visitor consent.',
+  });
   const t = totalsByRange(totals);
   const collected = collectedEvents(byEvent);
   const existing = new Set(capabilities.keyEvents);
@@ -472,12 +627,18 @@ async function conversion({ data, ranges, filters, capabilities }) {
       compareTable(source, 'sessionSource', metrics, { key: 'by-source', title: 'By source' }),
       compareTable(device, 'deviceCategory', metrics, { key: 'by-device', title: 'By device' }),
       compareTable(country, 'country', metrics, { key: 'by-country', title: 'By country' }),
+      ...(enquiryTable ? [enquiryTable] : []),
     ],
     unavailable: [
+      ...(hasEnquiryCategory ? [] : [unavailable('Contact enquiries by category (including CSR)', 'Needs the enquiry_category event parameter registered as a custom dimension in the GA4 property.', 4)]),
       ...(capabilities.known && !capabilities.keyEvents.length ? [unavailable('Existing key events', 'The property reports no key events. Existing conversion definitions must be confirmed with Marketing; none are created here.', 8)] : []),
       ...(candidates.some((name) => !collected.has(name)) ? [unavailable('Proposed website conversions', 'The new website does not send its proposed events yet (tracking is not activated). No historical conversions are inferred.', 3)] : []),
     ],
-    notices: [...collectNotices(totals, byEvent, daily, page, campaignReport, source, device, country), ...capabilityNote(capabilities)],
+    notices: [
+      ...collectNotices(totals, byEvent, daily, page, campaignReport, source, device, country, ...(enquiries ? [enquiries] : [])),
+      ...(hasEnquiryCategory && enquiryFilterExcludes ? [{ code: 'ENQUIRY_FILTER_NOT_APPLICABLE', message: 'Contact enquiries by category are not shown while the event filter selects another event. Select contact_form_submit or clear the event filter.' }] : []),
+      ...capabilityNote(capabilities),
+    ],
   };
 }
 
@@ -662,13 +823,16 @@ async function campaign({ data, ranges }) {
 
 const searchConsoleLink = (path, siteUrl) => `https://search.google.com/search-console/${path}?resource_id=${encodeURIComponent(siteUrl)}`;
 
+// Search Console returns query rows ordered by clicks.
+const SEARCH_QUERY_ROW_LIMIT = 50;
+
 async function seoSearchConsole({ searchConsole, ranges, filters, siteUrl }) {
   const span = (r) => ({ startDate: r.startDate, endDate: r.endDate, filters });
   const [totals, previousTotals, daily, queries, pages, countries, devices, sitemaps] = await Promise.all([
     searchConsole.query({ ...span(ranges.current), dimensions: [] }),
     ranges.previous ? searchConsole.query({ ...span(ranges.previous), dimensions: [] }) : null,
     searchConsole.query({ ...span(ranges.current), dimensions: ['date'], rowLimit: 250 }),
-    searchConsole.query({ ...span(ranges.current), dimensions: ['query'], rowLimit: 50 }),
+    searchConsole.query({ ...span(ranges.current), dimensions: ['query'], rowLimit: SEARCH_QUERY_ROW_LIMIT }),
     searchConsole.query({ ...span(ranges.current), dimensions: ['page'], rowLimit: 50 }),
     searchConsole.query({ ...span(ranges.current), dimensions: ['country'], rowLimit: 25 }),
     searchConsole.query({ ...span(ranges.current), dimensions: ['device'], rowLimit: 10 }),
@@ -686,13 +850,24 @@ async function seoSearchConsole({ searchConsole, ranges, filters, siteUrl }) {
     columns: [textColumn(dim, label), column('clicks'), column('impressions'), column('ctr'), column('position')],
     rows: report.rows.map((r) => ({ [dim]: transform(r.dimensions[dim]), ...r.metrics })),
   });
-  const dailyPoints = (metric) => [...daily.rows].sort((a, b) => String(a.dimensions.date).localeCompare(String(b.dimensions.date))).map((r) => ({ date: r.dimensions.date, values: { [metric]: r.metrics[metric] } }));
+  const dailyPoints = (metric) => searchConsoleDailyPoints(daily, metric, ranges.current);
+  // Search visibility (approved definition): impressions, clicks, CTR and
+  // average position, all from Google's own no-dimension totals for the
+  // period and the comparison period. Nothing is derived from query rows.
+  const visibility = {
+    key: 'search-visibility',
+    type: 'cards',
+    title: 'Search visibility',
+    note: 'Impressions, clicks, click-through rate and average position are Google Search Console totals for the whole period (and the comparison period, where selected). Click-through rate and average position are never averaged from individual queries or pages.',
+    cards: ['impressions', 'clicks', 'ctr', 'position'].map(scCard),
+  };
   return {
     sections: [
       { key: 'summary', type: 'cards', title: 'Search performance', cards: ['clicks', 'impressions', 'ctr', 'position'].map(scCard) },
       { key: 'clicks-trend', type: 'trend', title: 'Clicks over time', series: [{ key: 'clicks', label: 'Clicks' }], points: dailyPoints('clicks') },
       { key: 'impressions-trend', type: 'trend', title: 'Impressions over time', series: [{ key: 'impressions', label: 'Impressions' }], points: dailyPoints('impressions') },
       scTable(queries, 'query', 'Search queries', 'queries', 'Query'),
+      visibility,
       scTable(pages, 'page', 'Landing pages', 'pages', 'Page'),
       scTable(countries, 'country', 'Countries', 'countries', 'Country (ISO code)', (v) => (v ? String(v).toUpperCase() : v)),
       scTable(devices, 'device', 'Devices', 'devices', 'Device', (v) => (v ? String(v).toLowerCase() : v)),
@@ -747,7 +922,8 @@ async function contentBlog({ data, ranges, capabilities }) {
   const hasCategory = capabilities.customDimensions.includes('customEvent:content_category');
   const hasAuthor = capabilities.customDimensions.includes('customEvent:content_author');
   const fileDownload = { field: 'eventName', match: 'exact', value: 'file_download' };
-  const [sectionReports, posts, resources, files, pdfs, videos, newsletterDownloads, eventRegistrations, categories, authors] = await Promise.all([
+  const courseAction = { field: 'eventName', match: 'exact', value: COURSE_ACTION_EVENT };
+  const [sectionReports, posts, resources, files, pdfs, videos, newsletterDownloads, eventRegistrations, categories, authors, courseTotals] = await Promise.all([
     // One filtered query per section: users are not additive across pages,
     // so section totals are never summed from page rows.
     Promise.all(CONTENT_SECTIONS.map((s) => data.runReport({ ranges, metrics: sectionMetrics, filters: [{ field: 'pagePath', match: 'begins', value: s.prefix }] }))),
@@ -760,7 +936,39 @@ async function contentBlog({ data, ranges, capabilities }) {
     data.runReport({ ranges: current(ranges), metrics: ['eventCount', 'totalUsers'], filters: [{ field: 'eventName', match: 'exact', value: 'event_register' }] }),
     hasCategory ? data.runReport({ ranges, dimensions: ['customEvent:content_category'], metrics: sectionMetrics, limit: 50, orderBy: { metric: 'screenPageViews' } }) : null,
     hasAuthor ? data.runReport({ ranges, dimensions: ['customEvent:content_author'], metrics: sectionMetrics, limit: 50, orderBy: { metric: 'screenPageViews' } }) : null,
+    data.runReport({ ranges, metrics: ['eventCount', 'totalUsers'], filters: [courseAction] }),
   ]);
+  // Course-related actions: the course_action total comes from the event
+  // itself (no custom dimension needed); the breakdown by course_action_type
+  // is queried only when that parameter is registered as a custom dimension
+  // and the event was collected in the period.
+  const hasCourseType = capabilities.customDimensions.includes('customEvent:course_action_type');
+  const courseT = totalsByRange(courseTotals);
+  const courseCollected = (courseT.current?.eventCount ?? 0) > 0 || (courseT.previous?.eventCount ?? 0) > 0;
+  const courseTypes = hasCourseType && courseCollected
+    ? await data.runReport({ ranges, dimensions: ['customEvent:course_action_type'], metrics: ['eventCount'], filters: [courseAction], limit: 50, orderBy: { metric: 'eventCount' } })
+    : null;
+  const courseSections = courseCollected
+    ? [
+      {
+        key: 'course-actions-total',
+        type: 'cards',
+        title: 'Course-related actions (all types)',
+        cards: [
+          { ...card('eventCount', { eventCount: courseT.current?.eventCount ?? 0 }, ranges.previous ? { eventCount: courseT.previous?.eventCount ?? 0 } : null), metric: 'courseActions', label: 'Course-related actions (course_action)' },
+          { ...card('totalUsers', { totalUsers: courseT.current?.totalUsers ?? 0 }, ranges.previous ? { totalUsers: courseT.previous?.totalUsers ?? 0 } : null), metric: 'courseActionUsers', label: 'Users with a course-related action' },
+        ],
+      },
+      ...(courseTypes ? [approvedCategoryTable(courseTypes, 'customEvent:course_action_type', COURSE_ACTION_TYPES, {
+        key: 'course-actions',
+        title: 'Course-related actions',
+        columnKey: 'courseActionType',
+        columnLabel: 'Action',
+        comparing: Boolean(ranges.previous),
+        note: 'course_action events by action type (view, enquiry, referral, verified registration), sent only where an existing website flow supports the action. Actions without a type, and values outside the approved list, are grouped in their own rows and never dropped. Counts are GA4 events and depend on visitor consent.',
+      })] : []),
+    ]
+    : [];
   const sectionRows = CONTENT_SECTIONS.map((s, i) => {
     const t = totalsByRange(withDerived(sectionReports[i]));
     // No row = no recorded views (GA4 omits all-zero rows).
@@ -814,14 +1022,17 @@ async function contentBlog({ data, ranges, capabilities }) {
       },
       ...(categories ? [compareTable(categories, 'customEvent:content_category', ['screenPageViews', 'activeUsers', 'averageEngagementTime'], { key: 'categories', title: 'Blog categories' })] : []),
       ...(authors ? [compareTable(authors, 'customEvent:content_author', ['screenPageViews', 'activeUsers', 'averageEngagementTime'], { key: 'authors', title: 'Authors' })] : []),
+      ...courseSections,
     ],
     unavailable: [
       ...(hasCategory ? [] : [unavailable('Blog categories', 'Needs the content_category page parameter registered as a custom dimension.', 4)]),
       ...(hasAuthor ? [] : [unavailable('Author performance', 'Needs the content_author parameter (an author identifier, not a name) registered as a custom dimension.', 4)]),
       unavailable('Gallery interactions and on-site e-book reading', 'Need the proposed gallery_view and ebook_access events, which are not activated.', 3),
+      ...(courseCollected ? [] : [unavailable('Course-related actions', 'No course_action events in this period. The website sends course_action only where an existing flow supports the action (view, enquiry, referral or verified registration), and tracking is not activated yet.', 3)]),
+      ...(hasCourseType ? [] : [unavailable('Course-related actions by type', 'Needs the course_action_type event parameter registered as a custom dimension in the GA4 property.', 4)]),
     ],
     notices: [
-      ...collectNotices(...sectionReports, posts, resources, files, pdfs, videos, newsletterDownloads, eventRegistrations, ...(categories ? [categories] : []), ...(authors ? [authors] : [])),
+      ...collectNotices(...sectionReports, posts, resources, files, pdfs, videos, newsletterDownloads, eventRegistrations, ...(categories ? [categories] : []), ...(authors ? [authors] : []), courseTotals, ...(courseTypes ? [courseTypes] : [])),
       ...capabilityNote(capabilities),
     ],
   };
@@ -847,10 +1058,17 @@ async function userBehaviourRetention({ data, ranges }) {
     byCohort.get(name)[Number(row.dimensions.cohortNthWeek)] = row.metrics.cohortActiveUsers;
   }
   const weeks = [1, 2, 3, 4, 5];
+  // Each cohort is the seven days named by its start date (week_YYYY-MM-DD).
+  const cohortLabel = (name) => {
+    const start = name.replace(/^week_/, '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return name;
+    const end = new Date(Date.parse(`${start}T00:00:00Z`) + 6 * 86400000).toISOString().slice(0, 10);
+    return `${start} to ${end}`;
+  };
   const retentionRows = [...byCohort.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, values]) => {
     const base = values[0];
     return {
-      cohort: name.replace(/^week_/, 'Week of '),
+      cohort: cohortLabel(name),
       week0: base ?? null,
       ...Object.fromEntries(weeks.map((w) => [`week${w}`, typeof base === 'number' && base > 0 && typeof values[w] === 'number' ? values[w] / base : null])),
     };
@@ -864,6 +1082,7 @@ async function userBehaviourRetention({ data, ranges }) {
         type: 'table',
         heatmap: true,
         title: 'Weekly retention by acquisition cohort (share of each cohort active in later weeks)',
+        note: `Six weekly cohorts ending on ${ranges.current.endDate}, by first visit date. Retention needs earlier weeks, so cohorts can start before the selected period; the comparison period does not apply.`,
         columns: [textColumn('cohort', 'Cohort (first visit)'), { key: 'week0', label: 'Users in week 0', format: 'number' }, ...weeks.map((w) => ({ key: `week${w}`, label: `Week ${w}`, format: 'percent' }))],
         rows: retentionRows,
       },

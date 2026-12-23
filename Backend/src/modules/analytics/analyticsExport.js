@@ -96,6 +96,7 @@ export function reportTables(body) {
   ];
   const notes = [
     ...(body.notices || []).map((n) => `Notice: ${n.message}`),
+    ...(body.sections || []).filter((s) => typeof s.note === 'string' && s.note).map((s) => `${s.title}: ${s.note}`),
     ...(body.unavailable || []).map((u) => `Not available: ${u.feature}. ${u.reason}`),
   ];
   return { meta, tables, notes };

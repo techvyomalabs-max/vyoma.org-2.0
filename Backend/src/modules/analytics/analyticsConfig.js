@@ -15,7 +15,32 @@ export const ANALYTICS_ENV = Object.freeze({
   searchConsoleSite: 'SEARCH_CONSOLE_SITE_URL',
   timeoutMs: 'ANALYTICS_TIMEOUT_MS',
   cacheTtlSeconds: 'ANALYTICS_CACHE_TTL_SECONDS',
+  timeZone: 'ANALYTICS_TIMEZONE',
 });
+
+// Report dates (today, donation day boundaries) are computed in this zone
+// unless ANALYTICS_TIMEZONE names another valid IANA zone.
+export const DEFAULT_ANALYTICS_TIME_ZONE = 'Asia/Kolkata';
+
+export function isValidTimeZone(timeZone) {
+  if (typeof timeZone !== 'string' || !timeZone || timeZone.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone }).format(0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// An invalid zone never reaches Intl at request time (where it would throw a
+// RangeError on every request): it is reported by NAME as invalid
+// configuration and the default zone is used for date arithmetic instead.
+export function resolveAnalyticsTimeZone(source = process.env) {
+  const raw = typeof source?.[ANALYTICS_ENV.timeZone] === 'string' ? source[ANALYTICS_ENV.timeZone].trim() : '';
+  if (!raw) return { timeZone: DEFAULT_ANALYTICS_TIME_ZONE, valid: true, configured: false };
+  if (isValidTimeZone(raw)) return { timeZone: raw, valid: true, configured: true };
+  return { timeZone: DEFAULT_ANALYTICS_TIME_ZONE, valid: false, configured: true };
+}
 
 const DEFAULT_TIMEOUT_MS = 10000;
 const DEFAULT_CACHE_TTL_SECONDS = 600;
@@ -57,6 +82,12 @@ export function readAnalyticsConfig(source = process.env) {
       : (invalid.push(ANALYTICS_ENV.searchConsoleSite), 'invalid')
     : 'not-configured';
 
+  // An invalid report time zone is a misconfiguration like any other: live
+  // reports stay off until it is corrected, so report periods are never
+  // silently computed in a zone the operator did not intend.
+  const zone = resolveAnalyticsTimeZone(source);
+  if (!zone.valid) invalid.push(ANALYTICS_ENV.timeZone);
+
   const live = get(ANALYTICS_ENV.live) === 'enabled';
   let state;
   if (!live) state = 'not-connected';
@@ -69,6 +100,7 @@ export function readAnalyticsConfig(source = process.env) {
     status: { state, live, missing, invalid, searchConsole },
     // Server-only; never serialised into a response.
     secrets: state === 'ready' ? { propertyId, clientEmail, privateKey, searchConsoleSite: searchConsole === 'configured' ? searchConsoleSite : null } : null,
+    timeZone: zone.timeZone,
     timeoutMs: boundedInt(source[ANALYTICS_ENV.timeoutMs], DEFAULT_TIMEOUT_MS, 1000, 30000),
     cacheTtlMs: boundedInt(source[ANALYTICS_ENV.cacheTtlSeconds], DEFAULT_CACHE_TTL_SECONDS, 30, 3600) * 1000,
   };

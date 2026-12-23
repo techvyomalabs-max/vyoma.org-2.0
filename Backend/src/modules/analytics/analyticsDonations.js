@@ -1,6 +1,7 @@
 import { DonationModel } from '../donations/donation.model.js';
 import { VERIFIED_PAYMENT_STATUSES } from '../donations/donationStatuses.js';
 import { zonedDayBounds } from './analyticsQuery.js';
+import { DEFAULT_ANALYTICS_TIME_ZONE, isValidTimeZone } from './analyticsConfig.js';
 
 // Authorised aggregate donation figures for the analytics reports: verified
 // payments only (paid_verified, receipt_sent), counted by the payment time
@@ -9,7 +10,9 @@ import { zonedDayBounds } from './analyticsQuery.js';
 // no donor, payment, order or receipt detail leaves this function.
 const MAX_CURRENCIES = 20;
 
-export function createDonationTotals({ timeZone = 'Asia/Kolkata', model = DonationModel } = {}) {
+export function createDonationTotals({ timeZone: requestedTimeZone = DEFAULT_ANALYTICS_TIME_ZONE, model = DonationModel } = {}) {
+  // Never let an invalid zone reach Intl on every request.
+  const timeZone = isValidTimeZone(requestedTimeZone) ? requestedTimeZone : DEFAULT_ANALYTICS_TIME_ZONE;
   return {
     async totals({ startDate, endDate }) {
       const { start, end } = zonedDayBounds(startDate, endDate, timeZone);

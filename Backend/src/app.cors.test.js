@@ -161,3 +161,29 @@ test('untrusted origin is not allowed', async () => {
     blockedOrigin
   );
 });
+
+// Downloads: the allowed frontend may read the server-chosen filename
+// (Content-Disposition); nothing else about the policy changes.
+async function simpleGet(origin) {
+  return fetch(`${baseUrl}/api/v1/health`, { headers: { Origin: origin } });
+}
+
+test('an allowed origin may read Content-Disposition (download filenames) and only that extra header is exposed', async () => {
+  const res = await simpleGet(localhostOrigin);
+  assert.equal(res.headers.get('access-control-allow-origin'), localhostOrigin);
+  assert.equal(res.headers.get('access-control-allow-credentials'), 'true');
+  assert.equal(res.headers.get('access-control-expose-headers'), 'Content-Disposition');
+});
+
+test('an untrusted origin still gets no CORS approval at all, so the exposed header list gives it nothing', async () => {
+  const res = await simpleGet(blockedOrigin);
+  assert.equal(res.headers.get('access-control-allow-origin'), null);
+  assert.equal(res.headers.get('access-control-allow-credentials'), null);
+});
+
+test('preflight for an allowed origin is unchanged by the exposed header', async () => {
+  const res = await preflight(localhostOrigin);
+  assert.equal(res.status, 204);
+  assert.equal(res.headers.get('access-control-allow-origin'), localhostOrigin);
+  assert.equal(res.headers.get('access-control-allow-credentials'), 'true');
+});

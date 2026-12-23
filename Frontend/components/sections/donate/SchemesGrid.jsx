@@ -6,6 +6,7 @@ import { getPublicSchemeFields } from './donationSchemePublicFields.mjs';
 import { resolveDonateMode } from './donationPaymentPages.mjs';
 import { danamojoHref } from './danamojoProducts.mjs';
 import { DONATION_LINK_CLASS } from './donationLink.mjs';
+import { trackSchemeSelectClick } from '@/components/analytics/donationFunnel.mjs';
 
 // DanaMojo mode: a card's "Donate now" opens that scheme's DanaMojo page
 // directly (one click), with a "Read more" link to the scheme's own page.
@@ -194,7 +195,7 @@ function SchemeCard({ s, amount }) {
         {/* UI-10A: uses shared Button variant="donation" with DON-06 amount propagation.
             DanaMojo mode: "Donate now" opens the scheme's DanaMojo page directly
             (plain <a>, the widget needs a fresh page load), plus a "Read more" link. */}
-        <div className="grid">
+        <div className="grid" onClickCapture={(e) => trackSchemeSelectClick(e, s.slug, DIRECT_TO_DANAMOJO ? danamojoHref(s.slug) : `/donate/${s.slug}`)}>
           {DIRECT_TO_DANAMOJO ? (
             <>
               <a href={danamojoHref(s.slug)} className={DONATION_LINK_CLASS}>

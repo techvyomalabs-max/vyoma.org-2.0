@@ -8,9 +8,21 @@
 // synthetic test data. A mock response proves nothing about compatibility
 // with a live property.
 
+// Page titles follow their page path (a page has one title), so a report
+// with both dimensions never pairs a path with another page's title.
+const PAGE_TITLES = {
+  '/': 'Home',
+  '/donate': 'Donate',
+  '/media/blog/sanskrit-grammar': 'Sanskrit grammar basics',
+  '/media/blog/vedic-chanting': 'An introduction to Vedic chanting',
+  '/media/resources/ebooks': 'E-books and resources',
+  '/media/events/sanskrit-week': 'Sanskrit Week',
+};
+
 const DIMENSION_VALUES = {
   date: ['20261201', '20261202', '20261203'],
   country: ['India', 'United States', 'Germany'],
+  countryId: ['IN', 'US', 'DE'],
   region: ['Karnataka', 'Tamil Nadu', 'California'],
   city: ['Bengaluru', 'Chennai', 'San Jose'],
   language: ['English', 'Hindi', 'Sanskrit'],
@@ -32,9 +44,9 @@ const DIMENSION_VALUES = {
   operatingSystem: ['Android', 'Windows', 'iOS'],
   screenResolution: ['1920x1080', '390x844'],
   platform: ['web'],
-  pagePath: ['/', '/donate', '/media/blog/sanskrit-grammar'],
-  pageTitle: ['Home', 'Donate'],
-  landingPage: ['/', '/donate'],
+  pagePath: Object.keys(PAGE_TITLES),
+  pageTitle: Object.values(PAGE_TITLES),
+  landingPage: ['/', '/donate', '/media/blog/sanskrit-grammar'],
   fileName: ['/files/annual-report.pdf'],
   fileExtension: ['pdf'],
   videoTitle: ['Introduction to Sanskrit'],
@@ -44,6 +56,14 @@ const DIMENSION_VALUES = {
   'customEvent:donation_scheme': ['general', 'vedic'],
   'customEvent:content_category': ['grammar'],
   'customEvent:content_author': ['author-1'],
+  'customEvent:enquiry_category': ['general', 'csr', 'volunteering'],
+  'customEvent:course_action_type': ['view', 'enquiry', 'referral', 'registration'],
+};
+// Dimensions whose value is determined by another dimension of the same row.
+const DERIVED_DIMENSIONS = {
+  pageTitle: { from: 'pagePath', value: (path) => PAGE_TITLES[path] ?? '(not set)' },
+  countryId: { from: 'country', value: (name) => DIMENSION_VALUES.countryId[DIMENSION_VALUES.country.indexOf(name)] ?? '(not set)' },
+  sessionMedium: { from: 'sessionSource', value: (source) => DIMENSION_VALUES.sessionMedium[DIMENSION_VALUES.sessionSource.indexOf(source)] ?? '(not set)' },
 };
 const DEFAULT_EVENTS = ['page_view', 'form_submit', 'file_download', 'video_start', 'video_complete', 'click'];
 const DONATION_EVENTS = ['donation_page_view', 'donation_scheme_select', 'donation_details_complete', 'begin_checkout', 'donation_success', 'payment_failed'];
@@ -51,55 +71,158 @@ const RATIO_METRICS = new Set(['engagementRate', 'bounceRate', 'sessionKeyEventR
 const SECONDS_METRICS = new Set(['userEngagementDuration', 'averageSessionDuration']);
 const metricType = (m) => (RATIO_METRICS.has(m) ? 'TYPE_FLOAT' : SECONDS_METRICS.has(m) ? 'TYPE_SECONDS' : 'TYPE_INTEGER');
 
-function value(metric, index, rangeFactor) {
-  if (RATIO_METRICS.has(metric)) return String(Math.min(0.95, 0.3 + index * 0.1) * (metric.includes('PerSession') || metric.endsWith('PerUser') ? 4 : 1));
-  if (SECONDS_METRICS.has(metric)) return String(Math.round((1200 + index * 300) * rangeFactor));
-  return String(Math.round((100 + index * 37 + metric.length) * rangeFactor));
+// --- Synthetic value model ---------------------------------------------------------------
+//
+// One deterministic "volume" per row (sessions in the row), from which every
+// metric of that row is derived, so a row is internally consistent:
+// engaged sessions never exceed sessions, bounce rate = 1 - engagement rate,
+// active users <= total users, key events come only from events marked as key
+// events. A dimension's values split the period's volume by fixed shares, so
+// the rows of a breakdown add up to the unbroken total, and a filter on a
+// field the report is not broken down by scales the total by the matching
+// values' share. Values are synthetic: they show behaviour, not real traffic.
+
+const PERIOD_VOLUME = 1000;
+const REALTIME_VOLUME = 40;
+const PREVIOUS_FACTOR = 0.8;
+
+const valuesFor = (dimension, eventNames, overrides = {}) => (dimension === 'eventName' ? eventNames : overrides[dimension] || DIMENSION_VALUES[dimension]);
+function shareOf(dimension, valueText, eventNames, overrides) {
+  const list = valuesFor(dimension, eventNames, overrides);
+  if (!list) return 1;
+  const index = list.indexOf(valueText);
+  if (index < 0) return 0;
+  const weights = list.map((_, k) => 1 / (k + 1));
+  return weights[index] / weights.reduce((a, b) => a + b, 0);
+}
+// Small, stable variation per row (so different breakdowns do not repeat
+// the same rates).
+function variation(text) {
+  let h = 0;
+  for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  return h % 7;
 }
 
-// Evaluates a GA4 FilterExpression against one row's dimension values.
-// Fields the row does not carry are treated as matching (they restrict the
-// rows Google aggregates, which this mock does not model).
-function matches(expr, dims) {
-  if (!expr) return true;
-  if (expr.andGroup) return expr.andGroup.expressions.every((e) => matches(e, dims));
-  const f = expr.filter;
-  if (!f || !(f.fieldName in dims)) return true;
-  const v = dims[f.fieldName];
-  if (f.inListFilter) return f.inListFilter.values.includes(v);
-  if (f.stringFilter) return f.stringFilter.matchType === 'BEGINS_WITH' ? v.startsWith(f.stringFilter.value) : v === f.stringFilter.value;
+function compare(actual, expected, caseSensitive) {
+  return caseSensitive ? actual === expected : String(actual).toLowerCase() === String(expected).toLowerCase();
+}
+function filterAccepts(filter, v) {
+  if (filter.inListFilter) return filter.inListFilter.values.some((x) => compare(v, x, filter.inListFilter.caseSensitive !== false));
+  if (filter.stringFilter) {
+    const { matchType, value: expected, caseSensitive } = filter.stringFilter;
+    if (matchType === 'BEGINS_WITH') return caseSensitive === false ? String(v).toLowerCase().startsWith(String(expected).toLowerCase()) : String(v).startsWith(expected);
+    return compare(v, expected, caseSensitive === true);
+  }
   return true;
 }
+const conditionsOf = (expr) => (!expr ? [] : expr.andGroup ? expr.andGroup.expressions.flatMap(conditionsOf) : expr.filter ? [expr.filter] : []);
+
+// Row filter for fields the row carries; returns the volume factor for
+// fields it does not carry (the share of that field's values that match).
+function filterWeight(expr, dims, eventNames, overrides) {
+  let weight = 1;
+  for (const f of conditionsOf(expr)) {
+    if (f.fieldName in dims) {
+      if (!filterAccepts(f, dims[f.fieldName])) return 0;
+      continue;
+    }
+    const list = valuesFor(f.fieldName, eventNames, overrides);
+    if (!list) continue;
+    weight *= list.filter((v) => filterAccepts(f, v)).reduce((sum, v) => sum + shareOf(f.fieldName, v, eventNames, overrides), 0);
+  }
+  return weight;
+}
+
+function metricValue(metric, { volume, vary, dims, eventNames, keyEvents }) {
+  const engagementRate = 0.62 - vary * 0.03;
+  const sessions = volume;
+  const eventCount = volume * 6;
+  const isEventRow = 'eventName' in dims;
+  const keyShare = isEventRow ? (keyEvents.has(dims.eventName) ? 1 : 0) : eventNames.filter((e) => keyEvents.has(e)).reduce((s, e) => s + shareOf('eventName', e, eventNames), 0);
+  const keyEventCount = eventCount * keyShare;
+  const activeUsers = volume * 0.75;
+  switch (metric) {
+    case 'sessions': return sessions;
+    case 'totalUsers': return volume * 0.8;
+    case 'activeUsers': return activeUsers;
+    case 'newUsers': return volume * 0.45;
+    case 'engagedSessions': return sessions * engagementRate;
+    case 'screenPageViews': return volume * 2.4;
+    case 'eventCount': return eventCount;
+    case 'keyEvents': return keyEventCount;
+    case 'engagementRate': return engagementRate;
+    case 'bounceRate': return 1 - engagementRate;
+    case 'sessionKeyEventRate': return keyShare > 0 ? Math.min(1, 0.04 + vary * 0.005) : 0;
+    case 'userKeyEventRate': return keyShare > 0 ? Math.min(1, 0.05 + vary * 0.005) : 0;
+    case 'screenPageViewsPerSession': return 2.4;
+    case 'sessionsPerUser': return 1 / 0.75;
+    case 'eventCountPerUser': return 6 / 0.8;
+    case 'userEngagementDuration': return activeUsers * (45 + vary * 5);
+    case 'averageSessionDuration': return 90 + vary * 7;
+    default: return volume * 0.1;
+  }
+}
+const formatMetric = (metric, raw) => (RATIO_METRICS.has(metric) ? String(Math.round(raw * 10000) / 10000) : String(Math.max(0, Math.round(raw))));
+
+// Every day of the requested range, oldest first (the range is never exceeded).
+function daysOf(range) {
+  if (!range?.startDate || !range?.endDate) return DIMENSION_VALUES.date;
+  const out = [];
+  for (let t = Date.parse(`${range.startDate}T00:00:00Z`); t <= Date.parse(`${range.endDate}T00:00:00Z`); t += 86400000) {
+    out.push(new Date(t).toISOString().slice(0, 10).replace(/-/g, ''));
+  }
+  return out;
+}
+const dayWave = (i) => 0.75 + 0.05 * ((i * 7) % 11);
 
 function report(body, { realtime = false, options = {} } = {}) {
   const dims = (body.dimensions || []).map((d) => d.name);
   const metrics = (body.metrics || []).map((m) => m.name);
-  // Dates: the first three days of the requested range (as Google would return).
-  const first = body.dateRanges?.[0]?.startDate;
-  const dates = first ? [0, 1, 2].map((i) => new Date(Date.parse(`${first}T00:00:00Z`) + i * 86400000).toISOString().slice(0, 10).replace(/-/g, '')) : DIMENSION_VALUES.date;
-  const values = { ...DIMENSION_VALUES, date: dates, eventName: options.events || DEFAULT_EVENTS };
+  const eventNames = options.events || DEFAULT_EVENTS;
+  const keyEvents = new Set(options.keyEvents || []);
   const ranges = realtime ? [{ name: null }] : body.dateRanges || [];
   const multi = ranges.length > 1;
   const emptyDims = options.emptyDimensions || [];
+  // options.dimensionValues replaces the values of the named dimensions.
+  const overrides = options.dimensionValues || {};
+  const independent = dims.filter((d) => !(DERIVED_DIMENSIONS[d] && dims.includes(DERIVED_DIMENSIONS[d].from)));
   const rows = [];
-  const combos = dims.reduce((acc, d) => acc.flatMap((prefix) => (values[d] || ['(not set)']).map((v) => [...prefix, v])), [[]]);
+  let rowCount = 0;
+  // Days without any row (GA4 omits days whose metrics are all zero).
+  const missingDates = new Set(options.missingDates || []);
   ranges.forEach((range, r) => {
     if (dims.some((d) => emptyDims.includes(d))) return;
-    combos
-      .filter((combo) => matches(body.dimensionFilter, Object.fromEntries(dims.map((d, i) => [d, combo[i]]))))
-      .slice(0, body.limit || 250)
-      .forEach((combo, i) => {
-        rows.push({
-          dimensionValues: [...combo.map((v) => ({ value: v })), ...(multi ? [{ value: range.name }] : [])],
-          metricValues: metrics.map((m) => ({ value: value(m, i, r === 0 ? 1 : 0.8) })),
-        });
+    const days = daysOf(realtime ? null : range).filter((d) => !dims.includes('date') || !missingDates.has(d));
+    const values = { ...DIMENSION_VALUES, ...overrides, date: days, eventName: eventNames };
+    const combos = independent.reduce((acc, d) => acc.flatMap((prefix) => (values[d] || ['(not set)']).map((v) => [...prefix, v])), [[]]);
+    const matching = [];
+    for (const combo of combos) {
+      const byName = Object.fromEntries(independent.map((d, i) => [d, combo[i]]));
+      for (const d of dims) if (!(d in byName)) byName[d] = DERIVED_DIMENSIONS[d].value(byName[DERIVED_DIMENSIONS[d].from]);
+      const weight = filterWeight(body.dimensionFilter, byName, eventNames, overrides);
+      if (weight <= 0) continue;
+      let volume = (realtime ? REALTIME_VOLUME : PERIOD_VOLUME) * weight * (r === 0 ? 1 : PREVIOUS_FACTOR);
+      for (const d of independent) {
+        if (d === 'date') volume *= dayWave(days.indexOf(byName.date)) / days.length;
+        else volume *= shareOf(d, byName[d], eventNames, overrides);
+      }
+      if (volume <= 0) continue;
+      matching.push({ byName, volume });
+    }
+    rowCount += matching.length;
+    matching.slice(0, body.limit || 250).forEach(({ byName, volume }) => {
+      const vary = variation(dims.map((d) => byName[d]).join('|'));
+      rows.push({
+        dimensionValues: [...dims.map((d) => ({ value: byName[d] })), ...(multi ? [{ value: range.name }] : [])],
+        metricValues: metrics.map((m) => ({ value: formatMetric(m, metricValue(m, { volume, vary, dims: byName, eventNames, keyEvents })) })),
       });
+    });
   });
   return {
     dimensionHeaders: [...dims.map((name) => ({ name })), ...(multi ? [{ name: 'dateRange' }] : [])],
     metricHeaders: metrics.map((name) => ({ name, type: metricType(name) })),
     rows,
-    rowCount: rows.length,
+    rowCount,
     metadata: { currencyCode: 'INR', timeZone: 'Asia/Kolkata', ...(options.thresholded ? { subjectToThresholding: true } : {}), ...(options.otherRow ? { dataLossFromOtherRow: true } : {}) },
     propertyQuota: { tokensPerHour: { consumed: 10, remaining: options.remainingTokens ?? 39000 } },
   };
@@ -151,8 +274,8 @@ const json = (status, body) => new Response(JSON.stringify(body), { status, head
 
 // Returns { transport, calls, options }. `options` can be changed between
 // requests: failStatus, failTimes, hang, thresholded, otherRow,
-// emptyDimensions, remainingTokens, events, keyEvents, customDimensions,
-// metadataFails.
+// emptyDimensions, missingDates (YYYYMMDD days without rows), remainingTokens,
+// events, keyEvents, customDimensions, metadataFails, searchQueries.
 export function createGoogleMock(initial = {}) {
   const calls = [];
   const options = { ...initial };
@@ -189,9 +312,43 @@ export function createGoogleMock(initial = {}) {
     }
     if (u.includes('/searchAnalytics/query')) {
       const dims = body.dimensions || [];
-      if (!dims.length) return json(200, { rows: [{ keys: [], clicks: 120, impressions: 3400, ctr: 0.0353, position: 8.2 }], responseAggregationType: 'byProperty' });
-      const sc = { query: ['sanskrit grammar', 'learn sanskrit'], page: ['https://example.org/', 'https://example.org/media/blog/x'], country: ['ind', 'usa'], device: ['MOBILE', 'DESKTOP'], date: ['2026-12-01', '2026-12-02'], searchAppearance: ['WEB'] };
-      const rows = (sc[dims[0]] || ['x']).map((k, i) => ({ keys: [k], clicks: 12 - i, impressions: 340 - i * 10, ctr: (12 - i) / (340 - i * 10), position: 8.2 + i }));
+      // Device and page filters: rows of the filtered dimension are kept or
+      // dropped; other reports are scaled by the matching share.
+      const scFilters = (body.dimensionFilterGroups || []).flatMap((g) => g.filters || []);
+      const deviceShare = { MOBILE: 0.6, DESKTOP: 0.35, TABLET: 0.05 };
+      const keep = (dim, key) => scFilters.every((f) => f.dimension !== dim || (f.operator === 'contains' ? String(key).includes(f.expression) : String(key).toUpperCase() === String(f.expression).toUpperCase()));
+      const scale = scFilters.reduce((s, f) => (dims.includes(f.dimension) ? s : s * (f.dimension === 'device' ? deviceShare[String(f.expression).toUpperCase()] ?? 0 : 0.3)), 1);
+      if (!dims.length) {
+        const clicks = Math.round(120 * scale);
+        const impressions = Math.round(3400 * scale);
+        // CTR and position are Google's own totals (fixed here), never derived from rows.
+        // options.noSearchTotals: Google returns no totals row (no data for the period).
+        return json(200, { rows: scale > 0 && !options.noSearchTotals ? [{ keys: [], clicks, impressions, ctr: 0.0353, position: 8.2 }] : [], responseAggregationType: 'byProperty' });
+      }
+      // Daily rows: every day of the range except the last two days before
+      // today, which Search Console has not finalised yet.
+      const lagLimit = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+      const days = [];
+      if (body.startDate && body.endDate) {
+        for (let t = Date.parse(`${body.startDate}T00:00:00Z`); t <= Date.parse(`${body.endDate}T00:00:00Z`); t += 86400000) {
+          const d = new Date(t).toISOString().slice(0, 10);
+          if (d < lagLimit) days.push(d);
+        }
+      }
+      const sc = { query: ['sanskrit grammar', 'learn sanskrit'], page: ['https://example.org/', 'https://example.org/media/blog/x'], country: ['ind', 'usa'], device: ['MOBILE', 'DESKTOP'], date: days, searchAppearance: ['WEB'] };
+      // options.searchQueries replaces the default query rows ([{ query, clicks, impressions, position }]).
+      if (dims[0] === 'query' && Array.isArray(options.searchQueries)) {
+        const rows = scale > 0 ? options.searchQueries.map((q) => ({ keys: [q.query], clicks: q.clicks, impressions: q.impressions, ctr: q.impressions ? q.clicks / q.impressions : 0, position: q.position })) : [];
+        return json(200, { rows, responseAggregationType: 'byPage' });
+      }
+      const rows = (sc[dims[0]] || ['x'])
+        .filter((k) => keep(dims[0], k))
+        .map((k, i) => {
+          const c = Math.max(0, Math.round((12 - (i % 5)) * scale));
+          const imp = Math.max(1, Math.round((340 - (i % 5) * 10) * scale));
+          return { keys: [k], clicks: c, impressions: imp, ctr: c / imp, position: 8.2 + (i % 5) };
+        })
+        .filter(() => scale > 0);
       return json(200, { rows, responseAggregationType: 'byPage' });
     }
     if (u.endsWith('/sitemaps')) {

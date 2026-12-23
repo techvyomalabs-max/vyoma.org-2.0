@@ -46,7 +46,8 @@ test('the shell keeps the existing navigation for core administrators and adds d
   assert.match(shell, /coreDepartmentNavFor\(profile\)/);
   assert.match(shell, /\{ type: 'link', href: '\/admin\/users', label: 'Users', Icon: UsersIcon, roles: \['super_admin'\] \}/, 'existing Users entry unchanged');
   assert.match(shell, /\{ type: 'link', href: '\/admin\/audit-logs', label: 'Audit Logs', Icon: AuditIcon, roles: \['super_admin'\] \}/);
-  assert.match(shell, /<main className="min-w-0 flex-1 overflow-y-auto bg-sky-tint">\{children\}<\/main>/, 'layout structure unchanged');
+  // relative: positioned so screen-reader-only content stays inside the scroll area (adminShellLayout.test.mjs).
+  assert.match(shell, /<main className="relative min-w-0 flex-1 overflow-y-auto bg-sky-tint">\{children\}<\/main>/, 'layout structure unchanged apart from positioning');
 });
 
 test('the session profile comes from GET /auth/me and is never persisted in browser storage', () => {
@@ -162,7 +163,8 @@ test('implemented analytics modules render the analytics API; the others show no
   assert.match(page, /is not connected/);
   assert.doesNotMatch(page, /apiFetch|fetch\(/, 'the page itself fetches nothing');
   const view = code('components/admin/analytics/AnalyticsModuleView.jsx');
-  assert.match(view, /apiFetch\(\`\/admin\/analytics\/modules\/\$\{moduleKey\}\$\{query\}\`\)/);
+  // The report query, plus refresh=1 only for a manual refresh (refreshQuery in lib/analyticsView.js).
+  assert.match(view, /apiFetch\(\`\/admin\/analytics\/modules\/\$\{moduleKey\}\$\{refreshQuery\(query, fresh\)\}\`\)/);
   assert.match(view, /data\?\.state === 'not-connected'/);
   assert.match(view, /No analytics figures are shown/);
   assert.doesNotMatch(view, /Math\.random|mock|fixture/i, 'no fabricated figures in production code');

@@ -4,6 +4,7 @@ import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { submitForm } from '@/services/formService';
 import { resolveContactSuccessContent } from './contactSuccessContent.mjs';
+import { trackContactModalSuccess } from '@/components/analytics/formTracking.mjs';
 
 const field =
   'w-full font-sans text-base px-3.5 py-2.5 rounded-sm border border-[var(--border-subtle)] text-charcoal box-border';
@@ -104,7 +105,10 @@ export function ContactForm({ subject = 'General inquiry', showRoleBanner = fals
 
     setPending(true);
     try {
-      await submitForm('contact', { values: { ...values, subject } });
+      const result = await submitForm('contact', { values: { ...values, subject } });
+      // Only after the server accepted the submission; sends the form type
+      // and enquiry category only, never the form contents.
+      trackContactModalSuccess(subject, result);
       setSubmitted(true);
     } catch {
       setSubmitError('Something went wrong. Please try again.');

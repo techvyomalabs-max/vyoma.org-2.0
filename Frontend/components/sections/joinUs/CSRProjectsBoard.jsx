@@ -5,6 +5,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
 import { submitForm } from '@/services/formService';
+import { trackCsrEnquirySuccess } from '@/components/analytics/formTracking.mjs';
 
 const FLAGSHIP_NAME = 'SSS Experience Center – Vyoma HQ';
 
@@ -241,10 +242,13 @@ export function CSRProjectsBoard({ projects: projectsInput }) {
       // shared {name, email, message} requirement (forms.controller.js) —
       // this form's "Comment / Message" field maps to `message` so it
       // satisfies that check; `comment` alone would 422.
-      await submitForm('csr-enquiry', {
+      const result = await submitForm('csr-enquiry', {
         values: { ...fields, name: fields.name.trim(), message: fields.comment, projectOfInterest: selected },
         sourceUrl: typeof window !== 'undefined' ? window.location.href : undefined,
       });
+      // Only after the server accepted the enquiry: contact_form_submit with
+      // enquiry_category 'csr'; never the form contents.
+      trackCsrEnquirySuccess(result);
       setStatus('sent');
       setFields({ name: '', email: '', organisation: '', mobile: '', comment: '' });
       setSelected('');

@@ -125,7 +125,12 @@ export function createAnalyticsCache({ maxEntries = 200, ttlMs = 600000, now = (
 // request waits (in order) up to `waitMs` for a free slot; beyond that, or
 // over the per-minute cap or during a cool-down, it fails fast with
 // ANALYTICS_QUOTA_EXHAUSTED.
-export function createQuotaGuard({ maxConcurrent = 8, maxPerMinute = 120, reserveTokens = 500, waitMs = 5000, now = () => Date.now() } = {}) {
+//
+// Fresh figures on request (the dashboard's Refresh) may start only while less
+// than `refreshShare` of the minute's requests are used, so ordinary report
+// loading always keeps the rest of the minute: refreshes never lock other
+// administrators out of the dashboards.
+export function createQuotaGuard({ maxConcurrent = 8, maxPerMinute = 120, reserveTokens = 500, waitMs = 5000, refreshShare = 0.5, now = () => Date.now() } = {}) {
   let active = 0;
   const waiters = [];
   const acquire = () =>
@@ -144,15 +149,29 @@ export function createQuotaGuard({ maxConcurrent = 8, maxPerMinute = 120, reserv
   let windowStart = now();
   let inWindow = 0;
   const refuse = (ms) => new AnalyticsError('ANALYTICS_QUOTA_EXHAUSTED', 'The analytics quota is used up for now. Try again later.', { status: 429, retryAfterMs: ms });
+  const rollWindow = (t) => {
+    if (t - windowStart >= 60000) {
+      windowStart = t;
+      inWindow = 0;
+    }
+  };
+  // Time until the current one-minute window ends (at least one second).
+  const untilWindowEnds = (t) => Math.max(1000, windowStart + 60000 - t);
   return {
+    // Called once before a refresh report is built.
+    admitRefresh() {
+      const t = now();
+      if (t < coolDownUntil) throw refuse(coolDownUntil - t);
+      rollWindow(t);
+      if (inWindow >= Math.floor(maxPerMinute * refreshShare)) {
+        throw new AnalyticsError('ANALYTICS_REFRESH_DEFERRED', 'Fresh figures are paused for a moment so the dashboards stay available.', { status: 429, retryAfterMs: untilWindowEnds(t) });
+      }
+    },
     async run(task) {
       const t = now();
       if (t < coolDownUntil) throw refuse(coolDownUntil - t);
-      if (t - windowStart >= 60000) {
-        windowStart = t;
-        inWindow = 0;
-      }
-      if (inWindow >= maxPerMinute) throw refuse(1000);
+      rollWindow(t);
+      if (inWindow >= maxPerMinute) throw refuse(untilWindowEnds(t));
       inWindow += 1;
       if (active >= maxConcurrent) await acquire(); // slot handed over by release()
       else active += 1;

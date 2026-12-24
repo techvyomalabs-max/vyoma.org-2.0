@@ -33,7 +33,8 @@ export async function getSettings(req, res, next) {
 }
 
 // GET /api/v1/public/settings — Phase D. Public pages (Contact/Donate) need
-// socialLinks/donationBankDetails/financeContactEmail; this deliberately
+// socialLinks/donationBankDetails/financeContactEmail (never the internal
+// contactInboxEmail -- see PUBLIC_KEYS); this deliberately
 // returns ONLY the PUBLIC_KEYS allowlist, never the full document, so
 // nothing here depends on every field in this model staying non-sensitive
 // forever.

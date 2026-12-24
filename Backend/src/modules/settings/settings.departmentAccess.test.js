@@ -293,7 +293,7 @@ test('Admin and Super Admin keep the existing full read, update and validation b
 test('public settings response is unchanged in shape and reflects authorised updates only', async () => {
   const before = await call(null, 'GET', '/public/settings');
   assert.equal(before.status, 200);
-  assert.deepEqual(Object.keys(before.body.data).sort(), ['contactInboxEmail', 'donationBankDetails', 'financeContactEmail', 'socialLinks']);
+  assert.deepEqual(Object.keys(before.body.data).sort(), ['donationBankDetails', 'financeContactEmail', 'socialLinks']); // contactInboxEmail is admin-only (QA Bug 4)
   assert.ok(!('maintenanceMode' in before.body.data));
   await put('marketing', { socialLinks: { linkedin: LINKEDIN } });
   await put('finance', { donationBankDetails: { indiaBankName: 'Refused' } });

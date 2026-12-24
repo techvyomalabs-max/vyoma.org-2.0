@@ -254,17 +254,33 @@ test('GET /public/settings requires no authentication', async () => {
   assert.equal(body.success, true);
 });
 
-test('GET /public/settings exposes only the PUBLIC_KEYS allowlist, never maintenanceMode', async () => {
+test('GET /public/settings exposes only the PUBLIC_KEYS allowlist, never maintenanceMode or the internal contact inbox', async () => {
   const { body } = await getPublicSettings();
-  assert.deepEqual(Object.keys(body.data).sort(), ['contactInboxEmail', 'donationBankDetails', 'financeContactEmail', 'socialLinks'].sort());
+  assert.deepEqual(Object.keys(body.data).sort(), ['donationBankDetails', 'financeContactEmail', 'socialLinks'].sort());
   assert.equal('maintenanceMode' in body.data, false);
+  assert.equal('contactInboxEmail' in body.data, false);
 });
 
-test('GET /public/settings reflects a value written through the admin PUT endpoint', async () => {
+test('GET /public/settings reflects a public value written through the admin PUT endpoint', async () => {
   const user = await createTestUser({ email: 'settings-public-reflects@example.test', roleKey: 'admin' });
   const token = signAccessToken(user, adminRole);
-  await putAdminSettings(token, { contactInboxEmail: 'public-check@vyoma.org' });
+  await putAdminSettings(token, { financeContactEmail: 'public-check@vyoma.org' });
 
   const { body } = await getPublicSettings();
-  assert.equal(body.data.contactInboxEmail, 'public-check@vyoma.org');
+  assert.equal(body.data.financeContactEmail, 'public-check@vyoma.org');
+});
+
+// QA Bug 4: the internal contact-form inbox is admin-only data.
+test('QA Bug 4: an internal contact inbox saved by an admin is never returned by the unauthenticated public endpoint, but stays readable to the admin', async () => {
+  const user = await createTestUser({ email: 'settings-inbox-private@example.test', roleKey: 'admin' });
+  const token = signAccessToken(user, adminRole);
+  await putAdminSettings(token, { contactInboxEmail: 'private.person@example.test' });
+
+  const { res, body } = await getPublicSettings();
+  assert.equal(res.status, 200);
+  assert.equal('contactInboxEmail' in body.data, false);
+  assert.doesNotMatch(JSON.stringify(body), /private\.person@example\.test/);
+
+  const admin = await getAdminSettings(token);
+  assert.equal(admin.body.data.contactInboxEmail, 'private.person@example.test');
 });

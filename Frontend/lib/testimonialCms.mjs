@@ -21,6 +21,7 @@
 // instead of only after a round-trip.
 import { isSafeAbsoluteVideoUrl } from './videoTestimonial.js';
 import { isUsableImageUrl } from './testimonialImage.js';
+import { childConsentFlagsError } from './childConsent.mjs';
 
 // QA Bug 19 Stage 5B final safety correction — exactly two tiers remain,
 // both standard, dependency-free Web Crypto APIs (never an npm package):
@@ -274,6 +275,9 @@ function validateTestimonialItemFormat(item, i, { allowedTypes, label }) {
   if (item.active !== undefined && typeof item.active !== 'boolean') {
     return `${label} ${i + 1}: active must be true or false.`;
   }
+  // QA Bug 2 -- mirrors the Backend rule exactly.
+  const childConsentError = childConsentFlagsError(item, `${label} ${i + 1}`);
+  if (childConsentError) return childConsentError;
   if (item.quote !== undefined && item.quote !== null && typeof item.quote !== 'string') {
     return `${label} ${i + 1}: quote must be text.`;
   }

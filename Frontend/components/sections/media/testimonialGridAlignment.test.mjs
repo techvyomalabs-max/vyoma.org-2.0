@@ -33,7 +33,7 @@ test('testimonial cards size to their own content: CSS-column masonry, no stretc
 
 test('TestimonialCard already correctly omits the entire text container for an image-only testimonial with no name/role/quote -- confirms the fix target was grid alignment, not card content', () => {
   assert.match(cardSource, /const hasInfo = Boolean\(item\.name \|\| item\.role \|\| item\.quote\);/);
-  assert.match(cardSource, /\{hasInfo && \(/);
+  assert.match(cardSource, /\{\(hasInfo \|\| showConsentNotice\) && \(/); // QA Bug 2: or a verified consent notice
 });
 
 test('image-only cards still show the complete, uncropped photo (SmartImage\'s default fit="contain") -- unchanged by this fix', () => {

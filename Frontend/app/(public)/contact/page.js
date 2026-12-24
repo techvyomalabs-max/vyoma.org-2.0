@@ -3,6 +3,7 @@ import { getPublicSettings } from '@/services/settingsService';
 import { PageHero } from '@/components/sections/PageHero';
 import { ContactPageForm } from '@/components/sections/contact/ContactPageForm';
 import { pageMetadata } from '@/lib/seo';
+import { PUBLIC_CONTACT_EMAIL } from '@/lib/publicContact';
 
 const SOCIAL_ICON_PATH = {
   linkedin:
@@ -169,22 +170,23 @@ export default async function ContactPage() {
                   <h2 className="mt-2.5 font-display text-2xl font-semibold text-white">Contact details</h2>
 
                   <div className="mt-5 flex flex-col gap-3.5">
-                    {settings.contactInboxEmail && (
-                      <a
-                        href={`mailto:${settings.contactInboxEmail}`}
-                        className="group flex items-start gap-3.5 rounded-xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm transition-colors hover:border-amber-gold/50 hover:bg-white/15"
-                      >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-gold/40 bg-white/10 text-amber-gold">
-                          <MailIcon />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="font-sans text-[11px] font-bold uppercase tracking-wider text-sky-mist/80">Email</div>
-                          <div className="mt-0.5 truncate font-sans text-sm font-semibold text-white group-hover:text-amber-gold sm:text-base">
-                            {settings.contactInboxEmail}
-                          </div>
+                    {/* QA Bug 4: the public address is the confirmed
+                        organisational email, never Settings.contactInboxEmail
+                        (the internal form recipient) -- see lib/publicContact.js. */}
+                    <a
+                      href={`mailto:${PUBLIC_CONTACT_EMAIL}`}
+                      className="group flex items-start gap-3.5 rounded-xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm transition-colors hover:border-amber-gold/50 hover:bg-white/15"
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-gold/40 bg-white/10 text-amber-gold">
+                        <MailIcon />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-sans text-[11px] font-bold uppercase tracking-wider text-sky-mist/80">Email</div>
+                        <div className="mt-0.5 truncate font-sans text-sm font-semibold text-white group-hover:text-amber-gold sm:text-base">
+                          {PUBLIC_CONTACT_EMAIL}
                         </div>
-                      </a>
-                    )}
+                      </div>
+                    </a>
 
                     <a
                       href={`tel:${PHONE}`}

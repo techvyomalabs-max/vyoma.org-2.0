@@ -11,6 +11,7 @@ import {
   applyRatingSelection,
   isTestimonialVisible,
 } from '@/lib/testimonialCms.mjs';
+import { ChildConsentFields } from '@/components/admin/cms/ChildConsentFields';
 
 const inputClass = 'w-full rounded-md border border-[var(--border-subtle)] px-2.5 py-1.5 font-sans text-sm text-charcoal';
 
@@ -108,6 +109,7 @@ export function TestimonialsFeaturedForm({ value, onChange }) {
               ))}
             </select>
           </div>
+          <ChildConsentFields item={item} onItemChange={onItemChange} />
           <textarea value={item.quote} onChange={(e) => onItemChange({ ...item, quote: e.target.value })} placeholder="Testimonial text" rows={3} className={inputClass} />
           <ImageField label="Profile photo (optional)" value={item.image} onChange={(image) => onItemChange({ ...item, image })} />
           </div>

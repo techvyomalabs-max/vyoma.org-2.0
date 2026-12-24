@@ -9,6 +9,7 @@ import { HeroCarousel } from '@/components/sections/home/HeroCarousel';
 import { ContactCta } from '@/components/sections/CtaButtons';
 import { pageMetadata } from '@/lib/seo';
 import { toActiveContentArray } from '@/lib/contentArrays';
+import { ChildConsentNotice } from '@/components/sections/media/ChildConsentNotice';
 
 const active = (items) => toActiveContentArray(items);
 
@@ -337,26 +338,31 @@ export default async function HomePage() {
                   </svg>
                   <p className="font-sans text-[15px] leading-relaxed text-charcoal/90">{t.quote}</p>
                 </div>
-                <div className="mt-6 flex items-center gap-3.5 border-t border-[var(--border-subtle)] pt-4">
-                  {t.image?.url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={t.image.url}
-                      alt={t.image.alt || t.name}
-                      className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-[var(--border-subtle)]"
-                    />
-                  ) : (
-                    <div
-                      aria-hidden="true"
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-mist font-display text-sm font-semibold text-vyoma-blue-deep"
-                    >
-                      {getInitials(t.name)}
+                <div>
+                  <div className="mt-6 flex items-center gap-3.5 border-t border-[var(--border-subtle)] pt-4">
+                    {t.image?.url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={t.image.url}
+                        alt={t.image.alt || t.name}
+                        className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-[var(--border-subtle)]"
+                      />
+                    ) : (
+                      <div
+                        aria-hidden="true"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-mist font-display text-sm font-semibold text-vyoma-blue-deep"
+                      >
+                        {getInitials(t.name)}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="font-display text-[15px] font-semibold text-vyoma-blue-deep">{t.name}</div>
+                      <div className="font-sans text-xs leading-snug text-charcoal/75">{t.role}</div>
                     </div>
-                  )}
-                  <div className="min-w-0">
-                    <div className="font-display text-[15px] font-semibold text-vyoma-blue-deep">{t.name}</div>
-                    <div className="font-sans text-xs leading-snug text-charcoal/75">{t.role}</div>
                   </div>
+                  {/* QA Bug 2: shown only for a child testimonial with verified
+                      parental consent (lib/childConsent.mjs). */}
+                  <ChildConsentNotice item={t} className="mt-3" />
                 </div>
               </article>
             ))}

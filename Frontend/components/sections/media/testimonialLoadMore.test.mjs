@@ -295,3 +295,4 @@ test('a mixed text/video/image collection (with some entries explicitly inactive
   assert.equal(visibleCount, 5);
   assert.equal(hasMoreTestimonials(active, visibleCount), false);
 });
+

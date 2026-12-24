@@ -162,6 +162,25 @@ function validateImageRef(ref, label) {
   return null;
 }
 
+// QA Bug 2 -- children's testimonials. Two separate optional booleans set
+// by an administrator from management-confirmed records: isChildTestimonial
+// and parentalConsentVerified. The public consent notice is shown only when
+// both are true. Absent flags are valid (every legacy item); consent can
+// never be recorded on a testimonial not marked as a child testimonial.
+// Mirrored by Frontend/lib/childConsent.mjs (childConsentFlagsError).
+function childConsentFlagsError(item, prefix) {
+  if (item.isChildTestimonial !== undefined && typeof item.isChildTestimonial !== 'boolean') {
+    return `${prefix}: child testimonial must be true or false.`;
+  }
+  if (item.parentalConsentVerified !== undefined && typeof item.parentalConsentVerified !== 'boolean') {
+    return `${prefix}: parental consent verified must be true or false.`;
+  }
+  if (item.parentalConsentVerified === true && item.isChildTestimonial !== true) {
+    return `${prefix}: parental consent can only be recorded for a testimonial marked as a child testimonial.`;
+  }
+  return null;
+}
+
 // Tier A — run on every item regardless of legacy/new/modified status.
 function validateTestimonialItemFormat(item, i, { allowedTypes, label }) {
   if (!isPlainObject(item)) return `${label} ${i + 1} is malformed.`;
@@ -188,6 +207,8 @@ function validateTestimonialItemFormat(item, i, { allowedTypes, label }) {
   if (item.active !== undefined && typeof item.active !== 'boolean') {
     return `${label} ${i + 1}: active must be true or false.`;
   }
+  const childConsentError = childConsentFlagsError(item, `${label} ${i + 1}`);
+  if (childConsentError) return childConsentError;
   if (item.quote !== undefined && item.quote !== null && typeof item.quote !== 'string') {
     return `${label} ${i + 1}: quote must be text.`;
   }

@@ -69,4 +69,10 @@ export const ALLOWED_TOP_LEVEL_KEYS = ['contactInboxEmail', 'socialLinks', 'dona
 // read endpoint (GET /public/settings) — deliberately an explicit allowlist,
 // not "everything," so a future sensitive field added to this model doesn't
 // silently become public just by existing here.
-export const PUBLIC_KEYS = ['contactInboxEmail', 'socialLinks', 'donationBankDetails', 'financeContactEmail'];
+//
+// contactInboxEmail is deliberately NOT public (QA Bug 4): it is the
+// internal recipient for contact-form submissions and may be an
+// individual's inbox. The public site shows the organisational address
+// from Frontend/lib/publicContact.js instead. Admins still read and edit it
+// through the authenticated admin settings endpoints.
+export const PUBLIC_KEYS = ['socialLinks', 'donationBankDetails', 'financeContactEmail'];

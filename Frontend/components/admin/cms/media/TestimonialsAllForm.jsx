@@ -11,6 +11,7 @@ import {
   applyRatingSelection,
   isTestimonialVisible,
 } from '@/lib/testimonialCms.mjs';
+import { ChildConsentFields } from '@/components/admin/cms/ChildConsentFields';
 
 const inputClass = 'w-full rounded-md border border-[var(--border-subtle)] px-2.5 py-1.5 font-sans text-sm text-charcoal';
 
@@ -144,6 +145,7 @@ export function TestimonialsAllForm({ value, onChange }) {
               </option>
             ))}
           </select>
+          <ChildConsentFields item={item} onItemChange={onItemChange} />
 
           {item.type === 'text' && (
             <>

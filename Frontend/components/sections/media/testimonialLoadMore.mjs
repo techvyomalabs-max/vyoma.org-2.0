@@ -52,3 +52,4 @@ export function hasMoreTestimonials(items, visibleCount) {
 export function nextVisibleCount(visibleCount, itemsLength, increment = LOAD_MORE_INCREMENT) {
   return Math.min(visibleCount + increment, itemsLength);
 }
+

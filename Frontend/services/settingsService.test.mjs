@@ -24,7 +24,7 @@ const { getPublicSettings } = await import('./settingsService.js');
 test('explicit development mock mode: returns the safe, empty mock shape (preserved for local dev/testing)', async () => {
   setEnv({ NODE_ENV: 'development', NEXT_PUBLIC_API_BASE_URL: undefined });
   const settings = await getPublicSettings();
-  assert.deepEqual(settings, { contactInboxEmail: null, socialLinks: {}, donationBankDetails: {}, financeContactEmail: null });
+  assert.deepEqual(settings, { socialLinks: {}, donationBankDetails: {}, financeContactEmail: null });
 });
 
 test('production with missing API configuration: throws a clear error instead of silently returning mock settings', async () => {
@@ -40,10 +40,10 @@ test('valid production API configuration: performs a real fetch and returns real
   const calls = [];
   global.fetch = async (url) => {
     calls.push(url);
-    return { ok: true, status: 200, json: async () => ({ success: true, data: { contactInboxEmail: 'real@vyoma.org', socialLinks: { facebook: 'https://facebook.com/vyoma' }, donationBankDetails: {}, financeContactEmail: null } }) };
+    return { ok: true, status: 200, json: async () => ({ success: true, data: { socialLinks: { facebook: 'https://facebook.com/vyoma' }, donationBankDetails: {}, financeContactEmail: null } }) };
   };
   const settings = await getPublicSettings();
-  assert.equal(settings.contactInboxEmail, 'real@vyoma.org');
+  assert.equal(settings.socialLinks.facebook, 'https://facebook.com/vyoma');
   assert.equal(calls[0], 'https://api.vyoma.org/api/v1/public/settings');
 });
 

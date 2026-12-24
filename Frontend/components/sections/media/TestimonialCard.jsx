@@ -2,6 +2,8 @@ import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
 import { SmartImage } from '@/components/common/SmartImage';
 import { resolveVideoTestimonialMedia } from '@/lib/videoTestimonial';
 import { isUsableImageUrl } from '@/lib/testimonialImage';
+import { showsChildConsentNotice } from '@/lib/childConsent.mjs';
+import { ChildConsentNotice } from './ChildConsentNotice';
 
 // QA Bug 19 Stage 5D — isUsableImageUrl moved out to lib/testimonialImage.js
 // (a plain, JSX-free, directly-importable module — see its own header
@@ -117,6 +119,7 @@ export function TestimonialCard({ item, featured = false }) {
               only when the CMS actually has one for this video testimonial
               -- never fabricated, never required. */}
           {item.quote && <p className="mt-2 font-sans text-sm italic text-charcoal">{item.quote}</p>}
+          <ChildConsentNotice item={item} className="mt-3" />
         </div>
       </div>
     );
@@ -141,6 +144,9 @@ export function TestimonialCard({ item, featured = false }) {
     // SmartImage/rendered as a link.
     const usableImageUrl = isUsableImageUrl(item.testimonialImage?.url) ? item.testimonialImage.url : null;
     const hasInfo = Boolean(item.name || item.role || item.quote);
+    // QA Bug 2: an image-only card with verified parental consent still
+    // needs a text area for the notice, even with no name/role/quote.
+    const showConsentNotice = showsChildConsentNotice(item);
     const imageMedia = (
       <div className="relative aspect-[4/3] border-b-[3px] border-b-amber-gold bg-sky-mist">
         {usableImageUrl ? (
@@ -167,11 +173,12 @@ export function TestimonialCard({ item, featured = false }) {
         ) : (
           imageMedia
         )}
-        {hasInfo && (
+        {(hasInfo || showConsentNotice) && (
           <div className="p-5">
             {item.name && <div className="font-sans text-base font-bold text-vyoma-blue">{item.name}</div>}
             {item.role && <div className="mt-1 font-sans text-sm text-charcoal">{item.role}</div>}
             {item.quote && <p className="mt-2 font-sans text-sm italic text-charcoal">{item.quote}</p>}
+            <ChildConsentNotice item={item} className={hasInfo ? 'mt-3' : ''} />
           </div>
         )}
       </div>
@@ -224,6 +231,7 @@ export function TestimonialCard({ item, featured = false }) {
           {item.role && <div className="mt-0.5 line-clamp-2 font-sans text-xs font-medium text-charcoal/75">{item.role}</div>}
         </div>
       </div>
+      <ChildConsentNotice item={item} className="mt-3" />
     </article>
   );
 }

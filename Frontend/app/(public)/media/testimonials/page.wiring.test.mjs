@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'page.js'), 'utf8');
+const masonrySource = fs.readFileSync(path.join(__dirname, '../../../../components/sections/media/TestimonialMasonry.jsx'), 'utf8');
 
 test('remains a Server Component: no "use client" directive, existing server-side getTestimonials() fetch is untouched', () => {
   assert.doesNotMatch(source, /^'use client';/);
@@ -36,8 +37,12 @@ test('both Featured and All Testimonials arrays are passed through the existing,
 });
 
 test('the Featured section renders activeFeatured directly via a plain, unconditional .map() -- no client-side state, independent of whatever the All Testimonials Load More interaction does', () => {
-  assert.match(source, /\{activeFeatured\.map\(\(item\) => \(/);
+  // Now rendered through the shared, server-compatible TestimonialMasonry
+  // (content-height layout); it maps every item unconditionally itself.
+  assert.match(source, /<TestimonialMasonry items=\{activeFeatured\} defaultType="text" featured \/>/);
   assert.doesNotMatch(source, /useState/, 'the Featured/server-rendered section must not need client state of its own');
+  assert.doesNotMatch(masonrySource, /useState|'use client'/, 'TestimonialMasonry must stay a plain server-compatible component');
+  assert.match(masonrySource, /\{items\.map\(\(item\) => \(/);
 });
 
 test('the All Testimonials section delegates to the isolated TestimonialsAllGrid Client Component, passing the already-active-filtered array', () => {
@@ -53,5 +58,5 @@ test('the "Submit your testimonial" CTA at the bottom of the page is unchanged',
 // All Testimonials grid -----------------------------------------------------
 
 test('QA Bug 19 Stage 5C: the Featured list key prefers the stable id over item.name', () => {
-  assert.match(source, /key=\{item\.id \?\? item\.name\}/);
+  assert.match(masonrySource, /key=\{item\.id \?\? item\.name\}/);
 });

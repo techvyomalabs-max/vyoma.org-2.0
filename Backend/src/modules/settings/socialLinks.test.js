@@ -133,7 +133,7 @@ test('historical unsafe stored links are never returned publicly, stay unchanged
   assert.equal(pub.status, 200);
   assert.deepEqual(pub.body.data.socialLinks, { linkedin: null, x: 'https://x.com/vyoma', youtube: null, instagram: null, facebook: null });
   assert.ok(!JSON.stringify(pub.body).includes('javascript:') && !JSON.stringify(pub.body).includes('data:text'));
-  assert.equal(pub.body.data.contactInboxEmail, 'inbox@example.test', 'other public fields unchanged');
+  assert.equal('contactInboxEmail' in pub.body.data, false, 'internal contact inbox is never public (QA Bug 4)');
   assert.deepEqual(pub.body.data.donationBankDetails, before.donationBankDetails);
   // The existing public read (findOneAndUpdate upsert, unchanged) refreshes
   // updatedAt; every stored value, including the unsafe links, is untouched.

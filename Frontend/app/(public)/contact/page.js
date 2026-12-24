@@ -90,25 +90,9 @@ export default async function ContactPage() {
               </div>
               <h2 className="font-display text-h2 font-semibold text-vyoma-blue-deep">How can we connect?</h2>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {settings.contactInboxEmail && (
-                <a
-                  href={`mailto:${settings.contactInboxEmail}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/15 bg-white px-3.5 py-1.5 font-sans text-xs font-bold text-vyoma-blue-deep shadow-sm transition-colors hover:border-vyoma-blue hover:bg-sky-mist"
-                >
-                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-vyoma-blue" />
-                  <span>{settings.contactInboxEmail}</span>
-                </a>
-              )}
-              <a
-                href={`tel:${PHONE}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/15 bg-white px-3.5 py-1.5 font-sans text-xs font-semibold text-teal shadow-sm transition-colors hover:border-vyoma-blue hover:bg-sky-mist"
-              >
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
-                <span>{PHONE}</span>
-              </a>
-            </div>
+            {/* The email/phone pill badges that used to sit here duplicated
+                the "Contact details" card below exactly; that card is the
+                single place these channels are shown. */}
           </div>
 
           <div className="grid items-start gap-7 lg:grid-cols-[1.15fr_0.85fr]">

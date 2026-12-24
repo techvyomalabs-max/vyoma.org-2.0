@@ -16,9 +16,19 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const gridSource = fs.readFileSync(path.join(__dirname, 'TestimonialsAllGrid.jsx'), 'utf8');
 const cardSource = fs.readFileSync(path.join(__dirname, 'TestimonialCard.jsx'), 'utf8');
+const masonrySource = fs.readFileSync(path.join(__dirname, 'TestimonialMasonry.jsx'), 'utf8');
+const featuredPageSource = fs.readFileSync(path.join(__dirname, '../../../app/(public)/media/testimonials/page.js'), 'utf8');
 
-test('the All Testimonials grid uses items-start so each card sizes to its own content height, not CSS Grid\'s default stretch-to-row-height', () => {
-  assert.match(gridSource, /<div className="grid items-start gap-6" style=\{\{ gridTemplateColumns: 'repeat\(auto-fit,minmax\(280px,1fr\)\)' \}\}>/);
+// Superseded layout: items-start stopped cards stretching, but a grid row
+// was still as tall as its tallest card, leaving gaps under short cards.
+// Both testimonial sections now use TestimonialMasonry's CSS columns, where
+// no card is ever stretched and no row height exists to leave gaps.
+test('testimonial cards size to their own content: CSS-column masonry, no stretched grid rows', () => {
+  assert.match(masonrySource, /columns-1 gap-6 pt-1\.5 md:columns-2 lg:columns-3/);
+  assert.match(masonrySource, /className="mb-6 break-inside-avoid"/);
+  assert.doesNotMatch(gridSource, /className="grid /);
+  assert.doesNotMatch(featuredPageSource, /grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3/);
+  assert.match(featuredPageSource, /<TestimonialMasonry items=\{activeFeatured\} defaultType="text" featured \/>/);
 });
 
 test('TestimonialCard already correctly omits the entire text container for an image-only testimonial with no name/role/quote -- confirms the fix target was grid alignment, not card content', () => {

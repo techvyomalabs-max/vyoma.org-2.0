@@ -17,20 +17,23 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'TestimonialsAllGrid.jsx'), 'utf8');
+const masonrySource = fs.readFileSync(path.join(__dirname, 'TestimonialMasonry.jsx'), 'utf8');
 
 test('is a Client Component, kept isolated from the surrounding Server Component page', () => {
   assert.match(source, /^'use client';/);
 });
 
-test('reuses TestimonialCard rather than reimplementing card rendering', () => {
-  assert.match(source, /import \{ TestimonialCard \} from '\.\/TestimonialCard';/);
-  assert.match(source, /<TestimonialCard key=\{item\.id \?\? item\.name\} item=\{item\} \/>/);
+test('reuses TestimonialCard (via the shared TestimonialMasonry layout) rather than reimplementing card rendering', () => {
+  assert.match(source, /import \{ TestimonialMasonry \} from '\.\/TestimonialMasonry';/);
+  assert.match(source, /<TestimonialMasonry key=\{index\} items=\{batch\} \/>/);
+  assert.match(masonrySource, /import \{ TestimonialCard \} from '\.\/TestimonialCard';/);
+  assert.match(masonrySource, /<TestimonialCard item=\{defaultType \? \{ type: defaultType, \.\.\.item \} : item\} featured=\{featured\} \/>/);
 });
 
 test('imports the real pure reveal-logic functions from testimonialLoadMore.mjs, never reimplementing the pagination math inline', () => {
   assert.match(
     source,
-    /import \{ initialVisibleCount, getVisibleItems, hasMoreTestimonials, nextVisibleCount \} from '\.\/testimonialLoadMore\.mjs';/
+    /import \{ initialVisibleCount, getVisibleItems, hasMoreTestimonials, nextVisibleCount, toLoadMoreBatches \} from '\.\/testimonialLoadMore\.mjs';/
   );
   assert.doesNotMatch(source, /Math\.min\(/, 'pagination arithmetic must live only in testimonialLoadMore.mjs, not be duplicated here');
 });
@@ -56,12 +59,14 @@ test('the Load more button renders only when showLoadMore is true, as a real nat
   assert.doesNotMatch(source, /<Button[^>]*href=/);
 });
 
-test('the All Testimonials grid keeps the existing responsive column styling unchanged', () => {
-  assert.match(source, /gridTemplateColumns: 'repeat\(auto-fit,minmax\(280px,1fr\)\)'/);
+test('the All Testimonials list uses the responsive 1/2/3-column content-height masonry, one block per Load more batch', () => {
+  assert.match(masonrySource, /className="-mb-6 columns-1 gap-6 pt-1\.5 md:columns-2 lg:columns-3"/);
+  assert.match(source, /\{toLoadMoreBatches\(visible\)\.map\(\(batch, index\) => \(/);
+  assert.doesNotMatch(source, /gridTemplateColumns/);
 });
 
 // --- QA Bug 19 Stage 5C: stable key, now that real data can share names ---
 
 test('QA Bug 19 Stage 5C: list key prefers the stable id over item.name, so two different real people sharing the same name are never conflated by React', () => {
-  assert.match(source, /key=\{item\.id \?\? item\.name\}/);
+  assert.match(masonrySource, /key=\{item\.id \?\? item\.name\}/);
 });

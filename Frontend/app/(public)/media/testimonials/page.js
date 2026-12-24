@@ -2,7 +2,7 @@ import { getTestimonials } from '@/services/mediaService';
 import { PageHero } from '@/components/sections/PageHero';
 import { CtaStrip } from '@/components/sections/CtaStrip';
 import { ContactCta } from '@/components/sections/CtaButtons';
-import { TestimonialCard } from '@/components/sections/media/TestimonialCard';
+import { TestimonialMasonry } from '@/components/sections/media/TestimonialMasonry';
 import { TestimonialsAllGrid } from '@/components/sections/media/TestimonialsAllGrid';
 import { toActiveContentArray } from '@/lib/contentArrays';
 import { pageMetadata } from '@/lib/seo';
@@ -70,15 +70,11 @@ export default async function TestimonialsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {activeFeatured.map((item) => (
-              // QA Bug 19 Stage 5C: prefers the Stage 5B stable `id` when
-              // present, same reasoning as TestimonialsAllGrid.jsx's
-              // matching key -- falls back to `item.name` for a legacy
-              // entry that has no `id` yet.
-              <TestimonialCard key={item.id ?? item.name} item={{ type: 'text', ...item }} featured />
-            ))}
-          </div>
+          {/* Content-height masonry instead of an equal-height grid row, so
+              a short featured quote no longer stretches to the tallest
+              card's height (see TestimonialMasonry.jsx). Keys still prefer
+              the stable `id`, falling back to `name` for legacy entries. */}
+          <TestimonialMasonry items={activeFeatured} defaultType="text" featured />
         </div>
       </section>
 

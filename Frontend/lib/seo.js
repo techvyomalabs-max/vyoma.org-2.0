@@ -1,3 +1,5 @@
+import { PUBLIC_CONTACT_EMAIL } from './publicContact.js';
+
 // Shared helper so every page sets a canonical URL consistently (HLD Section
 // 11: "Generate per-page title, description, canonical URL... from CMS
 // data"). Next.js does not auto-derive canonical from metadataBase + route —
@@ -39,8 +41,9 @@ const SOCIAL_SLUGS = ['facebook', 'youtube', 'instagram', 'x', 'linkedin'];
 // name (used elsewhere as the root <title>/openGraph siteName), the real
 // origin, the one logo file that exists in the repo, and whichever social
 // links are currently configured (never all five — only the ones actually
-// set). No address/telephone/identifier is included: none is verified as
-// intended for public structured data.
+// set), plus the organisation's confirmed public contact email (QA Bug 4,
+// lib/publicContact.js). No address/telephone/identifier is included: none
+// is verified as intended for public structured data.
 export function organizationJsonLd(socialLinks = {}) {
   const sameAs = SOCIAL_SLUGS.map((slug) => socialLinks?.[slug]).filter(Boolean);
   const data = {
@@ -49,6 +52,7 @@ export function organizationJsonLd(socialLinks = {}) {
     name: SITE_NAME,
     url: SITE_URL,
     logo: `${SITE_URL}/images/logo-white.png`,
+    email: PUBLIC_CONTACT_EMAIL,
   };
   if (sameAs.length) data.sameAs = sameAs;
   return data;

@@ -73,7 +73,9 @@ test('the response format is unchanged: only the public keys, with unsafe social
   const { status, body } = await readPublic();
   assert.equal(status, 200);
   assert.ok(Object.keys(body.data).every((key) => PUBLIC_KEYS.includes(key)), 'only public keys');
-  assert.ok(!('contactInboxEmail' in body.data) || PUBLIC_KEYS.includes('contactInboxEmail'));
+  assert.equal('contactInboxEmail' in body.data, false, 'internal contact inbox is never public (QA Bug 4)');
+  assert.doesNotMatch(JSON.stringify(body), /private-inbox@example\.test/);
+  assert.equal(PUBLIC_KEYS.includes('contactInboxEmail'), false);
   assert.equal(body.data.socialLinks.linkedin, 'https://www.linkedin.com/company/example');
   assert.equal(body.data.socialLinks.x, null, 'unsafe stored link filtered');
   assert.equal((await collection().findOne({})).socialLinks.x, 'javascript:alert(1)', 'storage unchanged');

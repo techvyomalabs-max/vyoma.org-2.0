@@ -85,10 +85,13 @@ test('reported bug 3 — /credibility/collaterals: Collaterals only, not Credibi
   assert.equal(active, '/credibility/collaterals');
 });
 
-test('reported bug 4 — /credibility/audit-reports: Audit Reports only, not Credibility Overview', () => {
+// Audit Reports was withdrawn from the public website (24 Dec 2026): it no
+// longer has a Credibility menu item on desktop or mobile.
+test('reported bug 4 — Audit Reports is no longer in the Credibility dropdown (desktop or mobile)', () => {
   const credibility = groupByLabel('Credibility');
-  const active = getActiveSubmenuHref('/credibility/audit-reports', desktopCandidates(credibility));
-  assert.equal(active, '/credibility/audit-reports');
+  assert.equal(credibility.children.some((c) => c.href === '/credibility/audit-reports' || c.label === 'Audit Reports'), false);
+  assert.equal(desktopCandidates(credibility).includes('/credibility/audit-reports'), false);
+  assert.equal(mobileCandidates(credibility).includes('/credibility/audit-reports'), false);
 });
 
 // --- Explicit ticket-named checks ------------------------------------------
@@ -132,13 +135,16 @@ test('a nested Media submenu route (/media/press) activates Press only, never Me
   assert.equal(active, '/media/press');
 });
 
-test('Credibility submenu excludes Annual Reports (moved to top utility bar) and /credibility/audit-reports activates Audit Reports only', () => {
+test('Credibility submenu excludes Annual Reports (moved to top utility bar) and Audit Reports (withdrawn)', () => {
   const credibility = groupByLabel('Credibility');
   assert.ok(
     !credibility.children.some((c) => c.href === '/credibility/annual-reports'),
     'Annual Reports must no longer duplicate the utility header link inside Credibility submenu'
   );
-  assert.equal(getActiveSubmenuHref('/credibility/audit-reports', desktopCandidates(credibility)), '/credibility/audit-reports');
+  assert.ok(
+    !credibility.children.some((c) => c.href === '/credibility/audit-reports'),
+    'Audit Reports must not appear in the Credibility submenu'
+  );
 });
 
 // --- Exhaustive, navConfig-driven sweep (not a hand-typed route count) -----

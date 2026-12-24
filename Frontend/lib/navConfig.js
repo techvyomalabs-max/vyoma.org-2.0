@@ -30,7 +30,6 @@ export const NAV = [
     href: '/credibility',
     children: [
       { label: 'Collaterals', href: '/credibility/collaterals', pending: true },
-      { label: 'Audit Reports', href: '/credibility/audit-reports' },
       { label: 'Social Impact Report', href: '/credibility/social-impact-report' },
       { label: 'Compliances & Registrations', href: '/credibility/compliances-registrations' },
       { label: 'Awards & Recognition', href: '/credibility/awards-recognition' },
@@ -62,6 +61,19 @@ export const NAV = [
     ],
   },
 ];
+
+// Credibility sub-pages withdrawn from the public website. Their CMS content
+// (records, documents, admin editor) is kept untouched; only public
+// surfaces (nav, landing grid tiles, site search, the route itself) skip
+// them. The admin "Visible" checkbox hides individual list items only, so
+// it cannot retire a whole sub-page. Remove a path here to restore it.
+export const HIDDEN_CREDIBILITY_PATHS = ['/credibility/audit-reports'];
+
+export function isHiddenCredibilityPath(href) {
+  if (typeof href !== 'string') return false;
+  const normalized = href.trim().replace(/\/+$/, '').toLowerCase();
+  return HIDDEN_CREDIBILITY_PATHS.includes(normalized);
+}
 
 export const CONTACT_LINK = { label: 'Contact Us', href: '/contact' };
 export const DONATE_LINK = { label: 'Donate', href: '/donate' };

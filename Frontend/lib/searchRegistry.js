@@ -45,7 +45,6 @@ export const SEARCH_REGISTRY = [
   { path: '/contact', title: 'Contact', description: "We'd love to hear from you — whether you're considering a donation, exploring a CSR partnership, or simply have a question about our work." },
   { path: '/credibility', title: 'Credibility', description: 'Vyoma opens its record to the people who fund and partner with it — reports, registrations, and recognition, all in one place.' },
   { path: '/credibility/annual-reports', title: 'Annual Reports', description: 'A year-by-year account of our activities, reach, and finances (2021-22 to 2024-25).' },
-  { path: '/credibility/audit-reports', title: 'Audit Reports', description: 'Our audited annual financial statements, published in full (FY2012-13 to FY2021-22).' },
   { path: '/credibility/awards-recognition', title: 'Awards & Recognition', description: 'Honours earned across 10+ years of Saṃskṛta-Saṃskṛti-Saṃskāra seva.' },
   { path: '/credibility/collaterals', title: 'Collaterals', description: "Brochures, presentations, and catalogues that introduce Vyoma and its work." },
   { path: '/credibility/compliances-registrations', title: 'Compliances & Registrations', description: 'Our statutory approvals and registrations, including 80G, 12AA, FCRA, CSR, and MSME.' },

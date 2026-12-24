@@ -1,46 +1,22 @@
-import { getCredibilityContent } from '@/services/pageService';
-import { PageHero } from '@/components/sections/PageHero';
-import { CtaStrip } from '@/components/sections/CtaStrip';
-import { ContactCta } from '@/components/sections/CtaButtons';
-import { DocBlocks } from '@/components/sections/credibility/DocBlocks';
-import { pageMetadata } from '@/lib/seo';
+import { redirect } from 'next/navigation';
 
-// Task 7R.1: deferred to request time so a build-time-unreachable backend
-// (DNS failure, transient outage) cannot fail `next build` — see
-// Frontend/lib/apiConfig.js and services/apiClient.js's networkError
-// handling for the request-time behavior this preserves.
+// Audit Reports has been withdrawn from the public website (see
+// HIDDEN_CREDIBILITY_PATHS in lib/navConfig.js). The AUDIT_REPORTS_ITEMS
+// CMS content and its admin editor are preserved unchanged; this route only
+// stops rendering an empty public shell and sends any old link or bookmark
+// to the Credibility overview instead of a 404. The primary HTTP 307 lives
+// in next.config.mjs's redirects(); this redirect() is the fallback should
+// that rule ever be removed. Temporary on purpose so the page can be
+// restored without browsers having cached a permanent redirect.
+//
+// Kept request-time so behaviour matches every other Credibility route
+// (Task 7R.1 build-time resilience convention).
 export const dynamic = 'force-dynamic';
 
-export const metadata = pageMetadata({
-  path: '/credibility/audit-reports',
-  title: 'Audit Reports',
-  description: 'Our audited annual financial statements, published in full (FY2012-13 to FY2021-22).',
-});
+export const metadata = {
+  robots: { index: false, follow: true },
+};
 
-export default async function AuditReportsPage() {
-  // Defaults to [] since AUDIT_REPORTS_ITEMS is a brand-new key that won't
-  // exist on the live Content document (or the mock dataset) until the
-  // migration script commits — same defensive pattern used for Gallery's
-  // GALLERY_VIDEOS.
-  const { AUDIT_REPORTS_ITEMS } = await getCredibilityContent();
-
-  return (
-    <div className="font-sans">
-      <PageHero
-        eyebrow="Audit Reports"
-        eyebrowSize="text-[16px]"
-        title="Audit Reports"
-        body="Our audited annual financial statements, published in full for donors, partners, and grant reviewers."
-      />
-
-      <DocBlocks items={AUDIT_REPORTS_ITEMS || []} />
-
-      <CtaStrip
-        heading="Evaluating Vyoma as a partner?"
-        subtext="Our team can walk you through our governance, reports, and registrations, or share anything you need for due diligence."
-      >
-        <ContactCta>Contact our team</ContactCta>
-      </CtaStrip>
-    </div>
-  );
+export default function AuditReportsPage() {
+  redirect('/credibility');
 }

@@ -296,24 +296,3 @@ test('a mixed text/video/image collection (with some entries explicitly inactive
   assert.equal(hasMoreTestimonials(active, visibleCount), false);
 });
 
-// --- Masonry batches (testimonial whitespace fix) ---------------------------
-import { toLoadMoreBatches } from './testimonialLoadMore.mjs';
-
-test('toLoadMoreBatches splits visible items into Load more-sized batches, keeping every item exactly once and in order', () => {
-  const items = Array.from({ length: 14 }, (_, i) => ({ id: `t${i}` }));
-  const batches = toLoadMoreBatches(items);
-  assert.deepEqual(batches.map((b) => b.length), [6, 6, 2]);
-  assert.deepEqual(batches.flat(), items);
-});
-
-test('toLoadMoreBatches: earlier batches are unchanged when Load more appends the next batch (cards already shown never move)', () => {
-  const items = Array.from({ length: 18 }, (_, i) => ({ id: `t${i}` }));
-  const before = toLoadMoreBatches(items.slice(0, 6));
-  const after = toLoadMoreBatches(items.slice(0, 12));
-  assert.deepEqual(after[0], before[0]);
-});
-
-test('toLoadMoreBatches handles empty input and a defensive bad increment', () => {
-  assert.deepEqual(toLoadMoreBatches([]), []);
-  assert.deepEqual(toLoadMoreBatches([{ id: 'a' }, { id: 'b' }], 0).flat().length, 2);
-});

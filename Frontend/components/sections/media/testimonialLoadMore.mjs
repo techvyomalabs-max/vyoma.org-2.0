@@ -53,14 +53,3 @@ export function nextVisibleCount(visibleCount, itemsLength, increment = LOAD_MOR
   return Math.min(visibleCount + increment, itemsLength);
 }
 
-// Splits the visible items into the same fixed-size batches "Load more"
-// reveals, so each batch can be laid out as its own masonry block: cards
-// already on screen keep their positions when the next batch is appended,
-// instead of every column rebalancing. Every item appears exactly once, in
-// order.
-export function toLoadMoreBatches(visibleItems, increment = LOAD_MORE_INCREMENT) {
-  const size = Math.max(1, Math.floor(increment) || LOAD_MORE_INCREMENT);
-  const batches = [];
-  for (let i = 0; i < visibleItems.length; i += size) batches.push(visibleItems.slice(i, i + size));
-  return batches;
-}

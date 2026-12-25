@@ -16,7 +16,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'globals.css'), 'utf8');
 
 test('author photos (<img> inside the migrated bio table) are forced to a consistent, circular, cover-fit size -- never stretched, never varying per author\'s native dimensions', () => {
-  assert.match(source, /\.prose-blog table img \{[^}]*width: 96px;[^}]*height: 96px;[^}]*border-radius: 9999px;[^}]*object-fit: cover;[^}]*\}/s);
+  assert.match(source, /\.prose-blog table img \{[^}]*width: 56px;[^}]*height: 56px;[^}]*border-radius: 9999px;[^}]*object-fit: cover;[^}]*\}/s);
 });
 
 test('author name/role cells are centered with consistent vertical rhythm, and name/role colours match the same convention used by every other person-card on the site (vyoma-blue name, muted charcoal role)', () => {
@@ -26,7 +26,7 @@ test('author name/role cells are centered with consistent vertical rhythm, and n
 });
 
 test('the default <figure> margin (1em 40px) that misaligned the author block against the paragraphs below it is neutralized, scoped to .prose-blog only', () => {
-  assert.match(source, /\.prose-blog figure \{\s*margin: 0 0 1\.5em;\s*\}/);
+  assert.match(source, /\.prose-blog figure \{\s*margin: 0 0 1\.25em;\s*\}/);
 });
 
 test('paragraph spacing is given a consistent, explicit rhythm (never relying on inconsistent browser UA defaults), with no trailing margin on the last paragraph', () => {

@@ -287,6 +287,11 @@
     overflow-wrap: anywhere;
   }
 
+  .prose-blog a {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
   .prose-blog :where(p, h1, h2, h3, h4, h5, h6, td).has-text-align-left {
     text-align: left;
   }
@@ -337,20 +342,50 @@
    * `.prose-blog`, the article BODY only.
    */
   .prose-blog figure {
-    margin: 0 0 1.5em;
+    margin: 0 0 1.25em;
+  }
+
+  /* Compact sizing for author portrait & details (both multi-author table
+     blocks and standalone migrated author portraits). */
+  .prose-blog img[src*="SKR"],
+  .prose-blog img[src*="Venkat-sir"],
+  .prose-blog img[src*="Vishwanathan"],
+  .prose-blog img[src*="author."] {
+    width: 56px;
+    height: 56px;
+    border-radius: 9999px;
+    object-fit: cover;
+  }
+
+  .prose-blog figure:has(img[src*="SKR"], img[src*="Venkat-sir"], img[src*="Vishwanathan"], img[src*="author."]) {
+    margin: 0 0 0.45rem;
+  }
+
+  .prose-blog figure:has(img[src*="SKR"], img[src*="Venkat-sir"], img[src*="Vishwanathan"], img[src*="author."]) + p,
+  .prose-blog figure:has(img[src*="SKR"], img[src*="Venkat-sir"], img[src*="Vishwanathan"], img[src*="author."]) + p + p {
+    margin: 0 0 0.25rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .prose-blog figure:has(img[src*="SKR"], img[src*="Venkat-sir"], img[src*="Vishwanathan"], img[src*="author."]) + p + p {
+    margin-bottom: 1.15rem;
+    opacity: 0.82;
   }
 
   .prose-blog table td {
     text-align: center;
     vertical-align: top;
-    padding: 0.5em 0.75em;
+    padding: 0.35em 0.5em;
+    font-size: 0.875rem;
+    line-height: 1.4;
   }
 
   .prose-blog table img {
     display: block;
-    margin: 0 auto 0.5em;
-    width: 96px;
-    height: 96px;
+    margin: 0 auto 0.35em;
+    width: 56px;
+    height: 56px;
     border-radius: 9999px;
     object-fit: cover;
   }
@@ -358,6 +393,8 @@
   .prose-blog table td strong {
     display: block;
     color: var(--color-vyoma-blue);
+    font-size: 0.85rem;
+    line-height: 1.3;
     font-weight: 700;
   }
 
@@ -365,6 +402,8 @@
     display: block;
     margin-top: 0.15em;
     color: var(--color-charcoal);
+    font-size: 0.78rem;
+    line-height: 1.3;
     font-style: normal;
     opacity: 0.75;
   }

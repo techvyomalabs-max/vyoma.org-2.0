@@ -202,23 +202,13 @@ export function Header() {
               <button
                 type="button"
                 onClick={openDonate}
-                className="group inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap cursor-pointer rounded-full border border-donation-gold-hover/80 bg-donation-gold px-4.5 py-2 font-sans text-sm font-bold text-donation-ink ring-2 ring-donation-gold/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_3px_12px_-2px_rgba(232,165,37,0.48)]
+                className="inline-flex shrink-0 items-center justify-center whitespace-nowrap cursor-pointer rounded-full border border-donation-gold-hover/80 bg-donation-gold px-5 py-2 font-sans text-sm font-bold text-donation-ink ring-2 ring-donation-gold/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_3px_12px_-2px_rgba(232,165,37,0.48)]
                   transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)]
                   hover:-translate-y-0.5 hover:border-donation-gold-hover hover:bg-donation-gold-hover hover:ring-donation-gold/40 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_6px_16px_-2px_rgba(232,165,37,0.58)]
                   active:translate-y-0
                   focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
               >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  aria-hidden="true"
-                  className="shrink-0 transition-transform duration-[var(--duration-fast)] group-hover:scale-110"
-                >
-                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                </svg>
-                <span>Donate</span>
+                Donate
               </button>
             </div>
             <button
@@ -344,12 +334,9 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
                 onNavigate();
                 openDonate();
               }}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-donation-gold-hover/80 bg-donation-gold px-5 py-3 text-center font-sans text-base font-bold text-donation-ink ring-2 ring-donation-gold/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_4px_14px_rgba(232,165,37,0.4)] transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] active:bg-donation-gold-hover active:border-donation-gold-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
+              className="inline-flex w-full items-center justify-center rounded-full border border-donation-gold-hover/80 bg-donation-gold px-5 py-3 text-center font-sans text-base font-bold text-donation-ink ring-2 ring-donation-gold/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_4px_14px_rgba(232,165,37,0.4)] transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] active:bg-donation-gold-hover active:border-donation-gold-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-              </svg>
-              <span>Donate</span>
+              Donate
             </button>
           </li>
         </ul>

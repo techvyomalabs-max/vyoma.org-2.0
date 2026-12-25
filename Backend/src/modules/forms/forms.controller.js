@@ -2,7 +2,14 @@ import { FormSubmissionModel } from './formSubmission.model.js';
 import { findSiteSettings } from '../settings/siteSettingsStore.js';
 import { sendMail } from '../../services/mailer.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
-import { buildFormNotificationEmail } from '../../services/emailTemplates/formNotification.js';
+import {
+  buildFormNotificationEmail,
+  buildNewsletterSubscriberConfirmationEmail,
+} from '../../services/emailTemplates/formNotification.js';
+
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Mirrors the frontend's NAME_RE (ContactForm.jsx, ContactPageForm.jsx,
@@ -104,7 +111,7 @@ export function validate(values, formKey) {
   if (!values.email || typeof values.email !== 'string' || !EMAIL_RE.test(values.email.trim())) {
     fieldErrors.email = 'A valid email is required.';
   } else {
-    values.email = values.email.trim();
+    values.email = formKey === 'newsletter' ? values.email.trim().toLowerCase() : values.email.trim();
   }
   if (formKey !== 'newsletter') {
     const name = typeof values.name === 'string' ? values.name.trim() : '';
@@ -145,6 +152,19 @@ export async function submitFormHandler(req, res, next) {
       throw new ApiError(422, 'VALIDATION_ERROR', 'Please check the highlighted fields.', fieldErrors);
     }
 
+    if (formKey === 'newsletter') {
+      const normalizedEmail = values.email.trim().toLowerCase();
+      const existing = await FormSubmissionModel.findOne({
+        formKey: 'newsletter',
+        'values.email': { $regex: new RegExp(`^${escapeRegex(normalizedEmail)}$`, 'i') },
+      })
+        .select('_id')
+        .lean();
+      if (existing) {
+        throw new ApiError(409, 'ALREADY_SUBSCRIBED', 'This email address is already subscribed.');
+      }
+    }
+
     const submission = await FormSubmissionModel.create({
       formKey,
       values,
@@ -152,7 +172,9 @@ export async function submitFormHandler(req, res, next) {
       sourceUrl,
     });
 
-    // Best-effort notification: a mail failure must not fail the submission
+    let subscriberNotificationSent = false;
+
+    // Best-effort notifications: a mail failure must not fail the submission
     // itself (LLD 8.1 step 7: "Return accessible success/error response").
     try {
       // MAIL-01/02/03: a professional, form-specific template, built from
@@ -166,12 +188,31 @@ export async function submitFormHandler(req, res, next) {
         text,
       });
       submission.notificationSent = !!result.sent;
+
+      if (formKey === 'newsletter') {
+        const subEmail = buildNewsletterSubscriberConfirmationEmail(values.email, submission.createdAt);
+        const subResult = await sendMail({
+          to: values.email,
+          subject: subEmail.subject,
+          html: subEmail.html,
+          text: subEmail.text,
+        });
+        subscriberNotificationSent = !!subResult.sent;
+      }
+
       await submission.save();
     } catch (mailErr) {
       console.error('[forms] notification failed:', mailErr);
     }
 
-    return sendSuccess(res, { submissionId: submission._id.toString() }, { status: 201 });
+    return sendSuccess(
+      res,
+      {
+        submissionId: submission._id.toString(),
+        ...(formKey === 'newsletter' ? { subscriberNotificationSent } : {}),
+      },
+      { status: 201 }
+    );
   } catch (err) {
     next(err);
   }

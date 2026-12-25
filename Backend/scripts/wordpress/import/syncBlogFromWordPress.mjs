@@ -35,6 +35,7 @@ const LEGACY_CATEGORY_OVERRIDES = new Map([
   ['how-samskrtam', ['IKS']],
   ['why-samskrtam', ['IKS']],
   ['what-is-samskrtam', ['IKS']],
+  ['raksha-bandhan-gift-a-year-of-sanskrit', ['Festivals']],
 ]);
 
 // Verified Rank Math SEO overrides (see Frontend/app/(public)/media/blog/page.seoFallback.test.mjs)
@@ -152,7 +153,8 @@ function normalizeBlogPost(wpPost) {
   const bodyImgsAfter = (body.match(/<img\b/gi) || []).length;
 
   const { categories: rawCategories, tags } = extractTerms(wpPost);
-  const categories = rawCategories.length > 0 ? rawCategories : (LEGACY_CATEGORY_OVERRIDES.get(slug) || []);
+  const mappedCategories = rawCategories.map((c) => (c === 'Guru- purnima' ? 'Guru Pūrṇimā' : c));
+  const categories = LEGACY_CATEGORY_OVERRIDES.get(slug) || mappedCategories;
   const author = decodeHtmlEntities(wpPost?._embedded?.author?.[0]?.name || 'Vyoma');
   const publishedAt = wpPost.date_gmt ? `${wpPost.date_gmt}Z` : wpPost.date;
   const excerpt = buildExcerpt(wpPost.excerpt?.rendered || '', body);

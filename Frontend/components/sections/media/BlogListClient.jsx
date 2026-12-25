@@ -106,6 +106,10 @@ export function BlogListClient({
 }) {
   const totalPages = Math.max(1, Math.ceil((meta?.total || 0) / (meta?.limit || 9)));
   const currentPage = meta?.page || 1;
+  const pageLimit = meta?.limit || 9;
+  const totalMatching = meta?.total || posts.length;
+  const rangeStart = posts.length > 0 ? (currentPage - 1) * pageLimit + 1 : 0;
+  const rangeEnd = posts.length > 0 ? rangeStart + posts.length - 1 : 0;
   const hasFilters = Boolean(activeCategory || activeTag || activeQuery);
   const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
 
@@ -237,6 +241,19 @@ export function BlogListClient({
                     </Link>
                     <span>?</span>
                   </div>
+                )}
+              </div>
+            )}
+
+            {posts.length > 0 && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 font-sans text-xs font-medium text-charcoal/70">
+                <span>
+                  Showing {rangeStart}–{rangeEnd} of {totalMatching} {totalMatching === 1 ? 'article' : 'articles'}
+                </span>
+                {totalPages > 1 && (
+                  <span>
+                    Page {currentPage} of {totalPages}
+                  </span>
                 )}
               </div>
             )}

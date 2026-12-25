@@ -100,12 +100,15 @@ export function evaluateSubmissionSpam({ formKey = 'contact', body = {}, now = D
   }
 
   if (trackState && email) {
-    // 5. Duplicate submission replay guard
-    pruneMap(duplicateFingerprints, DUPLICATE_WINDOW_MS, now);
-    const fp = makeFingerprint(formKey, values);
-    const prevSeen = duplicateFingerprints.get(fp);
-    if (prevSeen && now - prevSeen < DUPLICATE_WINDOW_MS) {
-      return { allowed: false, status: 429, code: 'SPAM_DUPLICATE_SUBMISSION', reason: 'duplicate_replay' };
+    // 5. Duplicate submission replay guard (newsletter has permanent DB-level deduplication returning 409 ALREADY_SUBSCRIBED)
+    if (formKey !== 'newsletter') {
+      pruneMap(duplicateFingerprints, DUPLICATE_WINDOW_MS, now);
+      const fp = makeFingerprint(formKey, values);
+      const prevSeen = duplicateFingerprints.get(fp);
+      if (prevSeen && now - prevSeen < DUPLICATE_WINDOW_MS) {
+        return { allowed: false, status: 429, code: 'SPAM_DUPLICATE_SUBMISSION', reason: 'duplicate_replay' };
+      }
+      duplicateFingerprints.set(fp, now);
     }
 
     // 6. Per-email flood window (protects across rotating IPs)
@@ -115,7 +118,6 @@ export function evaluateSubmissionSpam({ formKey = 'contact', body = {}, now = D
       return { allowed: false, status: 429, code: 'SPAM_EMAIL_RATE_LIMIT', reason: 'email_flood' };
     }
 
-    duplicateFingerprints.set(fp, now);
     history.push(now);
     emailHistory.set(email, history);
   }

@@ -231,7 +231,7 @@ function BlogListContent() {
           />
         </div>
         <p className="mb-3 font-sans text-xs text-charcoal/60">
-          The slug becomes the post&apos;s URL (/media/blog/…) and locks once this post is published for the first time.
+          The slug becomes the post&apos;s URL (/blog/…) and locks once this post is published for the first time.
         </p>
         <button type="submit" disabled={creating} className="rounded-md bg-vyoma-blue px-4 py-2 font-sans text-sm font-semibold text-white disabled:opacity-60">
           {creating ? 'Creating…' : 'Create draft'}

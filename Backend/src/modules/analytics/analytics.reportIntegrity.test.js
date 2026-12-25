@@ -200,14 +200,14 @@ test('fixture: page titles belong to their page paths, and content sections diff
     const titles = Object.fromEntries(pages.rows.map((r) => [r.pagePath, r.pageTitle]));
     assert.equal(titles['/'], 'Home');
     assert.equal(titles['/donate'], 'Donate');
-    assert.equal(titles['/media/blog/sanskrit-grammar'], 'Sanskrit grammar basics');
+    assert.equal(titles['/blog/sanskrit-grammar'], 'Sanskrit grammar basics');
     assert.equal(new Set(pages.rows.map((r) => `${r.pagePath}|${r.pageTitle}`)).size, pages.rows.length, 'one title per path');
 
     const content = (await get('/modules/content-blog?range=last30')).body.data;
     const blogPosts = section(content, 'blog-posts');
     assert.ok(blogPosts.rows.length >= 2);
     for (const r of blogPosts.rows) {
-      assert.ok(r.pagePath.startsWith('/media/blog/'));
+      assert.ok(r.pagePath.startsWith('/blog/'));
       assert.equal(r.pageTitle, titles[r.pagePath], 'a blog post carries its own title');
     }
     const views = section(content, 'sections').rows.map((r) => r.screenPageViews);

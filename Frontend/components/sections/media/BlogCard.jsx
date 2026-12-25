@@ -70,7 +70,7 @@ export function formatPublishedDate(value) {
   }).format(date);
 }
 
-// Used both large (featured post) and small (feed grid) on /media/blog.
+// Used both large (featured post) and small (feed grid) on /blog.
 export function BlogCard({ post, large = false }) {
   // Only ever consulted when there's no real featuredImage -- a post that
   // has one keeps its exact previous behavior, untouched.
@@ -110,7 +110,7 @@ export function BlogCard({ post, large = false }) {
           </div>
         )}
         <h3 className={`font-display font-semibold leading-snug text-vyoma-blue-deep transition-colors group-hover:text-vyoma-blue ${large ? 'text-2xl sm:text-[26px]' : 'text-[17px]'}`}>
-          <Link href={`/media/blog/${post.slug}`} prefetch={false}>{post.title}</Link>
+          <Link href={`/blog/${post.slug}`} prefetch={false}>{post.title}</Link>
         </h3>
         <p className="mt-2.5 flex-1 font-sans text-[13.5px] leading-[1.6] text-charcoal/80">
           {post.excerpt}
@@ -143,7 +143,7 @@ export function BlogCard({ post, large = false }) {
 
         <div className="mt-3.5 border-t border-[var(--border-subtle)] pt-3">
           <Link
-            href={`/media/blog/${post.slug}`}
+            href={`/blog/${post.slug}`}
             prefetch={false}
             className="link-underline inline-flex items-center font-sans text-[13.5px] font-bold text-vyoma-blue"
           >

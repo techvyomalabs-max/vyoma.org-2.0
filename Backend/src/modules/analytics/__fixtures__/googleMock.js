@@ -13,8 +13,8 @@
 const PAGE_TITLES = {
   '/': 'Home',
   '/donate': 'Donate',
-  '/media/blog/sanskrit-grammar': 'Sanskrit grammar basics',
-  '/media/blog/vedic-chanting': 'An introduction to Vedic chanting',
+  '/blog/sanskrit-grammar': 'Sanskrit grammar basics',
+  '/blog/vedic-chanting': 'An introduction to Vedic chanting',
   '/media/resources/ebooks': 'E-books and resources',
   '/media/events/sanskrit-week': 'Sanskrit Week',
 };
@@ -46,7 +46,7 @@ const DIMENSION_VALUES = {
   platform: ['web'],
   pagePath: Object.keys(PAGE_TITLES),
   pageTitle: Object.values(PAGE_TITLES),
-  landingPage: ['/', '/donate', '/media/blog/sanskrit-grammar'],
+  landingPage: ['/', '/donate', '/blog/sanskrit-grammar'],
   fileName: ['/files/annual-report.pdf'],
   fileExtension: ['pdf'],
   videoTitle: ['Introduction to Sanskrit'],
@@ -335,7 +335,7 @@ export function createGoogleMock(initial = {}) {
           if (d < lagLimit) days.push(d);
         }
       }
-      const sc = { query: ['sanskrit grammar', 'learn sanskrit'], page: ['https://example.org/', 'https://example.org/media/blog/x'], country: ['ind', 'usa'], device: ['MOBILE', 'DESKTOP'], date: days, searchAppearance: ['WEB'] };
+      const sc = { query: ['sanskrit grammar', 'learn sanskrit'], page: ['https://example.org/', 'https://example.org/blog/x'], country: ['ind', 'usa'], device: ['MOBILE', 'DESKTOP'], date: days, searchAppearance: ['WEB'] };
       // options.searchQueries replaces the default query rows ([{ query, clicks, impressions, position }]).
       if (dims[0] === 'query' && Array.isArray(options.searchQueries)) {
         const rows = scale > 0 ? options.searchQueries.map((q) => ({ keys: [q.query], clicks: q.clicks, impressions: q.impressions, ctr: q.impressions ? q.clicks / q.impressions : 0, position: q.position })) : [];

@@ -4,7 +4,7 @@
 // dedicated lib/mockData/blog.js in Phase E — see that file.
 
 export const MEDIA_SECTIONS = [
-  { title: 'Blog', body: 'Long-form stories and updates from classrooms, research, and the field.', href: '/media/blog' },
+  { title: 'Blog', body: 'Long-form stories and updates from classrooms, research, and the field.', href: '/blog' },
   { title: 'Press', body: 'Press mentions and media coverage of Vyoma in national and regional outlets.', href: '/media/press' },
   { title: 'Events', body: 'Upcoming and past camps, workshops, and public events.', href: '/media/events' },
   { title: 'Testimonials', body: 'Voices from learners, volunteers, and partners on their experience with Vyoma.', href: '/media/testimonials' },

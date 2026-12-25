@@ -179,8 +179,8 @@ export function notifySeoSyncForContentType(contentType) {
 }
 
 export function notifySeoSyncForBlog(slug, action = 'published') {
-  const paths = ['/media/blog', '/sitemap.xml', '/llms.txt'];
-  if (slug) paths.unshift(`/media/blog/${slug}`);
+  const paths = ['/blog', '/sitemap.xml', '/llms.txt'];
+  if (slug) paths.unshift(`/blog/${slug}`);
   syncUrlsToInternet(paths, { reason: `blog:${action}:${slug || 'unknown'}` }).catch(() => {});
 }
 

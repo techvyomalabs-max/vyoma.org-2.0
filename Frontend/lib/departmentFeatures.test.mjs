@@ -88,7 +88,7 @@ test('the blog list toggles the flag without opening the editor; the public blog
   assert.match(list, /apiFetch\(`\/admin\/blog\/\$\{post\._id\}\/featured`, \{ method: 'PATCH', body: featuredRequestBody\(!isFeatured\(post\)\) \}\)/);
   assert.match(list, /e\.stopPropagation\(\);/);
   assert.match(list, /canToggleFeatured\(p\) \? \(/);
-  for (const rel of ['app/(public)/media/blog/page.js', 'app/(public)/media/blog/[slug]/page.js']) {
+  for (const rel of ['app/(public)/blog/page.js', 'app/(public)/blog/[slug]/page.js']) {
     if (fs.existsSync(path.join(root, rel))) assert.doesNotMatch(code(rel), /featured\b(?!Image)/, `${rel}: public layout unchanged`);
   }
 });

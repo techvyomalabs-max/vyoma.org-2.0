@@ -69,7 +69,7 @@ export async function GET() {
     if (posts.length) {
       lines.push('', '## Recent Blog Articles');
       posts.forEach((p) => {
-        if (p?.slug && p?.title) lines.push(`- [${p.title}](${SITE_URL}/media/blog/${p.slug})`);
+        if (p?.slug && p?.title) lines.push(`- [${p.title}](${SITE_URL}/blog/${p.slug})`);
       });
     }
   } catch {

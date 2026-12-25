@@ -63,6 +63,11 @@ function setCachedLookup(pathname, rule) {
   lookupCache.set(pathname, { rule, expiresAt: Date.now() + LOOKUP_CACHE_TTL_MS });
 }
 
+function normalizeLegacyBlogDestination(toPath) {
+  if (typeof toPath !== 'string') return toPath;
+  return toPath.replace(/^\/media\/blog(\/|$)/, '/blog$1');
+}
+
 function redirectFor(rule, request, search, hopCount) {
   // Absolute http(s) destinations (an off-site redirect) pass through
   // as-is; a site-relative destination is resolved against this same
@@ -140,6 +145,9 @@ export async function proxy(request) {
     // at all on a cache hit.
     const cached = getCachedLookup(pathname);
     if (cached !== undefined) {
+      if (cached && normalizeLegacyBlogDestination(cached.toPath) === pathname) {
+        return NextResponse.next();
+      }
       return cached ? redirectFor(cached, request, search, hopCount) : NextResponse.next();
     }
 
@@ -153,8 +161,13 @@ export async function proxy(request) {
       setCachedLookup(pathname, null);
       return NextResponse.next();
     }
-    setCachedLookup(pathname, { toPath: rule.toPath, statusCode: rule.statusCode });
-    return redirectFor(rule, request, search, hopCount);
+    const normalizedRule = { toPath: normalizeLegacyBlogDestination(rule.toPath), statusCode: rule.statusCode };
+    if (normalizedRule.toPath === pathname) {
+      setCachedLookup(pathname, null);
+      return NextResponse.next();
+    }
+    setCachedLookup(pathname, normalizedRule);
+    return redirectFor(normalizedRule, request, search, hopCount);
   } catch {
     // A lookup failure (timeout, Backend unreachable, malformed response)
     // must never block a real page from rendering -- fall through to

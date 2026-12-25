@@ -12,7 +12,7 @@ function buildBlogUrl({ category, tag, q, literal = false } = {}) {
   if (q) params.set('q', q);
   if (literal) params.set('literal', '1');
   const qs = params.toString();
-  return qs ? `/media/blog?${qs}` : '/media/blog';
+  return qs ? `/blog?${qs}` : '/blog';
 }
 
 function HighlightMatch({ text = '', query = '' }) {
@@ -119,7 +119,7 @@ export function BlogSearchBox({
   const openArticle = (slug) => {
     setOpen(false);
     setActiveIndex(-1);
-    router.push(`/media/blog/${slug}`);
+    router.push(`/blog/${slug}`);
   };
 
   const handleSubmit = (e) => {
@@ -165,7 +165,7 @@ export function BlogSearchBox({
   return (
     <div ref={containerRef} className="relative z-30">
       <form
-        action="/media/blog"
+        action="/blog"
         method="get"
         onSubmit={handleSubmit}
         className="flex items-stretch overflow-hidden rounded-2xl border border-vyoma-blue/20 bg-white p-1.5 shadow-[0_8px_24px_-10px_rgba(0,51,136,0.14)] transition-all focus-within:border-vyoma-blue focus-within:ring-2 focus-within:ring-vyoma-blue/25"

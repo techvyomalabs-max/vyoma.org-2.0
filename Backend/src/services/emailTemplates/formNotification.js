@@ -209,7 +209,7 @@ export function buildNewsletterSubscriberConfirmationEmail(email, subscribedAt =
   const closing = 'Warm regards, Vyoma Linguistic Labs Foundation';
   // The deployed site's own origin when configured (FRONTEND_PUBLIC_URL, already
   // validated and trailing-slash-stripped in env.js), else the public domain.
-  const blogUrl = `${env.frontendPublicUrl || 'https://vyoma.org'}/media/blog`;
+  const blogUrl = `${env.frontendPublicUrl || 'https://vyoma.org'}/blog`;
 
   const fields = [
     { label: 'Subscribed Email', value: email },

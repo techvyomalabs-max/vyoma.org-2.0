@@ -52,7 +52,7 @@ test('isRouteActive: nested match requires a "/" boundary, not a bare string pre
 test('isRouteActive: "/" (Home) only ever matches the root path exactly, never every route', () => {
   assert.equal(isRouteActive('/', '/'), true);
   assert.equal(isRouteActive('/about', '/'), false);
-  assert.equal(isRouteActive('/media/blog/some-post-slug', '/'), false);
+  assert.equal(isRouteActive('/blog/some-post-slug', '/'), false);
 });
 
 test('isRouteActive: trailing slashes on either side are normalized away', () => {
@@ -122,15 +122,15 @@ test('/our-work/all — no menu item of its own any more; Seven Schools is activ
 
 // --- Blog promoted to primary nav + nested Media submenu ownership ---------
 
-test('Blog (/media/blog) matches both /media/blog and nested post slugs via isRouteActive', () => {
-  assert.equal(isRouteActive('/media/blog', '/media/blog'), true);
-  assert.equal(isRouteActive('/media/blog/some-post-slug', '/media/blog'), true);
-  assert.equal(isRouteActive('/media/press', '/media/blog'), false);
+test('Blog (/blog) matches both /blog and nested post slugs via isRouteActive', () => {
+  assert.equal(isRouteActive('/blog', '/blog'), true);
+  assert.equal(isRouteActive('/blog/some-post-slug', '/blog'), true);
+  assert.equal(isRouteActive('/media/press', '/blog'), false);
 });
 
 test('a nested Media submenu route (/media/press) activates Press only, never Media Overview', () => {
   const media = groupByLabel('Media');
-  assert.ok(!media.children.some((c) => c.href === '/media/blog'), 'Blog must no longer live inside the Media submenu');
+  assert.ok(!media.children.some((c) => c.href === '/blog' || c.href === '/media/blog'), 'Blog must no longer live inside the Media submenu');
   const active = getActiveSubmenuHref('/media/press', desktopCandidates(media));
   assert.equal(active, '/media/press');
 });

@@ -147,7 +147,7 @@ function normalizeBlogPost(wpPost) {
     (_, rawTargetSlug, hash) => {
       const lower = decodeURIComponent(rawTargetSlug).toLowerCase();
       const targetSlug = SLUG_OVERRIDES.get(rawTargetSlug) || SLUG_OVERRIDES.get(lower) || rawTargetSlug;
-      return `href="/media/blog/${targetSlug}${hash ? `#${hash}` : ''}"`;
+      return `href="/blog/${targetSlug}${hash ? `#${hash}` : ''}"`;
     }
   );
   const bodyImgsAfter = (body.match(/<img\b/gi) || []).length;

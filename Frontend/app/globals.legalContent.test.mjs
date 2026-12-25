@@ -331,7 +331,7 @@ test('the new rules do not redefine or remove any existing .prose-blog declarati
 });
 
 test('no unrelated file (blog page, admin rich-text editors, Header, Footer) references the new legal-content class', () => {
-  const blogSource = fs.readFileSync(path.join(__dirname, '(public)', 'media', 'blog', '[slug]', 'page.js'), 'utf8');
+  const blogSource = fs.readFileSync(path.join(__dirname, '(public)', 'blog', '[slug]', 'page.js'), 'utf8');
   assert.doesNotMatch(blogSource, /legal-content/, 'the public blog page must never receive the new class');
 
   const blogEditorSource = fs.readFileSync(

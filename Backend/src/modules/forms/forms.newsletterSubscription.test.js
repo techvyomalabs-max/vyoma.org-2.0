@@ -39,7 +39,7 @@ async function subscribe(email) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         values: { email },
-        sourceUrl: 'http://localhost:3000/media/blog',
+        sourceUrl: 'http://localhost:3000/blog',
       }),
     });
     return { res, body: await res.json() };
@@ -52,7 +52,7 @@ test('buildNewsletterSubscriberConfirmationEmail renders subscriber email and Vy
   const email = buildNewsletterSubscriberConfirmationEmail('reader@example.org');
   assert.match(email.subject, /Welcome to the Vyoma Blog & Newsletter/i);
   assert.match(email.html, /reader@example\.org/);
-  assert.match(email.html, /https:\/\/vyoma\.org\/media\/blog/);
+  assert.match(email.html, /https:\/\/vyoma\.org\/blog/);
   assert.match(email.text, /reader@example\.org/);
 });
 

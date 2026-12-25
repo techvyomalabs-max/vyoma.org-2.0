@@ -86,7 +86,8 @@ export function normalizeBlogBody(bodyHtml) {
   // 1. Remove empty legacy anchors (<a ...></a>) migrated from WordPress.
   let cleaned = bodyHtml.replace(/<a\b[^>]*>\s*<\/a>/gi, '');
 
-  // 2. Fix broken/encoded legacy WordPress internal links in migrated articles.
+  // 2. Fix broken/encoded legacy WordPress internal links in migrated articles
+  //    and rewrite any internal /media/blog/ hrefs to the canonical /blog/ route.
   cleaned = cleaned
     .replace(
       /<a\b([^>]*?)href="https:\/\/www\.vyoma\.org\/what-sanskrit\/#"([^>]*)>[\s\S]*?<\/a>/gi,
@@ -97,15 +98,86 @@ export function normalizeBlogBody(bodyHtml) {
       '<a href="/media/newsletter"><strong>Vyoma Newsletter</strong></a>'
     )
     .replace(
-      /<a\b([^>]*?)href="(\/media\/blog\/what-is-samskrtam)"([^>]*)>https:\/\/www\.vyoma\.org\/blog-post\/what-is-[^<]*<\/a>/gi,
-      '<a href="$2">What is Saṃskṛtam?</a>'
+      /<a\b([^>]*?)href="\/(?:media\/)?blog\/what-is-samskrtam"([^>]*)>https:\/\/www\.vyoma\.org\/blog-post\/what-is-[^<]*<\/a>/gi,
+      '<a href="/blog/what-is-samskrtam">What is Saṃskṛtam?</a>'
     )
     .replace(
-      /<a\b([^>]*?)href="(\/media\/blog\/dhanurveda-the-science-of-warfare-and-wisdom-in-indian-knowledge-systems)"([^>]*)>https:\/\/www\.vyoma\.org\/blog-post\/dhanurveda-[^<]*<\/a>/gi,
-      '<a href="$2">Dhanurveda: The Science of Warfare and Wisdom</a>'
+      /<a\b([^>]*?)href="\/(?:media\/)?blog\/dhanurveda-the-science-of-warfare-and-wisdom-in-indian-knowledge-systems"([^>]*)>https:\/\/www\.vyoma\.org\/blog-post\/dhanurveda-[^<]*<\/a>/gi,
+      '<a href="/blog/dhanurveda-the-science-of-warfare-and-wisdom-in-indian-knowledge-systems">Dhanurveda: The Science of Warfare and Wisdom</a>'
+    )
+    .replace(/href="\/media\/blog(\/[^"]*)?"/gi, 'href="/blog$1"');
+
+  // 3. Convert multi-author photo+bio tables and standalone author blocks into clean cards.
+  //    Multi-author 2-row table (row 1: portrait imgs, row 2: name/role cells).
+  cleaned = cleaned.replace(
+    /<figure[^>]*>\s*<table[^>]*>\s*<tbody>\s*<tr[^>]*>([\s\S]*?)<\/tr>\s*<tr[^>]*>([\s\S]*?)<\/tr>\s*<\/tbody>\s*<\/table>\s*<\/figure>/gi,
+    (fullMatch, rowImgsHtml, rowMetaHtml) => {
+      if (!/(?:Vishwanathan|SKR|Venkat-sir|author\.)/i.test(rowImgsHtml)) {
+        return fullMatch;
+      }
+      const imgCells = [...rowImgsHtml.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => m[1]);
+      const metaCells = [...rowMetaHtml.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => m[1]);
+      if (imgCells.length === 0 || imgCells.length !== metaCells.length) {
+        return fullMatch;
+      }
+      const cards = imgCells
+        .map((imgCell, idx) => {
+          const srcMatch = imgCell.match(/\bsrc="([^"]+)"/i);
+          if (!srcMatch) return null;
+          const altMatch = imgCell.match(/\balt="([^"]*)"/i);
+          const metaCell = metaCells[idx];
+          const strongMatch = metaCell.match(/<strong[^>]*>([\s\S]*?)<\/strong>/i);
+          const emMatch = metaCell.match(/<em[^>]*>([\s\S]*?)<\/em>/i);
+          const cleanName = (strongMatch ? strongMatch[1] : metaCell).replace(/\u00a0/g, ' ').trim();
+          const cleanRole = (emMatch ? emMatch[1] : '').replace(/\u00a0/g, ' ').trim();
+          const cleanAlt = (altMatch ? altMatch[1].trim() : '') || cleanName.replace(/<[^>]+>/g, '');
+          return `<div class="blog-author-card blog-author-card--stacked"><img src="${srcMatch[1]}" alt="${cleanAlt.replace(/"/g, '&quot;')}" class="blog-author-avatar" /><div class="blog-author-meta"><strong class="blog-author-name">${cleanName}</strong>${cleanRole ? `<span class="blog-author-role">${cleanRole}</span>` : ''}</div></div>`;
+        })
+        .filter(Boolean);
+      if (cards.length !== imgCells.length) return fullMatch;
+      return `<div class="blog-authors-grid">${cards.join('')}</div>`;
+    }
+  );
+
+  //    Pattern A: <figure><img src="...(SKR|Venkat-sir|Vishwanathan|author.)..." /></figure>
+  //               followed by <p><strong>Name</strong></p> and <p><em>Role</em></p>.
+  cleaned = cleaned.replace(
+    /<figure[^>]*>\s*<img\b[^>]*src="([^"]*(?:SKR|Venkat-sir|Vishwanathan|author\.)[^"]*)"[^>]*alt="([^"]*)"[^>]*>\s*<\/figure>\s*<p[^>]*>\s*<strong>([\s\S]*?)<\/strong>\s*<\/p>\s*<p[^>]*>\s*([\s\S]*?)\s*<\/p>/gi,
+    (_, src, alt, nameHtml, roleHtml) => {
+      const cleanName = nameHtml.replace(/\u00a0/g, ' ').trim();
+      const cleanRole = roleHtml.replace(/<\/?em>/gi, '').replace(/\u00a0/g, ' ').trim();
+      const cleanAlt = (alt || cleanName.replace(/<[^>]+>/g, '')).replace(/"/g, '&quot;');
+      return `<div class="blog-author-card"><img src="${src}" alt="${cleanAlt}" class="blog-author-avatar" /><div class="blog-author-meta"><strong class="blog-author-name">${cleanName}</strong><span class="blog-author-role">${cleanRole}</span></div></div>`;
+    }
+  );
+
+  //    Pattern B (e.g. Ganesa-puja leaves): <p><strong>Name</strong> – X</p>
+  //               followed by <figure><img src="...author..." /></figure>
+  //               and Designation / Qualification paragraphs.
+  cleaned = cleaned.replace(
+    /<p[^>]*>\s*<strong>\s*Name\s*<\/strong>\s*[–-]\s*([\s\S]*?)<\/p>(?:\s*<p[^>]*>\s*<\/p>)*\s*<figure[^>]*>\s*<img\b[^>]*src="([^"]*author\.[^"]*)"[^>]*>\s*<\/figure>(?:\s*<p[^>]*>\s*<\/p>)*\s*<p[^>]*>\s*<strong>\s*Designation\s*<\/strong>\s*[–-]\s*([\s\S]*?)<\/p>(?:\s*<p[^>]*>\s*<\/p>)*\s*<p[^>]*>\s*<strong>\s*Qualification(?:\s+and\s+Specialization)?\s*<\/strong>\s*[–-]\s*([\s\S]*?)<\/p>/gi,
+    (_, nameHtml, src, roleHtml, qualHtml) => {
+      const cleanName = nameHtml.replace(/\u00a0/g, ' ').trim();
+      const cleanRole = [roleHtml, qualHtml]
+        .map((s) => s.replace(/\u00a0/g, ' ').trim())
+        .filter(Boolean)
+        .join(' · ');
+      const plainAlt = cleanName.replace(/<[^>]+>/g, '').replace(/"/g, '&quot;');
+      return `<div class="blog-author-card"><img src="${src}" alt="${plainAlt}" class="blog-author-avatar" /><div class="blog-author-meta"><strong class="blog-author-name">${cleanName}</strong><span class="blog-author-role">${cleanRole}</span></div></div>`;
+    }
+  );
+
+  // 4. Clean empty spacer paragraphs/figures and minor migrated markup artifacts.
+  cleaned = cleaned
+    .replace(/<p[^>]*>\s*(?:&nbsp;|\u00a0|\s)*<\/p>/gi, '')
+    .replace(/<figure[^>]*>\s*<\/figure>/gi, '')
+    .replace(/\bn<strong>ever\b/g, '<strong>never</strong>')
+    .replace(
+      /<p[^>]*class="[^"]*has-text-align-right[^"]*"[^>]*>\s*(<em>\s*Connect with us\s*<\/em>)\s*<\/p>/gi,
+      '<p class="blog-connect-heading">$1</p>'
     );
 
-  // 3. Auto-link bare plain-text URLs outside existing <a>...</a> spans and HTML tags.
+  // 5. Auto-link bare plain-text URLs outside existing <a>...</a> spans and HTML tags.
   const parts = cleaned.split(/(<a\b[^>]*>[\s\S]*?<\/a>|<[^>]+>)/gi);
   for (let i = 0; i < parts.length; i += 2) {
     if (parts[i]) {

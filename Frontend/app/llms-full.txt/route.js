@@ -78,10 +78,10 @@ export async function GET() {
 
   const posts = Array.isArray(blog?.data) ? blog.data : [];
   if (posts.length) {
-    sections.push('', `## Published Blog Posts (${SITE_URL}/media/blog)`);
+    sections.push('', `## Published Blog Posts (${SITE_URL}/blog)`);
     posts.forEach((p) => {
       if (p?.slug && p?.title) {
-        sections.push(`- ${p.title} (${SITE_URL}/media/blog/${p.slug})${p.excerpt ? `: ${p.excerpt}` : ''}`);
+        sections.push(`- ${p.title} (${SITE_URL}/blog/${p.slug})${p.excerpt ? `: ${p.excerpt}` : ''}`);
       }
     });
   }

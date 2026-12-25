@@ -79,7 +79,7 @@ export function registryEntryToSearchEntry(entry) {
 // filter, but this adapter re-checks `status` itself too, defensively, so
 // it behaves correctly even if ever handed a differently-sourced or
 // stale/malformed post object).
-const BLOG_BASE_PATH = '/media/blog';
+const BLOG_BASE_PATH = '/blog';
 
 export function blogPostToSearchEntry(post) {
   if (!post || post.status !== 'published') return null;

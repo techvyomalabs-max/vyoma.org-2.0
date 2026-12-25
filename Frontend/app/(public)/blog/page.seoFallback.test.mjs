@@ -72,7 +72,7 @@ test('page.js still derives description from post.seo.description, falling back 
 });
 
 test('page.js still resolves canonical to the final MERN slug, never a legacy WordPress URL', () => {
-  assert.ok(PAGE_SOURCE.includes('alternates: { canonical: post?.seo?.canonical || `/media/blog/${slug}` }'));
+  assert.ok(PAGE_SOURCE.includes('alternates: { canonical: post?.seo?.canonical || `/blog/${slug}` }'));
   // The legacy WordPress permalink prefix must never appear anywhere in
   // generateMetadata()'s own logic -- confirms no hidden fallback to the
   // old /blog-post/ path exists.
@@ -109,7 +109,7 @@ function deriveMetadata(post, slug) {
   const meta = {
     title: post?.seo?.title || post?.title || 'Blog',
     description: post?.seo?.description || post?.excerpt,
-    alternates: { canonical: post?.seo?.canonical || `/media/blog/${slug}` },
+    alternates: { canonical: post?.seo?.canonical || `/blog/${slug}` },
   };
   const ogImageUrl = post?.seo?.ogImage?.url || post?.featuredImage?.url;
   if (ogImageUrl) meta.openGraph = { images: [{ url: ogImageUrl }] };
@@ -205,7 +205,7 @@ test('the 16 posts without an override use post.title and post.excerpt exactly, 
 test('canonical URL uses the final MERN slug for all 19 posts, never the legacy WordPress URL', () => {
   for (const post of REAL_POSTS) {
     const meta = deriveMetadata(post, post.slug);
-    assert.equal(meta.alternates.canonical, `/media/blog/${post.slug}`);
+    assert.equal(meta.alternates.canonical, `/blog/${post.slug}`);
     assert.ok(!meta.alternates.canonical.includes('blog-post'), `canonical must never reference the legacy /blog-post/ path for "${post.slug}"`);
     assert.ok(!meta.alternates.canonical.includes(post.oldSlug) || post.oldSlug === post.slug, `canonical must never leak the raw legacy slug for "${post.slug}"`);
   }

@@ -218,13 +218,13 @@ function buildRedirectCandidates(wxrPath) {
 
   const candidates = blogSlugs.map((oldSlug) => ({
     fromPath: `/blog-post/${oldSlug}/`,
-    toPath: `/media/blog/${finalBlogSlug(oldSlug)}`,
+    toPath: `/blog/${finalBlogSlug(oldSlug)}`,
     statusCode: 301,
     notes: 'Batch 2: blog post redirect (WordPress -> MERN blog).',
   }));
 
-  for (const p of ['/blog/', '/blog-2/', '/blogs/', '/blog-post/']) {
-    candidates.push({ fromPath: p, toPath: '/media/blog', statusCode: 301, notes: 'Batch 2: blog landing-page redirect.' });
+  for (const p of ['/media/blog/', '/media/blog', '/blog-2/', '/blogs/', '/blog-post/']) {
+    candidates.push({ fromPath: p, toPath: '/blog', statusCode: 301, notes: 'Batch 2: blog landing-page redirect.' });
   }
 
   candidates.push({ fromPath: '/privacy/', toPath: '/privacy', statusCode: 301, notes: 'Batch 2: Privacy Policy redirect.' });
@@ -326,8 +326,8 @@ async function main() {
     console.log('[OK] Neither pages/privacy nor pages/terms exists yet — safe to create.');
 
     // ---- Baseline: destination BlogPosts still resolve ---------------------
-    const blogRedirects = redirectCandidates.filter((c) => c.toPath.startsWith('/media/blog/'));
-    const destSlugs = blogRedirects.map((c) => c.toPath.replace('/media/blog/', ''));
+    const blogRedirects = redirectCandidates.filter((c) => c.toPath.startsWith('/blog/'));
+    const destSlugs = blogRedirects.map((c) => c.toPath.replace('/blog/', ''));
     const foundPosts = await BlogPostModel.find({ slug: { $in: destSlugs } }).select('slug').lean();
     const foundSlugSet = new Set(foundPosts.map((p) => p.slug));
     const unresolved = destSlugs.filter((s) => !foundSlugSet.has(s));

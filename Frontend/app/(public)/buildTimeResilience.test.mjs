@@ -65,7 +65,7 @@ const FORCE_DYNAMIC_PAGES = [
   'join-us/internship/page.js',
   'join-us/page.js',
   'join-us/volunteer/page.js',
-  'media/blog/page.js',
+  'blog/page.js',
   'media/events/page.js',
   'media/gallery/page.js',
   'media/newsletter/page.js',
@@ -103,8 +103,8 @@ for (const relativePath of FORCE_DYNAMIC_PAGES) {
 // donate/[schemeSlug]/page.js are covered by FORCE_DYNAMIC_PAGES above as
 // of Task 7S.1, but retain their own try/catch and generateStaticParams
 // build-safety nets too -- verified separately below.)
-test('media/blog/[slug]/page.js is intentionally excluded (pre-existing generateStaticParams protection, no caching-correctness concern)', () => {
-  const blogSlugPage = fs.readFileSync(path.join(__dirname, 'media/blog/[slug]/page.js'), 'utf8');
+test('blog/[slug]/page.js is intentionally excluded (pre-existing generateStaticParams protection, no caching-correctness concern)', () => {
+  const blogSlugPage = fs.readFileSync(path.join(__dirname, 'blog/[slug]/page.js'), 'utf8');
   assert.match(blogSlugPage, /generateStaticParams failed, falling back to on-demand rendering/);
 });
 

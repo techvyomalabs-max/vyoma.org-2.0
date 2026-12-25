@@ -11,7 +11,7 @@ function pageHref({ category, tag, q, page, literal = false } = {}) {
   if (literal) params.set('literal', '1');
   if (page && page > 1) params.set('page', String(page));
   const qs = params.toString();
-  return qs ? `/media/blog?${qs}` : '/media/blog';
+  return qs ? `/blog?${qs}` : '/blog';
 }
 
 function CategoryIcon({ name = '' }) {
@@ -195,7 +195,7 @@ export function BlogListClient({
                     )}
                   </div>
                   <Link
-                    href="/media/blog"
+                    href="/blog"
                     prefetch={false}
                     className="font-sans text-xs font-bold uppercase tracking-wide text-vyoma-blue hover:text-vyoma-blue-deep"
                   >
@@ -284,7 +284,7 @@ export function BlogListClient({
                     </Link>
                   )}
                   <Link
-                    href="/media/blog"
+                    href="/blog"
                     prefetch={false}
                     className="inline-flex items-center rounded-full border border-vyoma-blue/25 bg-sky-tint px-5 py-2.5 font-sans text-sm font-semibold text-vyoma-blue-deep transition-colors hover:bg-sky-mist"
                   >
@@ -327,7 +327,7 @@ export function BlogListClient({
                   {searchInsights.recommendations.map((rec) => (
                     <Link
                       key={rec.slug}
-                      href={`/media/blog/${rec.slug}`}
+                      href={`/blog/${rec.slug}`}
                       prefetch={false}
                       className="group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-sky-tint/55 p-3.5 transition-all hover:border-vyoma-blue/35 hover:bg-white hover:shadow-sm"
                     >

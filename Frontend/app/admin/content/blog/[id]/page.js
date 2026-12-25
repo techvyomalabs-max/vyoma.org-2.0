@@ -95,7 +95,7 @@ function BlogEditorContent() {
   const handlePreview = async () => {
     setPreviewError(null);
     try {
-      const redirect = await enablePreview(`/media/blog/${doc.slug}`);
+      const redirect = await enablePreview(`/blog/${doc.slug}`);
       window.open(redirect, '_blank');
     } catch (err) {
       setPreviewError(err.message);

@@ -57,7 +57,7 @@ seoAdminRouter.post('/sync', denyDepartmentRoles, requirePermission('settings:wr
       '/impact',
       '/credibility',
       '/media',
-      '/media/blog',
+      '/blog',
       '/join-us',
       '/join-us/volunteer',
       '/donate',
@@ -66,7 +66,7 @@ seoAdminRouter.post('/sync', denyDepartmentRoles, requirePermission('settings:wr
       '/sitemap.xml',
       '/llms.txt',
       '/llms-full.txt',
-      ...posts.filter((p) => p?.slug).map((p) => `/media/blog/${p.slug}`),
+      ...posts.filter((p) => p?.slug).map((p) => `/blog/${p.slug}`),
       ...schemes.filter((s) => s?.slug).map((s) => `/donate/${s.slug}`),
     ];
 

@@ -45,7 +45,7 @@ import { connectToMigrationDb, assertSafeDatabaseTarget } from './migrationDb.mj
 
 export const PANCHATANTRA_REDIRECT = {
   fromPath: '/media/blog/how-the-pancatantra-teaches-without-teaching',
-  toPath: '/media/blog/how-panchatantra-teaches-without-teaching',
+  toPath: '/blog/how-panchatantra-teaches-without-teaching',
   statusCode: 301,
   notes:
     'Demo-stub BlogPost slug (replaced by the real migrated post under a different, correctly-spelled slug — see ' +

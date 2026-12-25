@@ -183,7 +183,7 @@ test('adding the Panchatantra rule leaves all 51 existing rules completely uncha
 test('the Panchatantra redirect resolves with HTTP 301 and the exact approved destination', () => {
   const combinedMap = { ...EXISTING_MAP, [PANCHATANTRA_REDIRECT.fromPath]: { toPath: PANCHATANTRA_REDIRECT.toPath, statusCode: PANCHATANTRA_REDIRECT.statusCode } };
   const rule = resolveRedirect(PANCHATANTRA_REDIRECT.fromPath, combinedMap);
-  assert.deepEqual(rule, { toPath: '/media/blog/how-panchatantra-teaches-without-teaching', statusCode: 301 });
+  assert.deepEqual(rule, { toPath: '/blog/how-panchatantra-teaches-without-teaching', statusCode: 301 });
 });
 
 // --- 3: percent-encoded Sanskrit slugs remain unchanged --------------------

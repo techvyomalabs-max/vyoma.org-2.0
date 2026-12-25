@@ -76,7 +76,11 @@ const nextConfig = {
   // boundary first. Temporary (not 308) so the page can be restored
   // without browsers holding a cached permanent redirect.
   async redirects() {
-    return [{ source: '/credibility/audit-reports', destination: '/credibility', permanent: false }];
+    return [
+      { source: '/credibility/audit-reports', destination: '/credibility', permanent: false },
+      { source: '/media/blog', destination: '/blog', permanent: true },
+      { source: '/media/blog/:path*', destination: '/blog/:path*', permanent: true },
+    ];
   },
 };
 

@@ -37,7 +37,7 @@ test('BlogCard: the card wrapper has the hover shadow/lift/border treatment, and
   // "Read more" keeps the animated underline.
   assert.match(src, /className="link-underline[^"]*font-bold text-vyoma-blue"\s*>\s*\n\s*Read more/);
   // The title Link (wrapping post.title inside the <h3>) must stay plain.
-  assert.match(src, /<Link href=\{`\/media\/blog\/\$\{post\.slug\}`\}(?: prefetch=\{false\})?>\{post\.title\}<\/Link>/);
+  assert.match(src, /<Link href=\{`\/blog\/\$\{post\.slug\}`\}(?: prefetch=\{false\})?>\{post\.title\}<\/Link>/);
 });
 
 test('EventCard: the card wrapper has the hover treatment, and "More Details" uses the animated underline', () => {

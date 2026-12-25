@@ -907,7 +907,7 @@ async function seoSearchConsole({ searchConsole, ranges, filters, siteUrl }) {
 
 // Proposed content grouping by public URL path (Marketing to confirm).
 export const CONTENT_SECTIONS = Object.freeze([
-  Object.freeze({ key: 'blog', label: 'Blog', prefix: '/media/blog' }),
+  Object.freeze({ key: 'blog', label: 'Blog', prefix: '/blog' }),
   Object.freeze({ key: 'resources', label: 'Resources and e-books', prefix: '/media/resources' }),
   Object.freeze({ key: 'what-sanskrit', label: 'Sanskrit education: What is Sanskrit', prefix: '/media/what-sanskrit' }),
   Object.freeze({ key: 'where-iks', label: 'Sanskrit education: Indian Knowledge Systems', prefix: '/media/where-iks' }),
@@ -927,7 +927,7 @@ async function contentBlog({ data, ranges, capabilities }) {
     // One filtered query per section: users are not additive across pages,
     // so section totals are never summed from page rows.
     Promise.all(CONTENT_SECTIONS.map((s) => data.runReport({ ranges, metrics: sectionMetrics, filters: [{ field: 'pagePath', match: 'begins', value: s.prefix }] }))),
-    data.runReport({ ranges: current(ranges), dimensions: ['pagePath', 'pageTitle'], metrics: sectionMetrics, filters: [{ field: 'pagePath', match: 'begins', value: '/media/blog/' }], limit: 50, orderBy: { metric: 'screenPageViews' } }),
+    data.runReport({ ranges: current(ranges), dimensions: ['pagePath', 'pageTitle'], metrics: sectionMetrics, filters: [{ field: 'pagePath', match: 'begins', value: '/blog/' }], limit: 50, orderBy: { metric: 'screenPageViews' } }),
     data.runReport({ ranges, dimensions: ['eventName'], metrics: ['eventCount', 'totalUsers'], filters: [{ field: 'eventName', match: 'in', values: ['resource_click', 'ebook_access', 'file_download'] }], limit: 10 }),
     data.runReport({ ranges: current(ranges), dimensions: ['fileName', 'fileExtension'], metrics: ['eventCount', 'totalUsers'], filters: [fileDownload], limit: 50, orderBy: { metric: 'eventCount' } }),
     data.runReport({ ranges, metrics: ['eventCount', 'totalUsers'], filters: [fileDownload, { field: 'fileExtension', match: 'exact', value: 'pdf' }] }),

@@ -7,6 +7,7 @@ let mem;
 let FormSubmissionModel;
 let NewsletterWelcomeKeyModel;
 let claimNewsletterWelcome;
+let resetSpamState;
 let buildNewsletterSubscriberConfirmationEmail;
 let app;
 
@@ -16,6 +17,7 @@ before(async () => {
   ({ FormSubmissionModel } = await import('./formSubmission.model.js'));
   ({ NewsletterWelcomeKeyModel } = await import('./newsletterWelcomeKey.model.js'));
   ({ claimNewsletterWelcome } = await import('./forms.controller.js'));
+  ({ resetSpamState } = await import('../../middleware/spamShield.js'));
   ({ buildNewsletterSubscriberConfirmationEmail } = await import('../../services/emailTemplates/formNotification.js'));
   const { createApp } = await import('../../app.js');
   app = createApp();
@@ -58,7 +60,10 @@ test('newsletter: a repeat sign-up gets the same 201 response (never reveals who
   await FormSubmissionModel.deleteMany({ formKey: 'newsletter' });
   await NewsletterWelcomeKeyModel.deleteMany({});
 
+  resetSpamState();
   const first = await subscribe('Reader@Example.ORG');
+  // A later sign-up, outside the anti-spam duplicate window.
+  resetSpamState();
   const second = await subscribe('reader@example.org ');
 
   assert.equal(first.res.status, 201);
@@ -89,4 +94,18 @@ test('newsletter: an address that subscribed before the welcome email existed ne
   assert.equal(await claimNewsletterWelcome('legacy@example.org'), false);
   assert.equal(await claimNewsletterWelcome('legacy@example.org'), false);
   assert.equal(await claimNewsletterWelcome('new@example.org'), true);
+});
+
+test('newsletter: an immediate identical repeat is throttled by the anti-spam duplicate guard (same for any address)', async () => {
+  await FormSubmissionModel.deleteMany({ formKey: 'newsletter' });
+  await NewsletterWelcomeKeyModel.deleteMany({});
+  resetSpamState();
+
+  const first = await subscribe('repeat@example.org');
+  const second = await subscribe('repeat@example.org');
+  assert.equal(first.res.status, 201);
+  assert.equal(second.res.status, 429);
+  assert.equal(second.body.code, 'SPAM_DUPLICATE_SUBMISSION');
+  assert.equal(await FormSubmissionModel.countDocuments({ formKey: 'newsletter' }), 1);
+  resetSpamState();
 });

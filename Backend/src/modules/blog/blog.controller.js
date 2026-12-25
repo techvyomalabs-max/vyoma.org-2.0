@@ -2,6 +2,15 @@ import { BlogPostModel } from './blogPost.model.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { expectScalarQueryParam } from '../../utils/queryValidation.js';
 import { env } from '../../config/env.js';
+import {
+  LEGACY_CATEGORY_FALLBACKS,
+  normalizeBlogTitle,
+  normalizeCategoryName,
+  expandCategoryFilter,
+  resolveCategories,
+  resolveFeaturedImage,
+  normalizeBlogBody,
+} from './blogPresentation.js';
 
 // Flattens {slug, status, publishedAt, data|draftData} into the one shape
 // the public frontend ever sees — draftData itself, and the distinction
@@ -12,12 +21,12 @@ function presentPublic(doc, viewData) {
     slug: doc.slug,
     status: doc.status,
     publishedAt: doc.publishedAt,
-    title: viewData?.title ?? '',
+    title: normalizeBlogTitle(viewData?.title ?? ''),
     excerpt: viewData?.excerpt ?? '',
-    body: viewData?.body ?? '',
-    featuredImage: viewData?.featuredImage ?? null,
+    body: normalizeBlogBody(viewData?.body ?? ''),
+    featuredImage: resolveFeaturedImage(doc, viewData),
     author: viewData?.author ?? '',
-    categories: viewData?.categories ?? [],
+    categories: resolveCategories(doc, viewData),
     tags: viewData?.tags ?? [],
     seo: viewData?.seo ?? {},
   };
@@ -31,9 +40,10 @@ export async function listPostsPublic(req, res, next) {
     const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 9));
     const category = expectScalarQueryParam(req.query.category, 'category');
     const tag = expectScalarQueryParam(req.query.tag, 'tag');
-    const filter = { status: 'published' };
-    if (category) filter['data.categories'] = category;
-    if (tag) filter['data.tags'] = tag;
+    const clauses = [{ status: 'published' }];
+    if (category) clauses.push(expandCategoryFilter(category));
+    if (tag) clauses.push({ 'data.tags': tag });
+    const filter = clauses.length === 1 ? clauses[0] : { $and: clauses };
 
     const [docs, total] = await Promise.all([
       BlogPostModel.find(filter).sort({ publishedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
@@ -52,8 +62,17 @@ export async function listPostsPublic(req, res, next) {
 // only needs options that will actually return results.
 export async function listCategoriesPublic(req, res, next) {
   try {
-    const categories = await BlogPostModel.distinct('data.categories', { status: 'published' });
-    categories.sort();
+    const docs = await BlogPostModel.find({ status: 'published' }).select('slug data.categories').lean();
+    const categorySet = new Set();
+    for (const doc of docs) {
+      for (const cat of resolveCategories(doc, doc.data)) {
+        if (cat) categorySet.add(normalizeCategoryName(cat));
+      }
+    }
+    if (categorySet.size === 0 && Object.keys(LEGACY_CATEGORY_FALLBACKS).length > 0) {
+      // Nothing published yet; keep empty array.
+    }
+    const categories = Array.from(categorySet).sort();
     return sendSuccess(res, categories);
   } catch (err) {
     next(err);

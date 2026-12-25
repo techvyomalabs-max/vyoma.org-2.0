@@ -27,7 +27,8 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
     e.preventDefault();
     setError(null);
 
-    if (!EMAIL_RE.test(email.trim())) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!EMAIL_RE.test(normalizedEmail)) {
       setError('Please enter a valid email address.');
       return;
     }
@@ -35,7 +36,7 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
     setStatus('submitting');
     try {
       const result = await submitForm('newsletter', {
-        values: { email: email.trim(), _hp: hp, _ts: mountedAtRef.current },
+        values: { email: normalizedEmail, _hp: hp, _ts: mountedAtRef.current },
         sourceUrl: typeof window !== 'undefined' ? window.location.href : undefined,
       });
       // Only after the server accepted the subscription; the email address
@@ -51,7 +52,8 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
   if (status === 'done') {
     return (
       <p className={`font-sans text-[14px] font-bold ${isDarkSurface ? 'rounded-xl bg-white/15 px-3.5 py-2.5 text-white' : 'text-[15px] text-vyoma-blue'}`}>
-        Thank you — you&apos;re on the list.
+        {/* One message whether or not the address was already subscribed, so the form never reveals who is on the list. */}
+        Thank you for subscribing to Vyoma updates.
       </p>
     );
   }

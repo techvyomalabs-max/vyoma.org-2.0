@@ -83,14 +83,19 @@ export default async function BlogPostPage({ params }) {
             >
               ← All Articles
             </Link>
-            {post.categories?.[0] && (
-              <Link
-                href={`/media/blog?category=${encodeURIComponent(post.categories[0])}`}
-                prefetch={false}
-                className="rounded-full bg-sky-mist px-3 py-1 font-sans text-xs font-bold text-vyoma-blue-deep hover:bg-vyoma-blue hover:text-white"
-              >
-                {post.categories[0]}
-              </Link>
+            {!!post.categories?.length && (
+              <div className="flex flex-wrap items-center gap-2">
+                {post.categories.map((cat) => (
+                  <Link
+                    key={cat}
+                    href={`/media/blog?category=${encodeURIComponent(cat)}`}
+                    prefetch={false}
+                    className="rounded-full bg-sky-mist px-3 py-1 font-sans text-xs font-bold text-vyoma-blue-deep hover:bg-vyoma-blue hover:text-white"
+                  >
+                    {cat}
+                  </Link>
+                ))}
+              </div>
             )}
           </div>
           <div className="h-[360px] overflow-hidden rounded-2xl border border-[var(--border-subtle)] border-b-[3px] border-b-amber-gold bg-sky-mist shadow-card">

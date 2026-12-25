@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getBlogPosts, getBlogPost } from '@/services/blogService';
 import { PageHero } from '@/components/sections/PageHero';
-import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
 import { SmartImage } from '@/components/common/SmartImage';
+import { selectInlineImage } from '@/components/sections/media/BlogCard';
 import { MediaCta } from '@/components/sections/media/MediaCta';
 import { articleJsonLd, breadcrumbJsonLd, jsonLdScriptProps } from '@/lib/seo';
 
@@ -51,6 +51,7 @@ export default async function BlogPostPage({ params }) {
   if (!post) notFound();
 
   const canonicalPath = post.seo?.canonical || `/blog/${slug}`;
+  const inlineHeroImage = !post.featuredImage?.url ? selectInlineImage(post.body, post.slug) : null;
   const imageUrl = post.seo?.ogImage?.url || post.featuredImage?.url;
   const article = articleJsonLd({
     title: post.seo?.title || post.title,
@@ -70,11 +71,11 @@ export default async function BlogPostPage({ params }) {
     <div className="font-sans">
       <script type="application/ld+json" {...jsonLdScriptProps(article)} />
       <script type="application/ld+json" {...jsonLdScriptProps(breadcrumb)} />
-      <PageHero eyebrow="Media" eyebrowSize="text-[16px]" title={post.title} body={post.excerpt} />
+      <PageHero eyebrow="Media" eyebrowSize="text-[16px]" title={post.title} body={post.excerpt} maxWidth="max-w-[780px]" />
 
-      <section className="bg-white px-4 py-10 sm:px-8 sm:py-12">
-        <div className="mx-auto max-w-[760px]">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <section className="bg-sky-tint px-4 py-8 sm:px-8 sm:py-12">
+        <div className="mx-auto max-w-[780px] rounded-2xl border border-[var(--border-subtle)] bg-white p-5 shadow-card sm:p-8">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
             <Link
               href="/blog"
               prefetch={false}
@@ -89,7 +90,7 @@ export default async function BlogPostPage({ params }) {
                     key={cat}
                     href={`/blog?category=${encodeURIComponent(cat)}`}
                     prefetch={false}
-                    className="rounded-full bg-sky-mist px-3 py-1 font-sans text-xs font-bold text-vyoma-blue-deep hover:bg-vyoma-blue hover:text-white"
+                    className="inline-flex items-center rounded-full bg-sky-mist px-3.5 py-1.5 font-sans text-xs font-bold text-vyoma-blue-deep transition-colors hover:bg-vyoma-blue hover:text-white"
                   >
                     {cat}
                   </Link>
@@ -97,13 +98,15 @@ export default async function BlogPostPage({ params }) {
               </div>
             )}
           </div>
-          <div className="h-[360px] overflow-hidden rounded-2xl border border-[var(--border-subtle)] border-b-[3px] border-b-amber-gold bg-sky-mist shadow-card">
-            {post.featuredImage?.url ? (
-              <SmartImage src={post.featuredImage.url} alt={post.featuredImage.alt || post.title} priority />
-            ) : (
-              <ImagePlaceholder shape="rect" caption="Photo" />
-            )}
-          </div>
+          {post.featuredImage?.url ? (
+            <div className="aspect-[16/9] max-h-[420px] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] border-b-[3px] border-b-amber-gold bg-sky-tint shadow-sm">
+              <SmartImage src={post.featuredImage.url} alt={post.featuredImage.alt || post.title} priority fit="auto" />
+            </div>
+          ) : inlineHeroImage?.url ? (
+            <div className="aspect-[16/9] max-h-[420px] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] border-b-[3px] border-b-amber-gold bg-sky-tint shadow-sm">
+              <SmartImage src={inlineHeroImage.url} alt={inlineHeroImage.alt || post.title} priority fit="auto" />
+            </div>
+          ) : null}
           {/* BLOG-08: the public "By {author} · {date}" line below the
               featured image is removed -- post.author/post.publishedAt
               themselves are untouched in the database and still fully
@@ -124,21 +127,27 @@ export default async function BlogPostPage({ params }) {
             dangerouslySetInnerHTML={{ __html: post.body }}
           />
           {!!post.tags?.length && (
-            <div className="mt-6 flex flex-wrap gap-2">
+            <div className="mt-8 flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-5">
               {post.tags.map((t) => (
                 <Link
                   key={t}
                   href={`/blog?tag=${encodeURIComponent(t)}`}
-                  className="rounded-pill bg-sky-mist px-2.5 py-1 font-sans text-xs font-semibold text-vyoma-blue"
+                  className="rounded-pill bg-sky-mist px-3 py-1 font-sans text-xs font-semibold text-vyoma-blue transition-colors hover:bg-vyoma-blue hover:text-white"
                 >
                   #{t}
                 </Link>
               ))}
             </div>
           )}
-          <Link href="/blog" className="mt-8 inline-block font-sans text-[15px] font-bold text-vyoma-blue">
-            ← Back to Blog
-          </Link>
+          <div className="mt-8 border-t border-[var(--border-subtle)] pt-5">
+            <Link
+              href="/blog"
+              prefetch={false}
+              className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/25 bg-sky-tint px-4 py-2 font-sans text-sm font-bold text-vyoma-blue-deep transition-colors hover:bg-vyoma-blue hover:text-white"
+            >
+              ← Back to Blog
+            </Link>
+          </div>
         </div>
       </section>
 

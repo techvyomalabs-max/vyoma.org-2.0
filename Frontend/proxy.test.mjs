@@ -61,3 +61,32 @@ test('lookups are cached per path for a short, bounded time, and only after a su
   // the loop guard still runs before a cached redirect is served
   assert.ok(source.indexOf('if (hopCount >= REDIRECT_LOOP_LIMIT)') < source.indexOf('const cached = getCachedLookup(pathname)'));
 });
+
+test('AUTH01: all five authentication routes bypass public redirect lookups', () => {
+  const paths = [
+    '/api/v1/auth/login',
+    '/api/v1/auth/login/mfa',
+    '/api/v1/auth/mfa/enroll/verify',
+    '/api/v1/auth/refresh',
+    '/api/v1/auth/logout',
+  ];
+
+  // Other exact-path exceptions (e.g. /llms.txt) may sit between the /api/
+  // prefix check and the static-asset check on the same line.
+  const block = source.match(/if \(pathname\.startsWith\('([^']+)'\)(?: \|\| pathname === '[^']+')* \|\| STATIC_ASSET_RE\.test\(pathname\)\) \{\s*return NextResponse\.next\(\);\s*\}/);
+
+  assert.ok(block, 'API and static asset bypass must exist');
+  assert.equal(block[1], '/api/');
+
+  for (const pathname of paths) {
+    assert.ok(pathname.startsWith(block[1]), `${pathname} must bypass redirects`);
+    assert.ok(`${pathname}/`.startsWith(block[1]));
+  }
+
+  const guard = source.indexOf(block[0]);
+  const lookup = source.indexOf('const cached = getCachedLookup(pathname)');
+  const fetchCall = source.indexOf('await fetch(lookupUrl');
+
+  assert.ok(guard >= 0 && lookup > guard);
+  assert.ok(fetchCall > guard);
+});

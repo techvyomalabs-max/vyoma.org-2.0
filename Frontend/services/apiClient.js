@@ -1,13 +1,13 @@
 // Shared fetch wrapper for the Express API (LLD Section 13: API Conventions).
 // Enhanced with upstream load balancing (when API_UPSTREAM_POOL has >1 node),
-// circuit-breaker tracking, and singleflight request coalescing for GETs.
+// circuit-breaker tracking, singleflight request coalescing, epoch-synced
+// SWR cache for GET requests, and Windows IPv4 SSR loopback fast-path.
 //
 // Task 7L: resolveApiBase() is called fresh inside each function below
 // (never cached at module-import time) so it always reflects the real,
 // current environment -- and, in production, throws a clear configuration
 // error instead of silently using mock data or a default URL when
-// NEXT_PUBLIC_API_BASE_URL is missing. See lib/apiConfig.js for the full
-// rationale.
+// NEXT_PUBLIC_API_BASE_URL is missing.
 import { resolveApiBase } from '../lib/apiConfig.js';
 import {
   parseUpstreamPool,
@@ -15,14 +15,48 @@ import {
   recordNodeSuccess,
   recordNodeFailure,
   coalesceInflight,
+  getCachedEntry,
+  setCachedGet,
+  syncBackendCacheHeaders,
+  isFrontendCacheEnabled,
+  clearFrontendCache,
+  setFrontendCacheEnabled,
 } from '../lib/upstreamBalancer.js';
+
+export { clearFrontendCache, setFrontendCacheEnabled };
+
+// On Windows Node SSR, resolving "localhost" often incurs a ~250-300ms IPv6
+// (::1) connect retry penalty before falling back to IPv4 (127.0.0.1). Rewriting
+// local SSR URLs to 127.0.0.1 removes that delay with zero change to browser or
+// production traffic.
+export function toFastSsrBase(baseUrl) {
+  if (typeof window === 'undefined' && typeof baseUrl === 'string') {
+    return baseUrl.replace(/^(https?:\/\/)localhost(?::(\d+))?/i, (_, proto, port) =>
+      `${proto}127.0.0.1${port ? `:${port}` : ''}`
+    );
+  }
+  return baseUrl;
+}
+
+function isCacheablePublicPath(path, method, body) {
+  if (method !== 'GET' || body) return false;
+  if (typeof process !== 'undefined' && (process.env.NODE_ENV === 'test' || process.env.NODE_TEST_CONTEXT)) {
+    return false;
+  }
+  if (!isFrontendCacheEnabled()) return false;
+  if (!path.startsWith('/public/')) return false;
+  if (path.includes('previewSecret=')) return false;
+  return true;
+}
 
 async function executeSingleFetch(baseUrl, path, { method = 'GET', body } = {}) {
   const started = Date.now();
+  const targetBase = toFastSsrBase(baseUrl);
   let res;
   try {
-    res = await fetch(`${baseUrl}${path}`, {
+    res = await fetch(`${targetBase}${path}`, {
       method,
+      cache: 'no-store',
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     });
@@ -32,6 +66,10 @@ async function executeSingleFetch(baseUrl, path, { method = 'GET', body } = {}) 
     err.networkError = true;
     throw err;
   }
+
+  const enabledHeader = res.headers?.get?.('x-cache-enabled');
+  const epochHeader = res.headers?.get?.('x-cache-epoch');
+  syncBackendCacheHeaders(enabledHeader, epochHeader);
 
   const payload = await res.json().catch(() => null);
   if (!res.ok || !payload?.success) {
@@ -51,17 +89,21 @@ async function balancedRequest(path, { method = 'GET', body } = {}) {
   const primaryBase = resolveApiBase();
   const pool = parseUpstreamPool(primaryBase);
   const orderedNodes = method === 'GET' ? selectOrderedNodes(pool) : [primaryBase];
+  const cacheKey = `${primaryBase}::${path}`;
+  const canCache = isCacheablePublicPath(path, method, body);
 
-  const run = async () => {
+  const fetchFromUpstream = async () => {
     let lastError;
     for (let i = 0; i < orderedNodes.length; i += 1) {
       const nodeBase = orderedNodes[i];
       try {
-        return await executeSingleFetch(nodeBase, path, { method, body });
+        const payload = await executeSingleFetch(nodeBase, path, { method, body });
+        if (canCache && payload?.success && isFrontendCacheEnabled()) {
+          setCachedGet(cacheKey, payload);
+        }
+        return payload;
       } catch (err) {
         lastError = err;
-        // Retry on another pool node only for transient 5xx / network errors when
-        // multiple upstream replicas are configured.
         const isTransient = err.networkError || (err.status >= 500 && err.status < 600);
         if (!isTransient || i === orderedNodes.length - 1) {
           throw err;
@@ -71,12 +113,21 @@ async function balancedRequest(path, { method = 'GET', body } = {}) {
     throw lastError;
   };
 
-  // Coalesce identical concurrent GET requests against thundering herds;
-  // do not cache failed calls across tests when NODE_ENV=test.
-  if (method === 'GET' && !body && process.env.NODE_ENV !== 'test') {
-    return coalesceInflight(`${primaryBase}::${path}`, run);
+  if (canCache) {
+    const cached = getCachedEntry(cacheKey);
+    if (cached.hit) {
+      if (cached.stale) {
+        // Stale-while-revalidate: serve instantly and refresh in background
+        coalesceInflight(cacheKey, fetchFromUpstream).catch(() => {});
+      }
+      return cached.value;
+    }
   }
-  return run();
+
+  if (method === 'GET' && !body && process.env.NODE_ENV !== 'test') {
+    return coalesceInflight(cacheKey, fetchFromUpstream);
+  }
+  return fetchFromUpstream();
 }
 
 export async function apiRequest(path, { method = 'GET', body } = {}) {

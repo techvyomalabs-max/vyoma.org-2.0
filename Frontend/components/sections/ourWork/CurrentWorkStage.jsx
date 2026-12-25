@@ -25,6 +25,7 @@ function SocialRow({ slugs, hrefs = {} }) {
             key={slug}
             href={href}
             title={slug}
+            data-analytics-link="social"
             onClick={(e) => e.stopPropagation()}
             {...(href !== '#' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             className="block h-[18px] w-[18px] bg-white"

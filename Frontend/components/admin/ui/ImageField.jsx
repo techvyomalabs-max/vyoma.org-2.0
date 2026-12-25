@@ -31,9 +31,12 @@ const POLL_INTERVAL_MS = 2000;
 // never a silent failure, never a dead end. The admin can also always
 // "Revert to Original" after an automatic apply, so this never removes
 // their ability to override the result.
-export function ImageField({ value, onChange, label = 'Image', withCaption = false, enableBackgroundRemoval = false }) {
+export function ImageField({ value, onChange, label = 'Image', withCaption = false, enableBackgroundRemoval: requestedBackgroundRemoval = false }) {
   const [pickerOpen, setPickerOpen] = useState(false);
-  const { apiFetch } = useAdminAuth();
+  const { apiFetch, profile } = useAdminAuth();
+  // Photo processing is a core-administrator service (department roles are
+  // refused it by the server), so department sessions never start it.
+  const enableBackgroundRemoval = requestedBackgroundRemoval && !profile?.department;
 
   // 'idle' | 'processing' | 'applied' | 'error'
   const [bgState, setBgState] = useState('idle');

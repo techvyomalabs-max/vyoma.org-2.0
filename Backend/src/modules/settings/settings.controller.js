@@ -1,9 +1,11 @@
-import { SiteSettingsModel, ALLOWED_TOP_LEVEL_KEYS, PUBLIC_KEYS } from './setting.model.js';
+import { ALLOWED_TOP_LEVEL_KEYS, PUBLIC_KEYS } from './setting.model.js';
+import { ensureSiteSettings, findSiteSettings, updateSiteSettings } from './siteSettingsStore.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { isValidSocialLink, publicSocialLinks } from './socialLinks.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ALLOWED_SOCIAL_KEYS = ['linkedin', 'x', 'youtube', 'instagram', 'facebook'];
+export const ALLOWED_SOCIAL_KEYS = ['linkedin', 'x', 'youtube', 'instagram', 'facebook'];
 const ALLOWED_BANK_KEYS = ['indiaAccountName', 'indiaBankName', 'fcraAccountName', 'fcraBankName'];
 
 function actorOf(req) {
@@ -23,7 +25,7 @@ function assertAllowedKeys(obj, allowed, label) {
 // defaults on first read if it doesn't exist yet.
 export async function getSettings(req, res, next) {
   try {
-    const doc = await SiteSettingsModel.findOneAndUpdate({}, {}, { upsert: true, new: true, setDefaultsOnInsert: true });
+    const doc = await ensureSiteSettings();
     return sendSuccess(res, doc);
   } catch (err) {
     next(err);
@@ -31,15 +33,24 @@ export async function getSettings(req, res, next) {
 }
 
 // GET /api/v1/public/settings — Phase D. Public pages (Contact/Donate) need
-// socialLinks/donationBankDetails/financeContactEmail; this deliberately
+// socialLinks/donationBankDetails/financeContactEmail (never the internal
+// contactInboxEmail -- see PUBLIC_KEYS); this deliberately
 // returns ONLY the PUBLIC_KEYS allowlist, never the full document, so
 // nothing here depends on every field in this model staying non-sensitive
 // forever.
 export async function getPublicSettings(req, res, next) {
   try {
-    const doc = await SiteSettingsModel.findOneAndUpdate({}, {}, { upsert: true, new: true, setDefaultsOnInsert: true }).lean();
+    // SET-002: an ordinary read does not write. Only when no settings
+    // document exists yet is it created (siteSettingsStore.js, so
+    // concurrent first reads still produce exactly one document).
+    const doc = (await findSiteSettings()) || (await ensureSiteSettings({ lean: true }));
     const shaped = {};
     for (const key of PUBLIC_KEYS) shaped[key] = doc[key];
+    // SET-001: a stored social link that is not a safe https platform URL
+    // (for example a historical "javascript:" value) is never returned to
+    // the public site, where it would be rendered as a link. Storage is
+    // unchanged.
+    if (shaped.socialLinks) shaped.socialLinks = publicSocialLinks(shaped.socialLinks);
     return sendSuccess(res, shaped);
   } catch (err) {
     next(err);
@@ -63,6 +74,11 @@ export async function updateSettings(req, res, next) {
     }
     if (body.socialLinks !== undefined) {
       assertAllowedKeys(body.socialLinks, ALLOWED_SOCIAL_KEYS, 'socialLinks');
+      // SET-001: null (clear) or an https URL on the platform's own domain.
+      const invalidLinks = Object.keys(body.socialLinks).filter((key) => !isValidSocialLink(key, body.socialLinks[key])).sort();
+      if (invalidLinks.length) {
+        throw new ApiError(422, 'VALIDATION_ERROR', "Social links must be https URLs on the platform's own domain, or null.", { invalidLinks });
+      }
       // Dot-path $set per sub-key — a partial update (e.g. just `linkedin`)
       // merges into the existing socialLinks object instead of replacing it
       // wholesale and wiping out sibling links that weren't part of this call.
@@ -93,7 +109,7 @@ export async function updateSettings(req, res, next) {
       throw new ApiError(422, 'VALIDATION_ERROR', 'Provide at least one setting to update.');
     }
 
-    const doc = await SiteSettingsModel.findOneAndUpdate({}, { $set: update }, { upsert: true, new: true, setDefaultsOnInsert: true });
+    const doc = await updateSiteSettings(update);
 
     await recordAudit({ actor: actorOf(req), action: 'settings.updated', targetType: 'SiteSettings', details: { keys: Object.keys(update) }, req });
     return sendSuccess(res, doc);

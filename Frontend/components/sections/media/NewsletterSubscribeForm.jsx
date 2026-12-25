@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { submitForm } from '@/services/formService';
+import { trackNewsletterSuccess } from '@/components/analytics/formTracking.mjs';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -17,7 +18,6 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
   const [hp, setHp] = useState('');
   const mountedAtRef = useRef(Date.now());
   const [status, setStatus] = useState('idle'); // idle | submitting | done | error
-  const [confirmationNote, setConfirmationNote] = useState('');
   const [error, setError] = useState(null);
   const isSidebar = variant === 'sidebar';
   const isBanner = variant === 'banner';
@@ -39,26 +39,21 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
         values: { email: normalizedEmail, _hp: hp, _ts: mountedAtRef.current },
         sourceUrl: typeof window !== 'undefined' ? window.location.href : undefined,
       });
-      setConfirmationNote(
-        result?.subscriberNotificationSent
-          ? `Thank you — a confirmation email has been sent to ${normalizedEmail}.`
-          : `Thank you — ${normalizedEmail} is now subscribed for Vyoma blog updates.`
-      );
+      // Only after the server accepted the subscription; the email address
+      // is never sent.
+      trackNewsletterSuccess(result);
       setStatus('done');
     } catch (err) {
       setStatus('error');
-      if (err.status === 409 || err.code === 'ALREADY_SUBSCRIBED') {
-        setError('This email address is already subscribed.');
-      } else {
-        setError(err.message || 'Could not submit right now. Please try again.');
-      }
+      setError(err.message || 'Could not submit right now. Please try again.');
     }
   };
 
   if (status === 'done') {
     return (
       <p className={`font-sans text-[14px] font-bold ${isDarkSurface ? 'rounded-xl bg-white/15 px-3.5 py-2.5 text-white' : 'text-[15px] text-vyoma-blue'}`}>
-        {confirmationNote || "Thank you — you're on the list."}
+        {/* One message whether or not the address was already subscribed, so the form never reveals who is on the list. */}
+        Thank you for subscribing to Vyoma updates.
       </p>
     );
   }

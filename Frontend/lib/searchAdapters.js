@@ -252,7 +252,8 @@ export function credibilityContentToSearchEntries(content) {
   const docLists = [
     ['COLLATERALS_ITEMS', '/credibility/collaterals'],
     ['ANNUAL_REPORTS_ITEMS', '/credibility/annual-reports'],
-    ['AUDIT_REPORTS_ITEMS', '/credibility/audit-reports'],
+    // AUDIT_REPORTS_ITEMS intentionally not indexed: Audit Reports is withdrawn
+    // from the public site (HIDDEN_CREDIBILITY_PATHS in navConfig.js).
     ['SOCIAL_IMPACT_ITEMS', '/credibility/social-impact-report'],
     ['COMPLIANCES_ITEMS', '/credibility/compliances-registrations'],
   ];

@@ -62,3 +62,64 @@ Auth is instead client-side:
 Do not add a `middleware.js` for this without first re-reading
 `RequireAdminAuth.jsx`'s comment above — the cross-origin cookie problem it
 describes still applies.
+
+## Department administrator screens
+
+Department roles (`finance_admin`, `marketing_admin`, `hr_admin`,
+`blog_editor`) use the same login, session and shell as core administrators.
+
+- **Effective permissions.** `lib/AdminAuthContext.jsx` loads `GET /auth/me`
+  after every session is established (sign-in, MFA, page load, silent
+  refresh) and exposes `profile` (`roleKey`, `department`, effective
+  `permissions`). These decide only what is shown. Every API authorises on
+  the server, and the frontend never infers a permission from a role name.
+- **Navigation.**
+  - Department sessions get a department sidebar built from
+    `lib/adminAccess.js` (`DEPARTMENT_SCREENS`), each entry shown only with
+    the permission its API needs. With the active dashboard-only cap, that
+    is the overview (plus Marketing's not-connected analytics page).
+  - Core administrators keep the existing sidebar. Super Admin also gets a
+    "Departments" group (the four dashboards and approval requests). Admin
+    gets nothing new.
+- **Direct URL protection.** `components/admin/RouteAccessGate.jsx` wraps
+  every `/admin` page and applies `routeAccess()`.
+  - Department sessions are confined to their own permitted screens.
+  - `/admin` and `/admin/dashboard` redirect to their department overview.
+  - Sign-in and password pages are never gated, so the login page keeps
+    its state while it shows one-time MFA recovery codes.
+- **Routes.**
+  - `/admin/departments/[department]` (overview) and its screens:
+    `transactions`, `transactions/[id]`, `schemes`, `enquiries`, `content`,
+    `media`, `settings`, `approvals`, `exports`, `analytics`.
+  - `/admin/approvals` and `/admin/approvals/[id]` (Super Admin review).
+  - The Blog Editor uses the existing `/admin/content/blog` editor.
+- **Switched off.** When department access is inactive on the server
+  (`DEPARTMENT_ACCESS_INACTIVE`), the session ends with a notice on the
+  login page and is never retried.
+- **CMS revision tokens (CMS-003).**
+  - `lib/useContentEditor.js` (core) and `lib/useSectionEditor.js`
+    (department) send `baseRevision` and adopt the returned token.
+  - A conflict keeps the edits on screen and is never retried
+    automatically.
+  - Restore sends the exact reviewed confirmation token, never a boolean.
+
+## Offline verification build (no external services)
+
+The production build normally downloads the site fonts from Google Fonts
+(`next/font/google` in `app/layout.js`). The typography is not changed for
+verification. Instead, Next.js's own font mock hook is used, with the
+Webpack build. Turbopack's mock mode still fetches font files, so it cannot
+build offline.
+
+```
+NEXT_TELEMETRY_DISABLED=1 \
+NEXT_FONT_GOOGLE_MOCKED_RESPONSES=<path to a module mapping each Google Fonts CSS URL to placeholder CSS> \
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:<unused port>/api/v1 \
+npx next build --webpack
+```
+
+- **Never deploy the output.** It contains placeholder fonts. Delete `.next`
+  afterwards.
+- **Release build.** The deployable build (`next build`, Turbopack) still needs
+  an approved build environment with network access to `fonts.googleapis.com`
+  and `fonts.gstatic.com`.

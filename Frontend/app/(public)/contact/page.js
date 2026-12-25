@@ -3,6 +3,7 @@ import { getPublicSettings } from '@/services/settingsService';
 import { PageHero } from '@/components/sections/PageHero';
 import { ContactPageForm } from '@/components/sections/contact/ContactPageForm';
 import { pageMetadata } from '@/lib/seo';
+import { PUBLIC_CONTACT_EMAIL } from '@/lib/publicContact';
 
 const SOCIAL_ICON_PATH = {
   linkedin:
@@ -90,25 +91,9 @@ export default async function ContactPage() {
               </div>
               <h2 className="font-display text-h2 font-semibold text-vyoma-blue-deep">How can we connect?</h2>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {settings.contactInboxEmail && (
-                <a
-                  href={`mailto:${settings.contactInboxEmail}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/15 bg-white px-3.5 py-1.5 font-sans text-xs font-bold text-vyoma-blue-deep shadow-sm transition-colors hover:border-vyoma-blue hover:bg-sky-mist"
-                >
-                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-vyoma-blue" />
-                  <span>{settings.contactInboxEmail}</span>
-                </a>
-              )}
-              <a
-                href={`tel:${PHONE}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/15 bg-white px-3.5 py-1.5 font-sans text-xs font-semibold text-teal shadow-sm transition-colors hover:border-vyoma-blue hover:bg-sky-mist"
-              >
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
-                <span>{PHONE}</span>
-              </a>
-            </div>
+            {/* The email/phone pill badges that used to sit here duplicated
+                the "Contact details" card below exactly; that card is the
+                single place these channels are shown. */}
           </div>
 
           <div className="grid items-start gap-7 lg:grid-cols-[1.15fr_0.85fr]">
@@ -185,22 +170,23 @@ export default async function ContactPage() {
                   <h2 className="mt-2.5 font-display text-2xl font-semibold text-white">Contact details</h2>
 
                   <div className="mt-5 flex flex-col gap-3.5">
-                    {settings.contactInboxEmail && (
-                      <a
-                        href={`mailto:${settings.contactInboxEmail}`}
-                        className="group flex items-start gap-3.5 rounded-xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm transition-colors hover:border-amber-gold/50 hover:bg-white/15"
-                      >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-gold/40 bg-white/10 text-amber-gold">
-                          <MailIcon />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="font-sans text-[11px] font-bold uppercase tracking-wider text-sky-mist/80">Email</div>
-                          <div className="mt-0.5 truncate font-sans text-sm font-semibold text-white group-hover:text-amber-gold sm:text-base">
-                            {settings.contactInboxEmail}
-                          </div>
+                    {/* QA Bug 4: the public address is the confirmed
+                        organisational email, never Settings.contactInboxEmail
+                        (the internal form recipient) -- see lib/publicContact.js. */}
+                    <a
+                      href={`mailto:${PUBLIC_CONTACT_EMAIL}`}
+                      className="group flex items-start gap-3.5 rounded-xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm transition-colors hover:border-amber-gold/50 hover:bg-white/15"
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-gold/40 bg-white/10 text-amber-gold">
+                        <MailIcon />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-sans text-[11px] font-bold uppercase tracking-wider text-sky-mist/80">Email</div>
+                        <div className="mt-0.5 truncate font-sans text-sm font-semibold text-white group-hover:text-amber-gold sm:text-base">
+                          {PUBLIC_CONTACT_EMAIL}
                         </div>
-                      </a>
-                    )}
+                      </div>
+                    </a>
 
                     <a
                       href={`tel:${PHONE}`}
@@ -279,6 +265,7 @@ export default async function ContactPage() {
                           rel="noopener noreferrer"
                           aria-label={`Follow Vyoma on ${slug}`}
                           title={slug}
+                          data-analytics-link="social"
                           className="flex h-10 w-10 items-center justify-center rounded-xl border border-vyoma-blue/15 bg-sky-tint text-vyoma-blue-deep shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-vyoma-blue hover:bg-vyoma-blue hover:text-white"
                         >
                           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">

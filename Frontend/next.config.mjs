@@ -11,8 +11,8 @@ const MEDIA_CDN_HOSTNAME = (() => {
 const nextConfig = {
   experimental: {
     staleTimes: {
-      dynamic: 30,
-      static: 180,
+      dynamic: 60,
+      static: 300,
     },
   },
   images: {
@@ -68,6 +68,15 @@ const nextConfig = {
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
     ];
+  },
+  // Audit Reports is withdrawn from the public website (mirrors
+  // HIDDEN_CREDIBILITY_PATHS in lib/navConfig.js). Redirecting here gives a
+  // real HTTP 307 before rendering; a page-level redirect() alone streams a
+  // 200 + meta refresh because app/(public)/loading.js opens a Suspense
+  // boundary first. Temporary (not 308) so the page can be restored
+  // without browsers holding a cached permanent redirect.
+  async redirects() {
+    return [{ source: '/credibility/audit-reports', destination: '/credibility', permanent: false }];
   },
 };
 

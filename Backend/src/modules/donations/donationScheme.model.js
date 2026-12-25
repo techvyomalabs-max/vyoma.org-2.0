@@ -23,6 +23,13 @@ const donationSchemeSchema = new mongoose.Schema(
     // uses its built-in list for the scheme (Frontend danamojoProducts.mjs,
     // copied from the original vyoma.org pages).
     danamojoProductIds: { type: [Number], default: undefined },
+    // Approval evidence (APR-001) and fence epoch (RCV-005) for Finance
+    // scheme changes applied through the approval workflow
+    // (approvals/approvalTargets.js). Written only by that workflow's raw
+    // conditional updates; never selected by model queries, so no admin,
+    // Finance or public response ever includes them.
+    recentOperationIds: { type: [String], default: undefined, select: false },
+    fenceEpoch: { type: Number, select: false },
   },
   { timestamps: true }
 );

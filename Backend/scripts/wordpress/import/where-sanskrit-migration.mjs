@@ -81,6 +81,7 @@ import { fileURLToPath } from 'node:url';
 
 import { disconnectDb } from '../../../src/config/db.js';
 import { connectToExplicitMigrationTarget } from './migrationTargetGuard.mjs';
+import { assertMigrationBackupDirAllowed, assertMigrationBackupFileAllowed } from './migrationBackupIsolation.mjs';
 import { pathToFileURL } from 'node:url';
 import { ContentModel } from '../../../src/modules/content/content.model.js';
 
@@ -285,8 +286,11 @@ function validateManifest() {
   return { errors, total };
 }
 
-export async function main() {
+export async function main({ backupDir = BACKUP_DIR } = {}) {
   const commit = process.argv.includes('--commit');
+  // Under the automated test runner a commit-mode run must use a test-owned
+  // backup directory; refused here, before any database connection or write.
+  if (commit) assertMigrationBackupDirAllowed(backupDir);
 
   console.log('='.repeat(72));
   console.log(`Where Sanskrit migration (Batch A) — mode: ${commit ? 'COMMIT (will write)' : 'DRY-RUN (no writes)'}`);
@@ -408,13 +412,15 @@ export async function main() {
     }
 
     // --- Backup: exact pre-change state of both documents' full `data` ----
-    fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    assertMigrationBackupDirAllowed(backupDir);
+    fs.mkdirSync(backupDir, { recursive: true });
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const backupPath = path.join(BACKUP_DIR, `where-sanskrit-migration-backup-${timestamp}.json`);
+    const backupPath = path.join(backupDir, `where-sanskrit-migration-backup-${timestamp}.json`);
     const backupPayload = {};
     for (const type of MEDIA_CONTENT_TYPES) {
       backupPayload[type] = { data: docs[type].data, draftData: docs[type].draftData, status: docs[type].status };
     }
+    assertMigrationBackupFileAllowed(backupPath);
     fs.writeFileSync(backupPath, JSON.stringify(backupPayload, null, 2) + '\n');
     console.log(`[OK] Wrote pre-change backup: ${backupPath}`);
     console.log('[REMINDER] This backup file is inside the repo (Backend/scripts/reports/) and must NOT be committed — move it outside the repo before staging anything, same as every prior migration.');

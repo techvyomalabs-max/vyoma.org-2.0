@@ -4,6 +4,9 @@
 // empty categories, typo category names, missing cover images, empty <a> tags,
 // or bare plain-text URLs).
 
+// TEMPORARY: categories (and the link rewrites in normalizeBlogBody below)
+// patch legacy WordPress-migration data at read time. Editors do not see
+// these in the admin. Remove each entry once the post is corrected in the CMS.
 const LEGACY_CATEGORY_FALLBACKS = {
   'how-samskrtam': ['IKS'],
   'why-samskrtam': ['IKS'],
@@ -12,26 +15,6 @@ const LEGACY_CATEGORY_FALLBACKS = {
 
 const LEGACY_CATEGORY_NAME_MAP = {
   'Guru- purnima': 'Guru Pūrṇimā',
-};
-
-const LEGACY_FEATURED_IMAGE_FALLBACKS = {
-  'yoga-day': {
-    url: 'https://vyoma.org/wp-content/uploads/2024/06/01_Yoga_Bundle.jpg',
-    alt: 'Embracing Aṣṭāṅga Yoga',
-  },
-  ramanavami: {
-    // WordPress operator-approved 3rd inline image from the original WP article (BUG-03B).
-    url: 'https://lh7-us.googleusercontent.com/TKNyjzyDw0wvwnc9Kuq-kJUnSe7urWngaadP00Exw3ODUR104ucu-A4TIR6hn2Kjz9oLKBdm5T_hE0BCmq4kbJkl0DHVhf3dZIz6xf_9gmrTpq_LdVKPz9KRoMfiW-vPzmWeUuhtcc3T0sjtKM441QY',
-    alt: 'What is the symbolism of Rāmanavamī',
-  },
-  'medicinal-value-of-21-kinds-of-leaves-offered-in-ganesa-puja': {
-    url: 'https://vyoma.org/wp-content/uploads/2023/09/1-1.jpg',
-    alt: 'Medicinal Value of 21 Kinds of Leaves offered in Gaṇeśa-pūjā',
-  },
-  'unveiling-the-mysteries-of-ganapati': {
-    url: 'https://vyoma.org/wp-content/uploads/2023/09/Ganesha-new-1-1024x576.png',
-    alt: 'Unveiling the Mysteries of Ganapati',
-  },
 };
 
 export function normalizeBlogTitle(title) {
@@ -81,11 +64,10 @@ export function resolveCategories(doc, viewData) {
   return raw.map(normalizeCategoryName);
 }
 
-export function resolveFeaturedImage(doc, viewData) {
-  if (viewData?.featuredImage?.url) {
-    return viewData.featuredImage;
-  }
-  return LEGACY_FEATURED_IMAGE_FALLBACKS[doc.slug] || null;
+// Cover images come only from the CMS (featuredImage set in the blog editor,
+// stored in S3/CloudFront). No per-slug fallbacks in code.
+export function resolveFeaturedImage(_doc, viewData) {
+  return viewData?.featuredImage?.url ? viewData.featuredImage : null;
 }
 
 function linkifyPlainUrls(textChunk) {
@@ -133,4 +115,4 @@ export function normalizeBlogBody(bodyHtml) {
   return parts.join('');
 }
 
-export { LEGACY_CATEGORY_FALLBACKS, LEGACY_FEATURED_IMAGE_FALLBACKS };
+export { LEGACY_CATEGORY_FALLBACKS };

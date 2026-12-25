@@ -110,6 +110,68 @@ test('verifyExistingRecordMatches fails closed on every individual field mismatc
   assert.equal(verifyExistingRecordMatches(wrongSlug, syntheticEntry).ok, false);
 });
 
+// --- BLOG-MIG-04: dry-run must be completely offline ------------------------
+
+test('BLOG-MIG-04: the dry-run return happens before any database connection, model init, or mapping-lock acquisition (source order)', () => {
+  const dryRunReturnIdx = seedSource.indexOf('DRY-RUN complete: no database connection was made');
+  const connectIdx = seedSource.indexOf('await connectToMigrationDbWithExactTarget({ commit });');
+  const initIdx = seedSource.indexOf('await BlogInlineImageModel.init();');
+  const lockIdx = seedSource.indexOf('acquireProductionUrlMapLock();');
+  assert.ok(dryRunReturnIdx !== -1 && connectIdx !== -1 && initIdx !== -1 && lockIdx !== -1);
+  assert.ok(dryRunReturnIdx < connectIdx, 'the dry-run return must precede the database connection');
+  assert.ok(dryRunReturnIdx < initIdx, 'the dry-run return must precede model initialization');
+  assert.ok(dryRunReturnIdx < lockIdx, 'the dry-run return must precede the mapping-lock acquisition');
+});
+
+test('BLOG-MIG-04: the only "no database connection was made" ABORT messages appear before the connection call (no dry-run path claims this falsely after connecting)', () => {
+  const connectIdx = seedSource.indexOf('await connectToMigrationDbWithExactTarget({ commit });');
+  const claims = [...seedSource.matchAll(/No database connection was made/g)];
+  assert.ok(claims.length >= 2, 'expected this claim on the local-validation-failure path and the dry-run return, at minimum');
+  for (const m of claims) {
+    assert.ok(m.index < connectIdx, `"No database connection was made" at index ${m.index} must appear before the real connection call at ${connectIdx}`);
+  }
+});
+
+// --- BLOG-MIG-05: post-write verification and the mapping file must come ---
+// --- from an independent query, never the upsert calls' own return value ---
+
+test('BLOG-MIG-05: the post-write integrity check and the mapping rows are built from an independently re-queried freshDocs, never from the upsert loop\'s own return value', () => {
+  assert.doesNotMatch(seedSource, /const seededDocs = \[\]/, 'the old upsert-return-value accumulator must be removed entirely');
+  assert.match(seedSource, /const freshDocs = await BlogInlineImageModel\.find\(\{ originalUrl: \{ \$in: expectedUrls \} \}\)/, 'expected a fresh, independent find() after the upsert loop');
+  assert.match(seedSource, /freshDocs\.find\(\(d\) => d\.originalUrl === r\.originalUrl\)/, 'the post-write integrity check must read from freshDocs');
+  assert.match(seedSource, /buildProductionUrlMapRows\(freshDocs, env\.backendPublicUrl\)/, 'the mapping rows must be built from freshDocs, never seededDocs');
+});
+
+test('BLOG-MIG-05: verifies exact inventory membership, uniqueness, and document count from the independent re-query (source check)', () => {
+  assert.match(seedSource, /freshDocs\.length !== results\.length/, 'expected a document-count check against the independent re-query');
+  assert.match(seedSource, /new Set\(freshUrls\)\.size !== freshUrls\.length/, 'expected a uniqueness check on the independently re-queried originalUrl values');
+  assert.match(seedSource, /freshUrls\.slice\(\)\.sort\(\)/, 'expected an exact-membership check comparing the independently re-queried URLs against the expected inventory');
+});
+
+// --- BLOG-MIG-07/08: shared mapping-file safety wiring ----------------------
+
+test('BLOG-MIG-07/08: imports and uses the shared mapping-path, provenance-gate, lock, and atomic-writer helpers from blogImageManifest.js', () => {
+  assert.match(seedSource, /import \{\s*PRODUCTION_IMAGE_URL_MAP_PATH,\s*assertCompatibleExistingProductionUrlMap,\s*acquireProductionUrlMapLock,\s*releaseProductionUrlMapLock,\s*writeProductionUrlMapAtomic,\s*\} from '\.\/blogImageManifest\.js';/);
+  assert.match(seedSource, /assertCompatibleExistingProductionUrlMap\('seedBlogInlineImages'\)/);
+  assert.match(seedSource, /writeProductionUrlMapAtomic\(rows, \{ source: 'seedBlogInlineImages' \}\)/);
+  assert.doesNotMatch(seedSource, /fs\.writeFileSync\(PRODUCTION_URL_MAP_OUT_PATH/, 'the old direct, non-atomic writeFileSync call must be removed');
+});
+
+test('BLOG-MIG-08: no --force-style override flag is referenced anywhere in this script', () => {
+  assert.doesNotMatch(seedSource, /force-overwrite/i);
+});
+
+test('seedBlogInlineImages.mjs releases the mapping lock on every exit path via a finally block wrapping the database connection', () => {
+  const lockAcquireIdx = seedSource.indexOf('acquireProductionUrlMapLock();');
+  const releaseIdx = seedSource.indexOf('releaseProductionUrlMapLock();');
+  assert.ok(lockAcquireIdx !== -1 && releaseIdx !== -1);
+  assert.ok(lockAcquireIdx < releaseIdx);
+  // The release call must sit inside a `finally` block, not an ordinary
+  // statement that a thrown error could skip.
+  const precedingFinally = seedSource.lastIndexOf('} finally {', releaseIdx);
+  assert.ok(precedingFinally !== -1 && precedingFinally < releaseIdx && releaseIdx - precedingFinally < 60);
+});
+
 test('seedBlogInlineImages.mjs only runs main() on direct CLI invocation, never as an import side effect', () => {
   assert.match(seedSource, /const isDirectCliInvocation = process\.argv\[1\] && import\.meta\.url === pathToFileURL\(process\.argv\[1\]\)\.href;/);
   const guardIdx = seedSource.indexOf('if (isDirectCliInvocation)');

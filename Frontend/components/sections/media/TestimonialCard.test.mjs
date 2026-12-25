@@ -365,7 +365,9 @@ test('the full-size view link is only ever rendered for a URL that already passe
 
 test('name, designation and quote are each rendered only when genuinely present on an image testimonial -- never fabricated for an unknown subject', () => {
   assert.match(source, /const hasInfo = Boolean\(item\.name \|\| item\.role \|\| item\.quote\);/);
-  assert.match(source, /\{hasInfo && \(/);
+  // QA Bug 2: the text area also appears (with only the notice) for a
+  // verified child-consent image card; nothing is ever fabricated.
+  assert.match(source, /\{\(hasInfo \|\| showConsentNotice\) && \(/);
   assert.match(source, /\{item\.name && <div className="font-sans text-base font-bold text-vyoma-blue">\{item\.name\}<\/div>\}/);
   assert.match(source, /\{item\.role && <div className="mt-1 font-sans text-sm text-charcoal">\{item\.role\}<\/div>\}/);
 });

@@ -111,9 +111,28 @@ export function Header() {
           </div>
           <div className="flex items-center gap-1.5">
             <Link
+              href="/media/blog"
+              prefetch={false}
+              aria-current={isActive('/media/blog') ? 'page' : undefined}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-accent ${
+                isActive('/media/blog')
+                  ? 'border-sky-accent bg-vyoma-blue text-white shadow-sm'
+                  : 'border-sky-accent/40 bg-white/12 text-white hover:border-sky-accent hover:bg-white/20'
+              }`}
+            >
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
+              <span>Blog</span>
+            </Link>
+            <span aria-hidden="true" className="h-3 w-px bg-white/20" />
+            <Link
               href="/credibility/annual-reports"
               prefetch={false}
-              className="rounded-md px-2 py-0.5 font-medium text-white/85 transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-white/12 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-accent"
+              aria-current={isActive('/credibility/annual-reports') ? 'page' : undefined}
+              className={`rounded-md px-2 py-0.5 transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-accent ${
+                isActive('/credibility/annual-reports')
+                  ? 'bg-white/15 font-semibold text-white'
+                  : 'font-medium text-white/85 hover:bg-white/12 hover:text-white'
+              }`}
             >
               Annual Reports
             </Link>
@@ -266,6 +285,35 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
               onNavigate={onNavigate}
             />
           ))}
+          <li className="mt-1">
+            <Link
+              href="/media/blog"
+              onClick={onNavigate}
+              prefetch={false}
+              aria-current={isActive('/media/blog') ? 'page' : undefined}
+              className={`flex items-center gap-2 rounded-md px-3 py-3 font-sans text-[17px] transition-colors duration-[var(--duration-fast)] hover:bg-white/10 ${
+                isActive('/media/blog') ? 'font-bold text-white' : 'font-normal text-white/90'
+              }`}
+            >
+              <span>Blog</span>
+              <span className="inline-flex items-center rounded-full bg-amber-gold/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-gold">
+                Featured
+              </span>
+            </Link>
+          </li>
+          <li>
+            <Link
+              href="/credibility/annual-reports"
+              onClick={onNavigate}
+              prefetch={false}
+              aria-current={isActive('/credibility/annual-reports') ? 'page' : undefined}
+              className={`block rounded-md px-3 py-3 font-sans text-[17px] transition-colors duration-[var(--duration-fast)] hover:bg-white/10 ${
+                isActive('/credibility/annual-reports') ? 'font-bold text-white' : 'font-normal text-white/90'
+              }`}
+            >
+              Annual Reports
+            </Link>
+          </li>
           <li className="mt-2 border-t border-white/20 pt-2">
             <Link
               href={CONTACT_LINK.href}
@@ -302,6 +350,10 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
 
 function MobileNavItem({ item, isActive, activeSubmenuHref, openGroup, setOpenGroup, onNavigate }) {
   const active = isActive(item.href) || item.children?.some((c) => isActive(c.href));
+  const suppressedByUtilityLink =
+    (item.href === '/media' && isActive('/media/blog')) ||
+    (item.href === '/credibility' && isActive('/credibility/annual-reports'));
+  const effectiveActive = active && !suppressedByUtilityLink;
   const hasChildren = !!item.children;
   const isOpen = hasChildren && openGroup === item.label;
   const panelId = `mobile-subnav-${item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -319,7 +371,7 @@ function MobileNavItem({ item, isActive, activeSubmenuHref, openGroup, setOpenGr
           onClick={onNavigate}
           prefetch={false}
           className={`block flex-1 rounded-md px-3 py-3 font-sans text-[17px] transition-colors duration-[var(--duration-fast)] hover:bg-white/10 ${
-            active ? 'font-bold text-white' : 'font-normal text-white/90'
+            effectiveActive ? 'font-bold text-white' : 'font-normal text-white/90'
           }`}
         >
           {item.label}
@@ -407,6 +459,10 @@ function ChevronIcon(props) {
 // "undone" by, since leaving never changes `openItem` on its own.
 function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
   const active = isActive(item.href) || item.children?.some((c) => isActive(c.href));
+  const suppressedByUtilityLink =
+    (item.href === '/media' && isActive('/media/blog')) ||
+    (item.href === '/credibility' && isActive('/credibility/annual-reports'));
+  const effectiveActive = active && !suppressedByUtilityLink;
   const hasChildren = !!item.children;
 
   if (!hasChildren) {
@@ -446,7 +502,7 @@ function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
         aria-controls={dropdownId}
         onClick={() => setOpenItem(isOpen ? null : item.label)}
         className={`inline-flex shrink-0 whitespace-nowrap cursor-pointer items-center gap-1 border-b-2 bg-transparent px-1 py-1.5 font-sans text-[14px] xl:text-[15px] transition-colors duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
-          active || isOpen
+          effectiveActive || isOpen
             ? 'border-vyoma-blue font-semibold text-vyoma-blue-deep'
             : 'border-transparent font-medium text-charcoal hover:border-vyoma-blue/30 hover:text-vyoma-blue-deep'
         }`}
@@ -541,6 +597,7 @@ function NavLink({ href, active, children }) {
     <Link
       href={href}
       prefetch={false}
+      aria-current={active ? 'page' : undefined}
       className={`shrink-0 whitespace-nowrap border-b-2 px-1 py-1.5 font-sans text-[14px] xl:text-[15px] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
         active
           ? 'border-vyoma-blue font-semibold text-vyoma-blue-deep'

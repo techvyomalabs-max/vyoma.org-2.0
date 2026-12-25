@@ -1,7 +1,8 @@
 import { DonationModel } from './donation.model.js';
 import { DonationSchemeModel } from './donationScheme.model.js';
 import { nextReceiptNo } from './receiptCounter.model.js';
-import { buildReceiptPdf, formatAmount } from './receiptPdf.js';
+import { formatAmount } from './receiptPdf.js';
+import { issueReceiptArtifact } from './receiptArtifact.service.js';
 import { sendMail } from '../../services/mailer.js';
 import { sendDonationReceiptWhatsApp, normalizeWhatsAppNumber } from '../../services/whatsapp.js';
 import { env } from '../../config/env.js';
@@ -83,8 +84,13 @@ export async function sendDonationReceiptIfNeeded(donationId) {
       claimed.receipt.receiptNo = receiptNo;
     }
 
-    const purpose = await purposeOf(claimed);
-    const pdfBuffer = await buildReceiptPdf(claimed, { purpose });
+    // FIN-001: the receipt is issued ONCE as an immutable artifact (exact PDF
+    // + snapshot of every printed value). Every send -- including retries --
+    // uses that same artifact, so later changes to organisation details,
+    // scheme names or the donation record never change an issued receipt.
+    const artifact = await issueReceiptArtifact(claimed, { purpose: await purposeOf(claimed) });
+    const pdfBuffer = artifact.pdf;
+    const purpose = artifact.snapshot.purpose;
     const filename = `Donation-Receipt-${receiptNo.replace(/[^A-Za-z0-9-]+/g, '-')}.pdf`;
     const results = {};
 
@@ -165,7 +171,9 @@ async function setChannel(donationId, channel, status, reason = null, messageId 
   return status;
 }
 
-async function purposeOf(donation) {
+// Exported (read-only) so an issued receipt can be re-rendered for an
+// authorised download with the same purpose line.
+export async function purposeOf(donation) {
   if (donation.schemeId) {
     const scheme = await DonationSchemeModel.findById(donation.schemeId).select('name').lean();
     if (scheme?.name) return scheme.name;

@@ -11,6 +11,7 @@ import {
   applyRatingSelection,
   isTestimonialVisible,
 } from '@/lib/testimonialCms.mjs';
+import { ChildConsentFields } from '@/components/admin/cms/ChildConsentFields';
 
 const inputClass = 'w-full rounded-md border border-[var(--border-subtle)] px-2.5 py-1.5 font-sans text-sm text-charcoal';
 // QA Bug 19 Stage 5B — `id`/`category`/`rating` added; `name`/`role`/
@@ -110,6 +111,7 @@ export function TestimonialsForm({ value, onChange }) {
               ))}
             </select>
           </div>
+          <ChildConsentFields item={item} onItemChange={onItemChange} />
           <textarea
             value={item.quote}
             onChange={(e) => onItemChange({ ...item, quote: e.target.value })}

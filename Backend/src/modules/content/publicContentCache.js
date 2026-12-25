@@ -1,3 +1,4 @@
+import { publicTypesDependingOn } from './publicContentTwins.js';
 // PERF-01 — a small, bounded, in-process cache for the generic public
 // content read path (GET /api/v1/public/:type). No external dependency:
 // this is a plain Map used as an LRU (insertion order + delete-then-reset
@@ -22,6 +23,25 @@ const MAX_ENTRIES = 50;
 const TTL_MS = 60_000;
 
 const store = new Map(); // key -> { value, expiresAt }
+let contentCacheEnabled = true;
+
+export function isContentCacheEnabled() {
+  return contentCacheEnabled;
+}
+
+export function setContentCacheEnabled(enabled) {
+  contentCacheEnabled = Boolean(enabled);
+  if (!contentCacheEnabled) {
+    clearAllPublicContentCache();
+  }
+}
+
+export function clearAllPublicContentCache() {
+  store.clear();
+  for (const type of generations.keys()) {
+    generations.set(type, currentCacheGeneration(type) + 1);
+  }
+}
 
 // Review follow-up — a confirmed cache-aside race: a cache-miss request
 // reads the DB, and *separately* an admin publish/unpublish/restore runs
@@ -69,6 +89,7 @@ export function publicContentCacheKey(type) {
 }
 
 export function getCachedPublicContent(key) {
+  if (!contentCacheEnabled) return undefined;
   evictExpired(key);
   const entry = store.get(key);
   if (!entry) return undefined;
@@ -84,6 +105,7 @@ export function getCachedPublicContent(key) {
 // guard for that call. content.controller.js's real call site always
 // passes both.
 export function setCachedPublicContent(key, value, expectedGeneration, type) {
+  if (!contentCacheEnabled) return;
   if (type !== undefined && expectedGeneration !== currentCacheGeneration(type)) {
     return;
   }
@@ -100,9 +122,13 @@ export function setCachedPublicContent(key, value, expectedGeneration, type) {
 // immediately, never waiting out the TTL. Also advances that type's
 // generation counter, so any read already in flight when this runs can
 // never repopulate the cache with the data it read before this change.
+// CMS-006: invalidating an authoritative record also invalidates the
+// public twin served from it ('pages/media' -> 'media').
 export function invalidatePublicContentCache(type) {
-  store.delete(publicContentCacheKey(type));
-  generations.set(type, currentCacheGeneration(type) + 1);
+  for (const t of publicTypesDependingOn(type)) {
+    store.delete(publicContentCacheKey(t));
+    generations.set(t, currentCacheGeneration(t) + 1);
+  }
 }
 
 // Test-only: full reset between test cases, and a way to inspect current

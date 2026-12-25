@@ -6,6 +6,7 @@ import { Tabs } from '@/components/admin/ui/Tabs';
 import { ConfirmDialog } from '@/components/admin/ui/ConfirmDialog';
 import { SectionEditorHeader } from '@/components/admin/cms/SectionEditorHeader';
 import { Button } from '@/components/common/Button';
+import { RevisionSafetyNotices, restoreConfirmationMessage } from '@/components/admin/cms/RevisionSafetyNotices';
 
 // Generic structured page editor shell — the same shape proven on Home
 // (Phase B), parameterized so About/Our Work/Impact/Credibility/Join Us
@@ -18,8 +19,23 @@ import { Button } from '@/components/common/Button';
 // saveDraft/publish, each with its own operation-specific value — see that
 // hook's own header comment on saveDraft for the exact policy.
 export function ContentEditorShell({ pageLabel, type, sections, validate }) {
-  const { doc, draftValue, setSectionValue, revisions, loading, error, busy, saveDraft, publish, unpublish, restore } =
-    useContentEditor(type);
+  const {
+    doc,
+    draftValue,
+    setSectionValue,
+    revisions,
+    loading,
+    error,
+    busy,
+    saveDraft,
+    publish,
+    unpublish,
+    restore,
+    conflict,
+    reloadLatest,
+    keepEditsAgainstLatest,
+    pendingDepartmentDrafts,
+  } = useContentEditor(type);
   const [activeTab, setActiveTab] = useState(sections[0].key);
   const [confirmUnpublish, setConfirmUnpublish] = useState(false);
   const [confirmRestore, setConfirmRestore] = useState(null);
@@ -91,6 +107,13 @@ export function ContentEditorShell({ pageLabel, type, sections, validate }) {
 
       {loading && <p className="font-sans text-sm text-charcoal/60">Loading…</p>}
       {error && <p className="font-sans text-sm text-red-600">{error}</p>}
+      <RevisionSafetyNotices
+        pendingDepartmentDrafts={pendingDepartmentDrafts}
+        conflict={conflict}
+        busy={busy}
+        onReloadLatest={reloadLatest}
+        onKeepEdits={keepEditsAgainstLatest}
+      />
 
       {!loading && draftValue && (
         <>
@@ -122,7 +145,9 @@ export function ContentEditorShell({ pageLabel, type, sections, validate }) {
                   <button
                     type="button"
                     disabled={busy === r._id}
-                    onClick={() => setConfirmRestore(r)}
+                    // The confirmation token is captured from the state shown NOW
+                    // (the one the user reviews in the dialog), never re-read later.
+                    onClick={() => setConfirmRestore({ ...r, reviewedToken: pendingDepartmentDrafts?.confirmationToken })}
                     className="cursor-pointer rounded-md border border-vyoma-blue/30 bg-white px-2.5 py-1 font-sans text-xs font-semibold text-vyoma-blue transition-colors hover:bg-soft-blue disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue"
                   >
                     {busy === r._id ? 'Restoring…' : 'Restore'}
@@ -148,10 +173,10 @@ export function ContentEditorShell({ pageLabel, type, sections, validate }) {
       <ConfirmDialog
         open={!!confirmRestore}
         title={confirmRestore ? `Restore version ${confirmRestore.version}?` : ''}
-        message="This immediately replaces the live published content and any unsaved draft edits will be lost."
+        message={restoreConfirmationMessage(pendingDepartmentDrafts)}
         confirmLabel="Restore"
         onConfirm={() => {
-          restore(confirmRestore);
+          restore(confirmRestore, confirmRestore.reviewedToken);
           setConfirmRestore(null);
         }}
         onCancel={() => setConfirmRestore(null)}

@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useAdminAuth } from '@/lib/AdminAuthContext';
+import { hasPermission } from '@/lib/adminAccess';
+import { matchesMediaSearch } from '@/lib/sectionFields';
 import { Tabs } from './Tabs';
+
 
 // The picker behind every Image/Logo/PDF/Document/Excel field. Two tabs:
 // "Media Library" (the normal, permanent workflow — browse/upload/select an
@@ -11,7 +14,12 @@ import { Tabs } from './Tabs';
 // nothing here changes; uploads in the Library tab simply start succeeding
 // instead of showing the "not connected" notice.
 export function MediaPicker({ open, onClose, onSelect, accept }) {
-  const { apiFetch } = useAdminAuth();
+  const { apiFetch, profile } = useAdminAuth();
+  // Department sessions upload only with media:department:upload (the
+  // server enforces it and the allowed types); core sessions are unchanged.
+  const canUpload = !profile?.department || hasPermission(profile, 'media:department:upload');
+  const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [tab, setTab] = useState('library');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -25,13 +33,17 @@ export function MediaPicker({ open, onClose, onSelect, accept }) {
     setLoading(true);
     setNotice(null);
     const acceptKinds = accept ? (Array.isArray(accept) ? accept : [accept]) : null;
-    apiFetch('/admin/media')
+    const term = appliedSearch.trim();
+    apiFetch(term && profile?.department ? `/admin/media?q=${encodeURIComponent(term)}` : '/admin/media')
       .then((list) => setItems(acceptKinds ? list.filter((m) => acceptKinds.includes(m.kind)) : list))
       .catch((err) => setNotice(err.message))
       .finally(() => setLoading(false));
-  }, [open, accept, apiFetch]);
+  }, [open, accept, apiFetch, appliedSearch, profile?.department]);
 
   if (!open) return null;
+
+  // What is shown: the authorised list, narrowed by the search term.
+  const visibleItems = items.filter((m) => matchesMediaSearch(m, appliedSearch));
 
   const handleUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -43,6 +55,10 @@ export function MediaPicker({ open, onClose, onSelect, accept }) {
       body.append('file', file);
       const doc = await apiFetch('/admin/media', { method: 'POST', body });
       setItems((prev) => [doc, ...prev]);
+      const acceptKinds = accept ? (Array.isArray(accept) ? accept : [accept]) : null;
+      if (!acceptKinds || acceptKinds.includes(doc.kind)) {
+        onSelect({ mediaId: doc._id, url: doc.url, filename: doc.filename, mimeType: doc.mimeType, size: doc.size });
+      }
     } catch (err) {
       if (err.code === 'MEDIA_NOT_CONFIGURED') {
         setNotice('File storage isn’t connected yet. Pick an already-uploaded file below, or use the External URL tab for now.');
@@ -92,16 +108,40 @@ export function MediaPicker({ open, onClose, onSelect, accept }) {
 
         {tab === 'library' && (
           <div className="flex-1 overflow-y-auto">
-            <label className="mb-3 inline-block rounded-md border border-vyoma-blue px-3 py-1.5 font-sans text-sm font-semibold text-vyoma-blue">
-              {uploading ? 'Uploading…' : 'Upload new file'}
-              <input type="file" onChange={handleUpload} disabled={uploading} className="hidden" />
-            </label>
+            <form
+              role="search"
+              className="mb-3 flex flex-wrap items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setAppliedSearch(search);
+              }}
+            >
+              <label className="flex flex-col font-sans text-xs font-semibold text-charcoal/80">
+                Search file name or alt text
+                <input type="search" value={search} maxLength={100} onChange={(e) => setSearch(e.target.value)} className="mt-1 w-56 rounded-md border border-[var(--border-subtle)] px-2 py-1 text-sm" />
+              </label>
+              <button type="submit" className="rounded-md border border-vyoma-blue/40 px-3 py-1 font-sans text-sm font-semibold text-vyoma-blue">
+                Search
+              </button>
+            </form>
+            {canUpload && (
+              <label className="mb-3 inline-block cursor-pointer rounded-md border border-vyoma-blue px-3 py-1.5 font-sans text-sm font-semibold text-vyoma-blue">
+                {uploading ? 'Uploading…' : 'Upload new file'}
+                <input
+                  type="file"
+                  accept={accept === 'image' ? 'image/*' : undefined}
+                  onChange={handleUpload}
+                  disabled={uploading}
+                  className="hidden"
+                />
+              </label>
+            )}
             {loading && <p className="font-sans text-sm text-charcoal/60">Loading…</p>}
-            {!loading && !items.length && (
-              <p className="font-sans text-sm text-charcoal/60">No files uploaded yet.</p>
+            {!loading && !visibleItems.length && (
+              <p className="font-sans text-sm text-charcoal/60">{appliedSearch ? 'No files match your search.' : 'No files uploaded yet.'}</p>
             )}
             <div className="grid grid-cols-3 gap-2">
-              {items.map((m) => (
+              {visibleItems.map((m) => (
                 <button
                   key={m._id}
                   type="button"

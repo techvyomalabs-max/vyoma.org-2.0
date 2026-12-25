@@ -85,10 +85,13 @@ test('reported bug 3 — /credibility/collaterals: Collaterals only, not Credibi
   assert.equal(active, '/credibility/collaterals');
 });
 
-test('reported bug 4 — /credibility/audit-reports: Audit Reports only, not Credibility Overview', () => {
+// Audit Reports was withdrawn from the public website (24 Dec 2026): it no
+// longer has a Credibility menu item on desktop or mobile.
+test('reported bug 4 — Audit Reports is no longer in the Credibility dropdown (desktop or mobile)', () => {
   const credibility = groupByLabel('Credibility');
-  const active = getActiveSubmenuHref('/credibility/audit-reports', desktopCandidates(credibility));
-  assert.equal(active, '/credibility/audit-reports');
+  assert.equal(credibility.children.some((c) => c.href === '/credibility/audit-reports' || c.label === 'Audit Reports'), false);
+  assert.equal(desktopCandidates(credibility).includes('/credibility/audit-reports'), false);
+  assert.equal(mobileCandidates(credibility).includes('/credibility/audit-reports'), false);
 });
 
 // --- Explicit ticket-named checks ------------------------------------------
@@ -108,17 +111,40 @@ test('/our-work — Seven Schools only', () => {
   assert.equal(getActiveSubmenuHref('/our-work', desktopCandidates(ourWork)), '/our-work');
 });
 
-test('/our-work/all — "Seven Schools + Current Work" only, not Seven Schools', () => {
+// The "Seven Schools + Current Work" (/our-work/all) menu item was removed
+// from Our Work on 14 Dec 2026. The page itself still exists; when it's
+// open, the closest remaining item -- Seven Schools (/our-work) -- is active.
+test('/our-work/all — no menu item of its own any more; Seven Schools is active', () => {
   const ourWork = groupByLabel('Our Work');
-  assert.equal(getActiveSubmenuHref('/our-work/all', desktopCandidates(ourWork)), '/our-work/all');
+  assert.equal(ourWork.children.some((c) => c.href === '/our-work/all'), false);
+  assert.equal(getActiveSubmenuHref('/our-work/all', desktopCandidates(ourWork)), '/our-work');
 });
 
-// --- Dynamic nested route ownership ----------------------------------------
+// --- Blog promoted to primary nav + nested Media submenu ownership ---------
 
-test('a dynamic blog post route (/media/blog/some-post-slug) activates Blog only, never Media Overview', () => {
+test('Blog (/media/blog) matches both /media/blog and nested post slugs via isRouteActive', () => {
+  assert.equal(isRouteActive('/media/blog', '/media/blog'), true);
+  assert.equal(isRouteActive('/media/blog/some-post-slug', '/media/blog'), true);
+  assert.equal(isRouteActive('/media/press', '/media/blog'), false);
+});
+
+test('a nested Media submenu route (/media/press) activates Press only, never Media Overview', () => {
   const media = groupByLabel('Media');
-  const active = getActiveSubmenuHref('/media/blog/some-post-slug', desktopCandidates(media));
-  assert.equal(active, '/media/blog');
+  assert.ok(!media.children.some((c) => c.href === '/media/blog'), 'Blog must no longer live inside the Media submenu');
+  const active = getActiveSubmenuHref('/media/press', desktopCandidates(media));
+  assert.equal(active, '/media/press');
+});
+
+test('Credibility submenu excludes Annual Reports (moved to top utility bar) and Audit Reports (withdrawn)', () => {
+  const credibility = groupByLabel('Credibility');
+  assert.ok(
+    !credibility.children.some((c) => c.href === '/credibility/annual-reports'),
+    'Annual Reports must no longer duplicate the utility header link inside Credibility submenu'
+  );
+  assert.ok(
+    !credibility.children.some((c) => c.href === '/credibility/audit-reports'),
+    'Audit Reports must not appear in the Credibility submenu'
+  );
 });
 
 // --- Exhaustive, navConfig-driven sweep (not a hand-typed route count) -----
@@ -144,10 +170,10 @@ test('mobile Our Work — /our-work/current activates Current Work only (no Over
   assert.equal(active, '/our-work/current');
 });
 
-test('mobile Our Work — /our-work/all activates "Seven Schools + Current Work" only', () => {
+test('mobile Our Work — /our-work/all (menu item removed) activates Seven Schools', () => {
   const ourWork = groupByLabel('Our Work');
   const active = getActiveSubmenuHref('/our-work/all', mobileCandidates(ourWork));
-  assert.equal(active, '/our-work/all');
+  assert.equal(active, '/our-work');
 });
 
 test('mobile — groups with no Overview link (About/Credibility/Media/Join Us) never had the duplicate bug, confirmed still exactly one match', () => {

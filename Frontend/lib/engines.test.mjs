@@ -10,10 +10,16 @@ import {
   recordNodeFailure,
   recordNodeSuccess,
   coalesceInflight,
+  getCachedEntry,
+  setCachedGet,
+  setFrontendCacheEnabled,
+  isFrontendCacheEnabled,
+  syncBackendCacheHeaders,
+  clearFrontendCache,
   resetBalancerState,
 } from './upstreamBalancer.js';
 import { websiteJsonLd, faqPageJsonLd } from './seo.js';
-import { apiRequest } from '../services/apiClient.js';
+import { apiRequest, toFastSsrBase } from '../services/apiClient.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ORIGINAL_ENV = {
@@ -118,4 +124,28 @@ test('SEO & GEO structured data & crawler manifests are properly configured', ()
   assert.match(robotsSrc, /PerplexityBot/);
   assert.match(robotsSrc, /\/llms\.txt/);
   assert.match(robotsSrc, /sitemap\.xml/);
+});
+
+test('Frontend SWR Cache Engine & loopback fast-path: caches fresh/stale, syncs backend epoch/toggle, and rewrites localhost SSR', () => {
+  setCachedGet('key-fast', { ok: true }, 1000);
+  const freshHit = getCachedEntry('key-fast', 20_000);
+  assert.equal(freshHit.hit, true);
+  assert.equal(freshHit.stale, false);
+
+  const staleHit = getCachedEntry('key-fast', 80_000);
+  assert.equal(staleHit.hit, true);
+  assert.equal(staleHit.stale, true);
+
+  syncBackendCacheHeaders('true', '5');
+  syncBackendCacheHeaders('true', '6');
+  assert.equal(getCachedEntry('key-fast', 20_000).hit, false, 'epoch bump must clear cached keys');
+
+  setCachedGet('key-2', { ok: true }, 1000);
+  setFrontendCacheEnabled(false);
+  assert.equal(isFrontendCacheEnabled(), false);
+  assert.equal(getCachedEntry('key-2', 2000).hit, false, 'disabling cache clears entries and bypasses reads');
+  clearFrontendCache();
+
+  assert.equal(toFastSsrBase('http://localhost:4000/api/v1'), 'http://127.0.0.1:4000/api/v1');
+  assert.equal(toFastSsrBase('https://api.vyoma.org/api/v1'), 'https://api.vyoma.org/api/v1');
 });

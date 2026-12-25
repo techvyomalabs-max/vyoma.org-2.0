@@ -9,6 +9,9 @@ import { StateBlock } from '@/components/admin/ui/StateBlock';
 import { Pagination } from '@/components/admin/ui/Pagination';
 import { ConfirmDialog } from '@/components/admin/ui/ConfirmDialog';
 import { PasswordInput } from '@/components/admin/PasswordInput';
+import { ASSIGNABLE_ROLE_OPTIONS, EMPTY_NEW_USER, createUserRequest, roleLabel } from '@/lib/adminUserRoles';
+import { canManageUsers, homePathFor } from '@/lib/adminAccess';
+import { AccessDenied } from '@/components/admin/RouteAccessGate';
 
 const inputClass = 'w-full rounded-md border border-[var(--border-subtle)] px-2.5 py-1.5 font-sans text-sm text-charcoal';
 const LIMIT = 20;
@@ -21,9 +24,10 @@ function StatusBadge({ status }) {
   );
 }
 
-// Super Admin only — never even attempted for `admin` (the nav entry is
-// hidden per AdminShell's `roles` gate, and every route here is
-// requireRole('super_admin') backend-side regardless).
+// Super Admin only. The admin route gate (RouteAccessGate) refuses this page
+// for every other role, and UsersAccess below repeats the check, so the list,
+// search, Create Admin form and every /admin/users request exist only for a
+// Super Admin. The backend restricts every endpoint to super_admin regardless.
 function UsersContent() {
   const { user, apiFetchWithMeta, apiFetch } = useAdminAuth();
   const toast = useToast();
@@ -34,7 +38,8 @@ function UsersContent() {
   const debounceRef = useRef(null);
   const [busyId, setBusyId] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null); // { type: 'disable'|'enable', target } | null
-  const [newUser, setNewUser] = useState({ name: '', email: '', password: '' });
+  const [newUser, setNewUser] = useState({ ...EMPTY_NEW_USER });
+  const [roleError, setRoleError] = useState(null);
   const [creating, setCreating] = useState(false);
 
   const load = useCallback(
@@ -66,16 +71,19 @@ function UsersContent() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    // The selected role is required; Super Admin is never offered, and the
+    // server refuses it (and any unsupported role) regardless.
+    const { body, error: problem } = createUserRequest(newUser);
+    if (problem) {
+      setRoleError(problem);
+      return;
+    }
     setCreating(true);
     try {
-      // Phase F Decision D-F5: the normal Create Admin form only ever
-      // creates `admin` accounts — super_admin creation stays out of routine
-      // admin management for now. The backend endpoint itself is untouched
-      // (still accepts any valid roleKey) — this is a UI-level choice, not a
-      // backend restriction.
-      await apiFetch('/admin/users', { method: 'POST', body: { ...newUser, roleKey: 'admin' } });
-      toast.success('Admin account created.');
-      setNewUser({ name: '', email: '', password: '' });
+      await apiFetch('/admin/users', { method: 'POST', body });
+      toast.success(`${roleLabel(body.roleKey)} account created.`);
+      setNewUser({ ...EMPTY_NEW_USER });
+      setRoleError(null);
       load(meta.page);
     } catch (err) {
       toast.error(err.message);
@@ -120,7 +128,7 @@ function UsersContent() {
           columns={[
             { key: 'name', label: 'Name' },
             { key: 'email', label: 'Email' },
-            { key: 'roleKey', label: 'Role', render: (u) => <span className="capitalize">{u.roleKey.replace('_', ' ')}</span> },
+            { key: 'roleKey', label: 'Role', render: (u) => roleLabel(u.roleKey) },
             { key: 'status', label: 'Status', render: (u) => <StatusBadge status={u.status} /> },
             { key: 'mfaEnabled', label: 'MFA', render: (u) => (u.mfaEnabled ? 'Yes' : 'No') },
             { key: 'createdAt', label: 'Created', render: (u) => new Date(u.createdAt).toLocaleDateString() },
@@ -162,9 +170,9 @@ function UsersContent() {
       <form onSubmit={handleCreate} className="mt-6 rounded-md border border-vyoma-blue p-4">
         <h2 className="mb-3 font-sans text-sm font-bold text-vyoma-blue">Create Admin</h2>
         <p className="mb-3 font-sans text-xs text-charcoal/60">
-          Creates an <strong>Admin</strong> account. Super Admin accounts are not created from this form.
+          Creates an administrator account with the selected role. Super Admin accounts are not created from this form.
         </p>
-        <div className="mb-2 grid gap-2 sm:grid-cols-3">
+        <div className="mb-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <input
             type="text"
             value={newUser.name}
@@ -190,6 +198,40 @@ function UsersContent() {
             minLength={10}
             className={inputClass}
           />
+          <div>
+            <label htmlFor="new-user-role" className="sr-only">
+              Role
+            </label>
+            <select
+              id="new-user-role"
+              name="roleKey"
+              value={newUser.roleKey}
+              onChange={(e) => {
+                const roleKey = e.target.value;
+                setNewUser((s) => ({ ...s, roleKey }));
+                setRoleError(null);
+              }}
+              required
+              aria-required="true"
+              aria-invalid={roleError ? 'true' : 'false'}
+              aria-describedby={roleError ? 'new-user-role-error' : undefined}
+              className={`${inputClass} bg-white`}
+            >
+              <option value="" disabled>
+                Select Role
+              </option>
+              {ASSIGNABLE_ROLE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            {roleError && (
+              <p id="new-user-role-error" role="alert" className="mt-1 font-sans text-xs text-red-600">
+                {roleError}
+              </p>
+            )}
+          </div>
         </div>
         <button type="submit" disabled={creating} className="rounded-md bg-vyoma-blue px-4 py-2 font-sans text-sm font-semibold text-white disabled:opacity-60">
           {creating ? 'Creating…' : 'Create Admin'}
@@ -213,10 +255,25 @@ function UsersContent() {
   );
 }
 
+// Mounts the user management screen (and so its API requests) only once the
+// current session's access profile confirms Super Admin.
+function UsersAccess() {
+  const { profile, profileStatus } = useAdminAuth();
+  if (profileStatus !== 'ready' || !profile) {
+    return (
+      <div className="px-8 py-16 text-center font-sans text-sm text-charcoal/75" aria-busy="true">
+        Checking your access…
+      </div>
+    );
+  }
+  if (!canManageUsers(profile)) return <AccessDenied homeHref={homePathFor(profile)} />;
+  return <UsersContent />;
+}
+
 export default function UsersPage() {
   return (
     <RequireAdminAuth>
-      <UsersContent />
+      <UsersAccess />
     </RequireAdminAuth>
   );
 }

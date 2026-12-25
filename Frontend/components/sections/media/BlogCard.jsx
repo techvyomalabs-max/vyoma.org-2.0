@@ -34,6 +34,11 @@ const KNOWN_CATEGORY_TONES = {
   teaching: 'bg-teal text-white',
   camps: 'bg-amber-gold text-donation-ink',
   community: 'bg-vyoma-azure text-white',
+  'digital-sanskrit': 'bg-vyoma-blue text-white',
+  iks: 'bg-teal text-white',
+  'sanskrit for children': 'bg-amber-gold text-donation-ink',
+  symbolism: 'bg-vyoma-blue-deep text-white',
+  festivals: 'bg-vyoma-azure text-white',
 };
 
 const CATEGORY_BADGE_TONES = [
@@ -107,7 +112,7 @@ export function BlogCard({ post, large = false }) {
         <h3 className={`font-display font-semibold leading-snug text-vyoma-blue-deep transition-colors group-hover:text-vyoma-blue ${large ? 'text-2xl sm:text-[26px]' : 'text-[17px]'}`}>
           <Link href={`/media/blog/${post.slug}`} prefetch={false}>{post.title}</Link>
         </h3>
-        <p className="mt-2.5 flex-1 font-sans text-[14px] leading-relaxed text-charcoal/80">
+        <p className="mt-2.5 flex-1 font-sans text-[13.5px] leading-[1.6] text-charcoal/80">
           {post.excerpt}
         </p>
 
@@ -140,10 +145,17 @@ export function BlogCard({ post, large = false }) {
           <Link
             href={`/media/blog/${post.slug}`}
             prefetch={false}
-            className="link-underline inline-flex items-center font-sans text-[14px] font-bold text-vyoma-blue"
+            className="link-underline inline-flex items-center font-sans text-[13.5px] font-bold text-vyoma-blue"
           >
             Read more →
           </Link>
+          {post.tags?.[0] ? (
+            <span className="max-w-[115px] truncate rounded-full bg-sky-tint px-2 py-0.5 font-sans text-[10.5px] font-semibold text-vyoma-blue-deep/75">
+              #{post.tags[0]}
+            </span>
+          ) : (
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold/75 transition-transform duration-300 group-hover:scale-125" />
+          )}
         </div>
       </div>
     </article>

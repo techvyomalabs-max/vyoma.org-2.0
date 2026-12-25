@@ -227,7 +227,11 @@ test('mediaUploadLimiter is attached only to POST /, not to GET / or DELETE /:id
   // with a multi-line-aware pattern rather than a single-line regex.
   const postCall = mediaRoutesSource.match(/mediaAdminRouter\.post\(\s*'\/',([\s\S]*?)\);/);
   assert.ok(postCall, 'expected to find the POST / route registration');
-  assert.match(postCall[1], /requirePermission\('media:write'\)/);
+  // Department media checkpoint: the upload permission check is
+  // requireAnyPermission(...MEDIA_UPLOAD_PERMISSIONS) (media:write or the
+  // department upload permission) followed by resolveMediaAccess('upload').
+  assert.match(postCall[1], /requireAnyPermission\(\.\.\.MEDIA_UPLOAD_PERMISSIONS\)/);
+  assert.match(postCall[1], /resolveMediaAccess\('upload'\)/);
   assert.match(postCall[1], /mediaUploadLimiter/);
   assert.match(postCall[1], /uploadMiddleware/);
   assert.match(postCall[1], /createMedia/);
@@ -238,24 +242,38 @@ test('mediaUploadLimiter is attached only to POST /, not to GET / or DELETE /:id
   assert.doesNotMatch(deleteLine, /mediaUploadLimiter/);
 });
 
-test('requirePermission still runs before mediaUploadLimiter, which runs before uploadMiddleware (order unchanged from the task spec)', () => {
+test('the permission check and access resolution still run before mediaUploadLimiter, which runs before uploadMiddleware (order unchanged from the task spec)', () => {
   const postCall = mediaRoutesSource.match(/mediaAdminRouter\.post\(\s*'\/',([\s\S]*?)\);/);
   assert.ok(postCall, 'expected to find the POST / route registration');
   const args = postCall[1];
-  const permIndex = args.indexOf('requirePermission');
+  const permIndex = args.indexOf('requireAnyPermission');
+  const accessIndex = args.indexOf('resolveMediaAccess');
   const limiterIndex = args.indexOf('mediaUploadLimiter');
   const uploadIndex = args.indexOf('uploadMiddleware');
-  assert.ok(permIndex < limiterIndex && limiterIndex < uploadIndex, 'expected order: requirePermission -> mediaUploadLimiter -> uploadMiddleware');
+  for (const [name, index] of [['requireAnyPermission', permIndex], ['resolveMediaAccess', accessIndex], ['mediaUploadLimiter', limiterIndex], ['uploadMiddleware', uploadIndex]]) {
+    assert.ok(index >= 0, `${name} must be present on POST /`);
+  }
+  assert.ok(
+    permIndex < accessIndex && accessIndex < limiterIndex && limiterIndex < uploadIndex,
+    'expected order: requireAnyPermission -> resolveMediaAccess -> mediaUploadLimiter -> uploadMiddleware'
+  );
 });
 
 const authRoutesSource = fs.readFileSync(path.join(__dirname, '../auth/auth.routes.js'), 'utf8');
 const donationsRoutesSource = fs.readFileSync(path.join(__dirname, '../donations/donations.routes.js'), 'utf8');
 const formsRoutesSource = fs.readFileSync(path.join(__dirname, '../forms/forms.routes.js'), 'utf8');
 
-test('pre-existing makeRateLimiter callers (auth, donations, forms) are untouched -- still IP-keyed, no keyGenerator added', () => {
-  assert.match(authRoutesSource, /const loginLimiter = makeRateLimiter\(\{ windowMs: 15 \* 60 \* 1000, max: 20 \}\)/);
+test('pre-existing makeRateLimiter callers (donations, forms, and auth\'s own forgotLimiter) remain untouched -- still IP-keyed, no keyGenerator added', () => {
+  // AUTH-01 (security correction, STEP 59B/59D) intentionally added
+  // `keyGenerator: authProxyAwareKeyGenerator` to auth.routes.js's
+  // loginLimiter/refreshLimiter/logoutLimiter ONLY (see
+  // authRateLimiting.test.js's own dedicated, updated assertions for the
+  // exact new wiring) -- forgotLimiter deliberately did not, since
+  // password forgot/reset are not among the five auth-proxy-fronted
+  // endpoints. Donations and forms are completely unrelated to that
+  // correction and remain exactly as before.
   assert.match(authRoutesSource, /const forgotLimiter = makeRateLimiter\(\{ windowMs: 60 \* 60 \* 1000, max: 5 \}\)/);
-  assert.doesNotMatch(authRoutesSource, /keyGenerator/);
+  assert.doesNotMatch(authRoutesSource, /const forgotLimiter = makeRateLimiter\(\{[^}]*keyGenerator/);
 
   assert.match(donationsRoutesSource, /const donationLimiter = makeRateLimiter\(\{ windowMs: 15 \* 60 \* 1000, max: 30 \}\)/);
   assert.doesNotMatch(donationsRoutesSource, /keyGenerator/);

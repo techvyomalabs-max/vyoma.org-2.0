@@ -17,6 +17,7 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
   const [hp, setHp] = useState('');
   const mountedAtRef = useRef(Date.now());
   const [status, setStatus] = useState('idle'); // idle | submitting | done | error
+  const [confirmationNote, setConfirmationNote] = useState('');
   const [error, setError] = useState(null);
   const isSidebar = variant === 'sidebar';
   const isBanner = variant === 'banner';
@@ -26,28 +27,38 @@ export function NewsletterSubscribeForm({ variant = 'inline' }) {
     e.preventDefault();
     setError(null);
 
-    if (!EMAIL_RE.test(email.trim())) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!EMAIL_RE.test(normalizedEmail)) {
       setError('Please enter a valid email address.');
       return;
     }
 
     setStatus('submitting');
     try {
-      await submitForm('newsletter', {
-        values: { email: email.trim(), _hp: hp, _ts: mountedAtRef.current },
+      const result = await submitForm('newsletter', {
+        values: { email: normalizedEmail, _hp: hp, _ts: mountedAtRef.current },
         sourceUrl: typeof window !== 'undefined' ? window.location.href : undefined,
       });
+      setConfirmationNote(
+        result?.subscriberNotificationSent
+          ? `Thank you — a confirmation email has been sent to ${normalizedEmail}.`
+          : `Thank you — ${normalizedEmail} is now subscribed for Vyoma blog updates.`
+      );
       setStatus('done');
     } catch (err) {
       setStatus('error');
-      setError(err.message || 'Could not submit right now. Please try again.');
+      if (err.status === 409 || err.code === 'ALREADY_SUBSCRIBED') {
+        setError('This email address is already subscribed.');
+      } else {
+        setError(err.message || 'Could not submit right now. Please try again.');
+      }
     }
   };
 
   if (status === 'done') {
     return (
       <p className={`font-sans text-[14px] font-bold ${isDarkSurface ? 'rounded-xl bg-white/15 px-3.5 py-2.5 text-white' : 'text-[15px] text-vyoma-blue'}`}>
-        Thank you — you&apos;re on the list.
+        {confirmationNote || "Thank you — you're on the list."}
       </p>
     );
   }

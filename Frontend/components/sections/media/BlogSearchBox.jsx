@@ -165,7 +165,7 @@ export function BlogSearchBox({
   return (
     <div ref={containerRef} className="relative z-30">
       <form
-        action="/media/blog"
+        action="/blog"
         method="get"
         onSubmit={handleSubmit}
         className="flex items-stretch overflow-hidden rounded-2xl border border-vyoma-blue/20 bg-white p-1.5 shadow-[0_8px_24px_-10px_rgba(0,51,136,0.14)] transition-all focus-within:border-vyoma-blue focus-within:ring-2 focus-within:ring-vyoma-blue/25"

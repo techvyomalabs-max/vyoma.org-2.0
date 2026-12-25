@@ -365,7 +365,7 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
 function MobileNavItem({ item, isActive, activeSubmenuHref, openGroup, setOpenGroup, onNavigate }) {
   const active = isActive(item.href) || item.children?.some((c) => isActive(c.href));
   const suppressedByUtilityLink =
-    (item.href === '/media' && isActive('/media/blog')) ||
+    (item.href === '/media' && isActive('/blog')) ||
     (item.href === '/credibility' && isActive('/credibility/annual-reports'));
   const effectiveActive = active && !suppressedByUtilityLink;
   const hasChildren = !!item.children;
@@ -474,7 +474,7 @@ function ChevronIcon(props) {
 function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
   const active = isActive(item.href) || item.children?.some((c) => isActive(c.href));
   const suppressedByUtilityLink =
-    (item.href === '/media' && isActive('/media/blog')) ||
+    (item.href === '/media' && isActive('/blog')) ||
     (item.href === '/credibility' && isActive('/credibility/annual-reports'));
   const effectiveActive = active && !suppressedByUtilityLink;
   const hasChildren = !!item.children;

@@ -70,7 +70,7 @@ export function formatPublishedDate(value) {
   }).format(date);
 }
 
-// Used both large (featured post) and small (feed grid) on /media/blog.
+// Used both large (featured post) and small (feed grid) on /blog.
 export function BlogCard({ post, large = false }) {
   // Only ever consulted when there's no real featuredImage -- a post that
   // has one keeps its exact previous behavior, untouched.

@@ -327,7 +327,7 @@ export function BlogListClient({
                   {searchInsights.recommendations.map((rec) => (
                     <Link
                       key={rec.slug}
-                      href={`/media/blog/${rec.slug}`}
+                      href={`/blog/${rec.slug}`}
                       prefetch={false}
                       className="group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-sky-tint/55 p-3.5 transition-all hover:border-vyoma-blue/35 hover:bg-white hover:shadow-sm"
                     >

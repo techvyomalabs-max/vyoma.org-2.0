@@ -111,7 +111,7 @@ export default async function DonatePage({ searchParams }) {
       <SchemesGrid schemes={schemes} amount={initialAmount} />
       <QuickDonate initialAmount={initialAmount} />
 
-      <section className="border-t border-[var(--border-subtle)] bg-sky-tint/45 px-6 py-12 sm:px-8">
+      <section className="border-t border-[var(--border-subtle)] bg-sky-tint/45 px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
         <div className="mx-auto max-w-[1200px]">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -181,7 +181,7 @@ export default async function DonatePage({ searchParams }) {
             </div>
           </div>
 
-          <div id="bank-transfer" className="rounded-2xl border-2 border-vyoma-blue/25 bg-white p-6 shadow-card ring-1 ring-vyoma-blue/5 sm:p-8">
+          <div id="bank-transfer" className="rounded-2xl border-2 border-vyoma-blue/25 bg-white p-4 shadow-card ring-1 ring-vyoma-blue/5 sm:p-6 lg:p-8">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
               <div>
                 <div className="font-display text-xl font-semibold text-vyoma-blue-deep">{BANK_TRANSFER.heading}</div>
@@ -195,52 +195,52 @@ export default async function DonatePage({ searchParams }) {
             </div>
 
             <div className="mb-5 grid gap-5 sm:grid-cols-2">
-              <div className="rounded-xl border border-vyoma-blue/25 border-l-4 border-l-vyoma-blue bg-sky-tint/40 p-5 shadow-xs transition-colors hover:border-vyoma-blue/45">
-                <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="min-w-0 rounded-xl border border-vyoma-blue/25 border-l-4 border-l-vyoma-blue bg-sky-tint/40 p-4 shadow-xs transition-colors hover:border-vyoma-blue/45 sm:p-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="font-sans text-sm font-bold text-vyoma-blue-deep">
                     Indian account{bank.indiaBankName ? ` — ${bank.indiaBankName}` : ''}
                   </div>
-                  <span className="rounded-full border border-vyoma-blue/20 bg-white px-2.5 py-0.5 font-sans text-[11px] font-semibold text-vyoma-blue">
+                  <span className="shrink-0 rounded-full border border-vyoma-blue/20 bg-white px-2.5 py-0.5 font-sans text-[11px] font-semibold text-vyoma-blue">
                     80G Eligible
                   </span>
                 </div>
                 <dl className="space-y-1.5 font-sans text-sm text-charcoal/85">
-                  <div className="flex flex-wrap justify-between gap-2 border-b border-vyoma-blue/10 pb-1">
+                  <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 border-b border-vyoma-blue/10 pb-1">
                     <dt className="text-charcoal/65">Account name</dt>
-                    <dd className="font-medium text-vyoma-blue-deep">{bank.indiaAccountName || 'Provided on request'}</dd>
+                    <dd className="break-words text-right font-medium text-vyoma-blue-deep">{bank.indiaAccountName || 'Provided on request'}</dd>
                   </div>
-                  <div className="flex flex-wrap justify-between gap-2 border-b border-vyoma-blue/10 pb-1">
+                  <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 border-b border-vyoma-blue/10 pb-1">
                     <dt className="text-charcoal/65">Bank</dt>
-                    <dd className="font-medium text-vyoma-blue-deep">{bank.indiaBankName || 'Provided on request'}</dd>
+                    <dd className="break-words text-right font-medium text-vyoma-blue-deep">{bank.indiaBankName || 'Provided on request'}</dd>
                   </div>
-                  <div className="flex flex-wrap justify-between gap-2">
+                  <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
                     <dt className="text-charcoal/65">Branch &amp; IFSC</dt>
-                    <dd className="font-medium text-charcoal/85">Provided on request</dd>
+                    <dd className="text-right font-medium text-charcoal/85">Provided on request</dd>
                   </div>
                 </dl>
               </div>
 
-              <div className="rounded-xl border border-teal/25 border-l-4 border-l-teal bg-sky-tint/40 p-5 shadow-xs transition-colors hover:border-teal/45">
-                <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="min-w-0 rounded-xl border border-teal/25 border-l-4 border-l-teal bg-sky-tint/40 p-4 shadow-xs transition-colors hover:border-teal/45 sm:p-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="font-sans text-sm font-bold text-vyoma-blue-deep">
                     FCRA account{bank.fcraBankName ? ` — ${bank.fcraBankName}` : ''}
                   </div>
-                  <span className="rounded-full border border-teal/25 bg-white px-2.5 py-0.5 font-sans text-[11px] font-semibold text-teal">
+                  <span className="shrink-0 rounded-full border border-teal/25 bg-white px-2.5 py-0.5 font-sans text-[11px] font-semibold text-teal">
                     Foreign / NRI
                   </span>
                 </div>
                 <dl className="space-y-1.5 font-sans text-sm text-charcoal/85">
-                  <div className="flex flex-wrap justify-between gap-2 border-b border-teal/10 pb-1">
+                  <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 border-b border-teal/10 pb-1">
                     <dt className="text-charcoal/65">Account name</dt>
-                    <dd className="font-medium text-vyoma-blue-deep">{bank.fcraAccountName || 'Provided on request'}</dd>
+                    <dd className="break-words text-right font-medium text-vyoma-blue-deep">{bank.fcraAccountName || 'Provided on request'}</dd>
                   </div>
-                  <div className="flex flex-wrap justify-between gap-2 border-b border-teal/10 pb-1">
+                  <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 border-b border-teal/10 pb-1">
                     <dt className="text-charcoal/65">Bank</dt>
-                    <dd className="font-medium text-vyoma-blue-deep">{bank.fcraBankName || 'Provided on request'}</dd>
+                    <dd className="break-words text-right font-medium text-vyoma-blue-deep">{bank.fcraBankName || 'Provided on request'}</dd>
                   </div>
-                  <div className="flex flex-wrap justify-between gap-2">
+                  <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
                     <dt className="text-charcoal/65">Branch &amp; SWIFT</dt>
-                    <dd className="font-medium text-charcoal/85">Provided on request</dd>
+                    <dd className="text-right font-medium text-charcoal/85">Provided on request</dd>
                   </div>
                 </dl>
               </div>
@@ -262,11 +262,11 @@ export default async function DonatePage({ searchParams }) {
       </section>
 
       <section className="bg-vyoma-blue-deep px-6 py-6 sm:px-8">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-center gap-5 font-sans text-base text-white">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-center gap-x-5 gap-y-2.5 text-center font-sans text-sm text-white sm:text-base">
           {COMPLIANCE_STRIP.items.map((item, i) => (
             <span key={item}>
               {item}
-              {i < COMPLIANCE_STRIP.items.length - 1 && <span className="ml-5 opacity-45">·</span>}
+              {i < COMPLIANCE_STRIP.items.length - 1 && <span className="ml-5 hidden opacity-45 sm:inline">·</span>}
             </span>
           ))}
           <Link

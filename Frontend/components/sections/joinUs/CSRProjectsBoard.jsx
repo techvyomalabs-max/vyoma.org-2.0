@@ -260,8 +260,8 @@ export function CSRProjectsBoard({ projects: projectsInput }) {
 
   return (
     <>
-      <section className="bg-white px-8 pt-8">
-        <div className="mx-auto grid max-w-[1100px] items-center gap-6 rounded-md bg-sky-mist px-7 py-8 sm:grid-cols-2">
+      <section className="bg-white px-4 pt-8 sm:px-8">
+        <div className="mx-auto grid max-w-[1100px] items-center gap-6 rounded-md bg-sky-mist px-5 py-6 sm:grid-cols-2 sm:px-7 sm:py-8">
           <div>
             <Badge tone="teal">Building Infrastructure / CAPEX</Badge>
             <h3 className="mt-3.5 mb-1.5 font-sans text-2xl font-bold text-vyoma-blue">{FLAGSHIP_NAME}</h3>

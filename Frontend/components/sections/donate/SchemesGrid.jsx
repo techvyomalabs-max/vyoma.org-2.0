@@ -233,7 +233,7 @@ export function SchemesGrid({ schemes, amount = null }) {
 
   return (
     <section id="schemes" className="bg-sky-mist px-8 py-12">
-      <div className="mx-auto max-w-[1200px]">
+      <div className="mx-auto max-w-[1200px] max-sm:-mx-4">
         <div className="mx-auto mb-8 max-w-[680px] text-center">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-vyoma-blue/15 bg-white/85 px-3.5 py-1 font-sans text-xs font-bold uppercase tracking-eyebrow text-teal shadow-sm backdrop-blur-sm">
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
@@ -253,13 +253,13 @@ export function SchemesGrid({ schemes, amount = null }) {
           </div>
         </div>
 
-        <div className="mb-9 flex flex-wrap items-center justify-center gap-2" role="tablist" aria-label="Filter donation causes">
+        <div className="mb-8 flex flex-wrap items-center justify-center gap-2 sm:mb-9" role="tablist" aria-label="Filter donation causes">
           <button
             type="button"
             role="tab"
             aria-selected={activeGroup === 'all'}
             onClick={() => setActiveGroup('all')}
-            className={`cursor-pointer rounded-full px-4 py-2 font-sans text-sm font-semibold transition-all duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+            className={`cursor-pointer rounded-full px-3.5 py-2 font-sans text-xs font-semibold transition-all duration-[var(--duration-fast)] sm:px-4 sm:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
               activeGroup === 'all'
                 ? 'bg-vyoma-blue-deep text-white shadow-sm'
                 : 'border border-vyoma-blue/15 bg-white/85 text-vyoma-blue-deep hover:border-vyoma-blue/40 hover:bg-white'
@@ -274,7 +274,7 @@ export function SchemesGrid({ schemes, amount = null }) {
               role="tab"
               aria-selected={activeGroup === g.id}
               onClick={() => setActiveGroup(g.id)}
-              className={`cursor-pointer rounded-full px-4 py-2 font-sans text-sm font-semibold transition-all duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+              className={`cursor-pointer rounded-full px-3.5 py-2 font-sans text-xs font-semibold transition-all duration-[var(--duration-fast)] sm:px-4 sm:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
                 activeGroup === g.id
                   ? 'bg-vyoma-blue-deep text-white shadow-sm'
                   : 'border border-vyoma-blue/15 bg-white/85 text-vyoma-blue-deep hover:border-vyoma-blue/40 hover:bg-white'

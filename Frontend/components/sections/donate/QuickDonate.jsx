@@ -59,8 +59,8 @@ export function QuickDonate(props) {
 // load -- see DanamojoWidget.jsx.
 function QuickDonateDanamojo({ schemeSlug = null }) {
   return (
-    <section className="bg-white px-8 py-12">
-      <div className="mx-auto max-w-[460px] rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-6 py-[26px] text-center">
+    <section className="bg-white px-4 py-10 sm:px-8 sm:py-12">
+      <div className="mx-auto max-w-[460px] rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-4 py-6 text-center sm:px-6 sm:py-[26px]">
         <h2 className="mb-2 font-sans text-h2 font-bold text-vyoma-blue">Quick & Easy Donate</h2>
         <p className="mb-5 font-sans text-[15px] leading-normal text-charcoal">
           Give once or every month, from India or abroad. Your donation receipt is emailed to you after the payment.
@@ -87,7 +87,7 @@ function QuickDonatePaymentPages() {
   const isIndia = path === 'india';
 
   return (
-    <section className="bg-white px-8 py-12">
+    <section className="bg-white px-4 py-10 sm:px-8 sm:py-12">
       <div className="mx-auto max-w-[1000px]">
         <div className="mb-2 text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-vyoma-blue/15 bg-sky-tint px-3 py-0.5 font-sans text-[11px] font-bold uppercase tracking-eyebrow text-teal">
@@ -95,7 +95,7 @@ function QuickDonatePaymentPages() {
             <span>Direct General Gift</span>
           </span>
         </div>
-        <h2 className="mb-2 text-center font-display text-3xl font-semibold tracking-tight text-vyoma-blue-deep sm:text-h2">Quick &amp; Easy Donate</h2>
+        <h2 className="mb-2 text-center font-display text-2xl font-semibold tracking-tight text-vyoma-blue-deep sm:text-h2">Quick &amp; Easy Donate</h2>
         <p className="mx-auto mb-7 max-w-[580px] text-center font-sans text-[15px] text-charcoal/75">
           Prefer a direct general contribution instead of choosing a specific scheme? Select your donor category below
           (Indian 80G and Foreign FCRA accounts are kept separate).
@@ -107,7 +107,7 @@ function QuickDonatePaymentPages() {
               type="button"
               onClick={() => setPath(key)}
               aria-pressed={path === key}
-              className={`flex-1 cursor-pointer rounded-pill px-3.5 py-2.5 font-sans text-sm font-bold transition-all duration-[var(--duration-fast)] ${
+              className={`flex-1 cursor-pointer rounded-pill px-2.5 py-2.5 text-center font-sans text-xs font-bold leading-tight transition-all duration-[var(--duration-fast)] sm:px-3.5 sm:text-sm ${
                 path === key ? 'bg-vyoma-blue text-white shadow-sm' : 'bg-transparent text-vyoma-blue hover:bg-white/60'
               }`}
             >
@@ -116,7 +116,7 @@ function QuickDonatePaymentPages() {
           ))}
         </div>
         <div
-          className="mx-auto max-w-[460px] rounded-2xl border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-6 py-7 text-center shadow-card"
+          className="mx-auto max-w-[460px] rounded-2xl border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-4 py-6 text-center shadow-card sm:px-6 sm:py-7"
           onClickCapture={(e) => trackHostedCheckoutClick(e, path)}
         >
           <p className="mb-5 font-sans text-[15px] leading-normal text-charcoal">
@@ -376,8 +376,8 @@ function QuickDonateCheckout({ schemeSlug = null, initialAmount = null }) {
 
   if (stage === 'verified') {
     return (
-      <section className="bg-white px-8 py-12 text-center">
-        <div className="mx-auto max-w-[460px] rounded-md border border-green-600 bg-green-50 px-6 py-8">
+      <section className="bg-white px-4 py-10 text-center sm:px-8 sm:py-12">
+        <div className="mx-auto max-w-[460px] rounded-md border border-green-600 bg-green-50 px-5 py-7 sm:px-6 sm:py-8">
           <div className="mb-2 font-sans text-lg font-bold text-green-700">Namaste — thank you.</div>
           <p className="font-sans text-sm text-charcoal">
             Your {sym}
@@ -389,9 +389,9 @@ function QuickDonateCheckout({ schemeSlug = null, initialAmount = null }) {
   }
 
   return (
-    <section className="bg-white px-8 py-12">
+    <section className="bg-white px-4 py-10 sm:px-8 sm:py-12">
       <div className="mx-auto max-w-[1000px]">
-        <h2 className="mb-2 text-center font-sans text-h2 font-bold text-vyoma-blue">Quick & Easy Donate</h2>
+        <h2 className="mb-2 text-center font-sans text-2xl font-bold text-vyoma-blue sm:text-h2">Quick & Easy Donate</h2>
         <p className="mx-auto mb-7 max-w-[560px] text-center font-sans text-[15px] text-charcoal/75">
           Two paths — the FCRA account for foreign gifts is kept separate from our Indian 80G account.
         </p>
@@ -403,7 +403,7 @@ function QuickDonateCheckout({ schemeSlug = null, initialAmount = null }) {
             <button
               key={key}
               onClick={() => setPath(key)}
-              className={`flex-1 rounded-pill px-3.5 py-2.5 font-sans text-sm font-bold ${
+              className={`flex-1 rounded-pill px-2.5 py-2.5 text-center font-sans text-xs font-bold leading-tight sm:px-3.5 sm:text-sm ${
                 path === key ? 'bg-vyoma-blue text-white' : 'bg-transparent text-vyoma-blue'
               }`}
             >
@@ -411,7 +411,7 @@ function QuickDonateCheckout({ schemeSlug = null, initialAmount = null }) {
             </button>
           ))}
         </div>
-        <div className="mx-auto max-w-[460px] rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-6 py-[26px]">
+        <div className="mx-auto max-w-[460px] rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-sky-mist px-4 py-6 sm:px-6 sm:py-[26px]">
           {/* DON-05: these INR preset amounts (1,000/2,500/5,000/10,000) have
               no approved USD (or any other foreign-currency) equivalent --
               there is no conversion policy and none may be invented here.
@@ -423,7 +423,7 @@ function QuickDonateCheckout({ schemeSlug = null, initialAmount = null }) {
               where it's a genuine, submitted amount. */}
           {path === 'india' && (
             <>
-              <div className="mb-4 grid grid-cols-4 gap-2">
+              <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-2">
                 {PRESETS.map((p) => (
                   <button
                     key={p}

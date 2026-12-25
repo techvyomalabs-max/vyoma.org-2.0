@@ -31,6 +31,12 @@ const SLUG_OVERRIDES = new Map([
   ['yoga_day', 'yoga-day'],
 ]);
 
+const LEGACY_CATEGORY_OVERRIDES = new Map([
+  ['how-samskrtam', ['IKS']],
+  ['why-samskrtam', ['IKS']],
+  ['what-is-samskrtam', ['IKS']],
+]);
+
 // Verified Rank Math SEO overrides (see Frontend/app/(public)/media/blog/page.seoFallback.test.mjs)
 const KNOWN_SEO_OVERRIDES = new Map([
   ['how-panchatantra-teaches-without-teaching', { title: 'How the Panchatantra Teaches Without Teaching' }],
@@ -145,7 +151,8 @@ function normalizeBlogPost(wpPost) {
   );
   const bodyImgsAfter = (body.match(/<img\b/gi) || []).length;
 
-  const { categories, tags } = extractTerms(wpPost);
+  const { categories: rawCategories, tags } = extractTerms(wpPost);
+  const categories = rawCategories.length > 0 ? rawCategories : (LEGACY_CATEGORY_OVERRIDES.get(slug) || []);
   const author = decodeHtmlEntities(wpPost?._embedded?.author?.[0]?.name || 'Vyoma');
   const publishedAt = wpPost.date_gmt ? `${wpPost.date_gmt}Z` : wpPost.date;
   const excerpt = buildExcerpt(wpPost.excerpt?.rendered || '', body);

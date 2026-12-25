@@ -11,6 +11,18 @@ function normalizeBlogTitle(title) {
   return title.replace(/\u00a0/g, ' ').replace(/\s+\?/g, '?');
 }
 
+const LEGACY_CATEGORY_FALLBACKS = {
+  'how-samskrtam': ['IKS'],
+  'why-samskrtam': ['IKS'],
+  'what-is-samskrtam': ['IKS'],
+};
+
+function resolveCategories(doc, viewData) {
+  const existing = Array.isArray(viewData?.categories) ? viewData.categories.filter(Boolean) : [];
+  if (existing.length > 0) return existing;
+  return LEGACY_CATEGORY_FALLBACKS[doc.slug] || [];
+}
+
 function presentPublic(doc, viewData) {
   return {
     _id: doc._id,
@@ -22,7 +34,7 @@ function presentPublic(doc, viewData) {
     body: viewData?.body ?? '',
     featuredImage: viewData?.featuredImage ?? null,
     author: viewData?.author ?? '',
-    categories: viewData?.categories ?? [],
+    categories: resolveCategories(doc, viewData),
     tags: viewData?.tags ?? [],
     seo: viewData?.seo ?? {},
   };

@@ -73,6 +73,29 @@ export default async function BlogPostPage({ params }) {
 
       <section className="bg-white px-8 py-12">
         <div className="mx-auto max-w-[700px]">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <Link
+              href="/media/blog"
+              prefetch={false}
+              className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/20 bg-sky-tint px-3.5 py-1.5 font-sans text-xs font-semibold text-vyoma-blue-deep transition-colors hover:bg-sky-mist hover:text-vyoma-blue"
+            >
+              ← Back to Blog
+            </Link>
+            {!!post.categories?.length && (
+              <div className="flex flex-wrap items-center gap-2">
+                {post.categories.map((cat) => (
+                  <Link
+                    key={cat}
+                    href={`/media/blog?category=${encodeURIComponent(cat)}`}
+                    prefetch={false}
+                    className="rounded-full bg-vyoma-blue px-3 py-1 font-sans text-xs font-bold tracking-wide text-white shadow-sm transition-colors hover:bg-vyoma-blue-deep"
+                  >
+                    {cat}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
           <div className="h-[360px] border-b-[3px] border-b-amber-gold">
             {post.featuredImage?.url ? (
               <SmartImage src={post.featuredImage.url} alt={post.featuredImage.alt || post.title} priority />

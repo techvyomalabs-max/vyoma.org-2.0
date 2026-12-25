@@ -179,7 +179,9 @@ export const BLOG_POSTS = [
 },
 {
   "slug": "how-samskrtam",
-  "categories": [],
+  "categories": [
+    "IKS"
+  ],
   "tags": [],
   "title": "How Saṃskṛtam?",
   "excerpt": "Learning Saṃskṛta and Indian Knowledge Systems is not a one-size-fits-all journey. There are different ways in which we can efficiently progress to meet different objectives.  At Vyoma, we offer a unique…",
@@ -194,7 +196,9 @@ export const BLOG_POSTS = [
 },
 {
   "slug": "why-samskrtam",
-  "categories": [],
+  "categories": [
+    "IKS"
+  ],
   "tags": [
     "IKS"
   ],
@@ -211,7 +215,9 @@ export const BLOG_POSTS = [
 },
 {
   "slug": "what-is-samskrtam",
-  "categories": [],
+  "categories": [
+    "IKS"
+  ],
   "tags": [],
   "title": "What is Saṃskṛtam?",
   "excerpt": "What is Saṃskṛtam? In the previous newsletters we saw the Bhāratīya Jñāna Paramparā (IKS) framework, the details about Veda-s and their branches.  In this newsletter let us get an introduction to Vedāṅga-s.…",

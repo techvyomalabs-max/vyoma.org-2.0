@@ -29,21 +29,23 @@ test('resolveCategories assigns Festivals to Raksha Bandhan article and fixes Gu
   assert.deepEqual(resolveCategories({ slug: 'how-samskrtam' }, { categories: [] }), ['IKS']);
 });
 
-test('resolveFeaturedImage supplies fallback covers for previously uncovered posts without changing existing images', () => {
+test('resolveFeaturedImage uses only authentic WordPress-derived images and keeps null when WordPress has no image', () => {
   const existing = { url: 'https://example.com/custom.jpg', alt: 'Custom' };
   assert.deepEqual(resolveFeaturedImage({ slug: 'ramanavami' }, { featuredImage: existing }), existing);
 
   for (const slug of [
     'yoga-day',
     'ramanavami',
-    'mahasivaratri',
-    'bhishma-ashtami',
-    'rathasaptami',
     'medicinal-value-of-21-kinds-of-leaves-offered-in-ganesa-puja',
     'unveiling-the-mysteries-of-ganapati',
   ]) {
     const resolved = resolveFeaturedImage({ slug }, { featuredImage: null });
-    assert.ok(resolved?.url, `expected fallback featuredImage for ${slug}`);
+    assert.ok(resolved?.url, `expected WordPress-sourced fallback featuredImage for ${slug}`);
+    assert.match(resolved.url, /^https:\/\//);
+  }
+
+  for (const slug of ['mahasivaratri', 'bhishma-ashtami', 'rathasaptami']) {
+    assert.equal(resolveFeaturedImage({ slug }, { featuredImage: null }), null);
   }
 });
 

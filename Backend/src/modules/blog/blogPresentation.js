@@ -20,20 +20,9 @@ const LEGACY_FEATURED_IMAGE_FALLBACKS = {
     alt: 'Embracing Aṣṭāṅga Yoga',
   },
   ramanavami: {
-    url: '/images/blog/ramanavami-cover.jpg',
-    alt: 'Symbolism of Rāmanavamī',
-  },
-  mahasivaratri: {
-    url: '/images/blog/mahasivaratri-cover.jpg',
-    alt: 'Mahāśivarātri',
-  },
-  'bhishma-ashtami': {
-    url: '/images/blog/bhishma-ashtami-cover.jpg',
-    alt: 'Bhīṣma-aṣṭamī and Its Significance',
-  },
-  rathasaptami: {
-    url: '/images/blog/rathasaptami-cover.jpg',
-    alt: 'Rathasaptamī Revelations',
+    // WordPress operator-approved 3rd inline image from the original WP article (BUG-03B).
+    url: 'https://lh7-us.googleusercontent.com/TKNyjzyDw0wvwnc9Kuq-kJUnSe7urWngaadP00Exw3ODUR104ucu-A4TIR6hn2Kjz9oLKBdm5T_hE0BCmq4kbJkl0DHVhf3dZIz6xf_9gmrTpq_LdVKPz9KRoMfiW-vPzmWeUuhtcc3T0sjtKM441QY',
+    alt: 'What is the symbolism of Rāmanavamī',
   },
   'medicinal-value-of-21-kinds-of-leaves-offered-in-ganesa-puja': {
     url: 'https://vyoma.org/wp-content/uploads/2023/09/1-1.jpg',

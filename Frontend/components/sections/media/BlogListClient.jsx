@@ -11,7 +11,7 @@ function pageHref({ category, tag, q, page, literal = false } = {}) {
   if (literal) params.set('literal', '1');
   if (page && page > 1) params.set('page', String(page));
   const qs = params.toString();
-  return qs ? `/media/blog?${qs}` : '/media/blog';
+  return qs ? `/blog?${qs}` : '/blog';
 }
 
 function CategoryIcon({ name = '' }) {
@@ -195,7 +195,7 @@ export function BlogListClient({
                     )}
                   </div>
                   <Link
-                    href="/media/blog"
+                    href="/blog"
                     prefetch={false}
                     className="font-sans text-xs font-bold uppercase tracking-wide text-vyoma-blue hover:text-vyoma-blue-deep"
                   >
@@ -258,19 +258,6 @@ export function BlogListClient({
               </div>
             )}
 
-            {posts.length > 0 && (
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 font-sans text-xs font-medium text-charcoal/70">
-                <span>
-                  Showing {rangeStart}–{rangeEnd} of {totalMatching} {totalMatching === 1 ? 'article' : 'articles'}
-                </span>
-                {totalPages > 1 && (
-                  <span>
-                    Page {currentPage} of {totalPages}
-                  </span>
-                )}
-              </div>
-            )}
-
             {posts.length > 0 ? (
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
                 {posts.map((post) => (
@@ -297,7 +284,7 @@ export function BlogListClient({
                     </Link>
                   )}
                   <Link
-                    href="/media/blog"
+                    href="/blog"
                     prefetch={false}
                     className="inline-flex items-center rounded-full border border-vyoma-blue/25 bg-sky-tint px-5 py-2.5 font-sans text-sm font-semibold text-vyoma-blue-deep transition-colors hover:bg-sky-mist"
                   >

@@ -25,7 +25,7 @@ test('this single shared BlogCard is used for both the large featured card and t
 });
 
 test('title, category, excerpt, featured image (with its BUG-03A/03B fallback), and Read More are all preserved', () => {
-  assert.match(source, /<Link href=\{`\/media\/blog\/\$\{post\.slug\}`\}(?: prefetch=\{false\})?>\{post\.title\}<\/Link>/);
+  assert.match(source, /<Link href=\{`\/blog\/\$\{post\.slug\}`\}(?: prefetch=\{false\})?>\{post\.title\}<\/Link>/);
   assert.match(source, /\{post\.excerpt\}/);
   assert.match(source, /selectInlineImage\(post\.body, post\.slug\)/);
   assert.match(source, /Read more →/);

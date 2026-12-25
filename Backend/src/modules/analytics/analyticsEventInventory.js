@@ -107,7 +107,7 @@ export const EVENT_INVENTORY = Object.freeze([
   // --- Content and resources ----------------------------------------------------------------
   e('blog_view', {
     requirement: 'named', group: 'content', status: 'excluded-duplicate',
-    trigger: 'Measured by the automatic page_view on /media/blog/* pages, grouped with content_group = blog.',
+    trigger: 'Measured by the automatic page_view on /blog/* pages, grouped with content_group = blog.',
     params: [], customDimensions: ['customEvent:content_category', 'customEvent:content_author'],
     notes: 'A separate blog_view event would duplicate page_view counts. Categories and authors need content_category and content_author (author identifier, not a person name) registered as custom dimensions. Marketing to confirm.',
   }),

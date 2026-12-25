@@ -12,7 +12,7 @@ function buildBlogUrl({ category, tag, q, literal = false } = {}) {
   if (q) params.set('q', q);
   if (literal) params.set('literal', '1');
   const qs = params.toString();
-  return qs ? `/media/blog?${qs}` : '/media/blog';
+  return qs ? `/blog?${qs}` : '/blog';
 }
 
 function HighlightMatch({ text = '', query = '' }) {
@@ -119,7 +119,7 @@ export function BlogSearchBox({
   const openArticle = (slug) => {
     setOpen(false);
     setActiveIndex(-1);
-    router.push(`/media/blog/${slug}`);
+    router.push(`/blog/${slug}`);
   };
 
   const handleSubmit = (e) => {

@@ -38,15 +38,17 @@ test('resolveFeaturedImage returns only the CMS cover image (no per-slug fallbac
   }
 });
 
-test('normalizeBlogBody removes empty anchors, repairs broken WP links, and auto-links bare URLs', () => {
+test('normalizeBlogBody removes empty anchors, repairs broken WP links, rewrites /media/blog links to /blog, and auto-links bare URLs', () => {
   const raw =
     '<h3><a rel="noopener noreferrer" target="_blank"></a>Heading</h3>' +
     '<p>Watch – https://shorturl.at/kqsvP and visit www.ayurtimes.com.</p>' +
-    '<p><a href="https://www.vyoma.org/new-letter/" target="_blank"><strong>https://www.vyoma.org/new-letter/</strong></a></p>';
+    '<p><a href="https://www.vyoma.org/new-letter/" target="_blank"><strong>https://www.vyoma.org/new-letter/</strong></a></p>' +
+    '<p><a href="/media/blog/raksha-bandhan-gift-a-year-of-sanskrit">Raksha Bandhan</a></p>';
 
   const cleaned = normalizeBlogBody(raw);
   assert.doesNotMatch(cleaned, /<a[^>]*>\s*<\/a>/);
   assert.match(cleaned, /<a href="https:\/\/shorturl\.at\/kqsvP" target="_blank" rel="noopener noreferrer">https:\/\/shorturl\.at\/kqsvP<\/a>/);
   assert.match(cleaned, /<a href="https:\/\/www\.ayurtimes\.com" target="_blank" rel="noopener noreferrer">www\.ayurtimes\.com<\/a>/);
   assert.match(cleaned, /<a href="\/media\/newsletter"><strong>Vyoma Newsletter<\/strong><\/a>/);
+  assert.match(cleaned, /<a href="\/blog\/raksha-bandhan-gift-a-year-of-sanskrit">Raksha Bandhan<\/a>/);
 });

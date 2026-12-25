@@ -86,7 +86,8 @@ export function normalizeBlogBody(bodyHtml) {
   // 1. Remove empty legacy anchors (<a ...></a>) migrated from WordPress.
   let cleaned = bodyHtml.replace(/<a\b[^>]*>\s*<\/a>/gi, '');
 
-  // 2. Fix broken/encoded legacy WordPress internal links in migrated articles.
+  // 2. Fix broken/encoded legacy WordPress internal links in migrated articles
+  //    and rewrite any internal /media/blog/ hrefs to the canonical /blog/ route.
   cleaned = cleaned
     .replace(
       /<a\b([^>]*?)href="https:\/\/www\.vyoma\.org\/what-sanskrit\/#"([^>]*)>[\s\S]*?<\/a>/gi,
@@ -97,13 +98,14 @@ export function normalizeBlogBody(bodyHtml) {
       '<a href="/media/newsletter"><strong>Vyoma Newsletter</strong></a>'
     )
     .replace(
-      /<a\b([^>]*?)href="(\/media\/blog\/what-is-samskrtam)"([^>]*)>https:\/\/www\.vyoma\.org\/blog-post\/what-is-[^<]*<\/a>/gi,
-      '<a href="$2">What is Saṃskṛtam?</a>'
+      /<a\b([^>]*?)href="\/(?:media\/)?blog\/what-is-samskrtam"([^>]*)>https:\/\/www\.vyoma\.org\/blog-post\/what-is-[^<]*<\/a>/gi,
+      '<a href="/blog/what-is-samskrtam">What is Saṃskṛtam?</a>'
     )
     .replace(
-      /<a\b([^>]*?)href="(\/media\/blog\/dhanurveda-the-science-of-warfare-and-wisdom-in-indian-knowledge-systems)"([^>]*)>https:\/\/www\.vyoma\.org\/blog-post\/dhanurveda-[^<]*<\/a>/gi,
-      '<a href="$2">Dhanurveda: The Science of Warfare and Wisdom</a>'
-    );
+      /<a\b([^>]*?)href="\/(?:media\/)?blog\/dhanurveda-the-science-of-warfare-and-wisdom-in-indian-knowledge-systems"([^>]*)>https:\/\/www\.vyoma\.org\/blog-post\/dhanurveda-[^<]*<\/a>/gi,
+      '<a href="/blog/dhanurveda-the-science-of-warfare-and-wisdom-in-indian-knowledge-systems">Dhanurveda: The Science of Warfare and Wisdom</a>'
+    )
+    .replace(/href="\/media\/blog(\/[^"]*)?"/gi, 'href="/blog$1"');
 
   // 3. Auto-link bare plain-text URLs outside existing <a>...</a> spans and HTML tags.
   const parts = cleaned.split(/(<a\b[^>]*>[\s\S]*?<\/a>|<[^>]+>)/gi);

@@ -57,10 +57,10 @@ test('no admin/private route is present', () => {
   }
 });
 
-test('no dynamic route template (donate/[schemeSlug], media/blog/[slug]) is present', () => {
+test('no dynamic route template (donate/[schemeSlug], blog/[slug]) is present', () => {
   const paths = SEARCH_REGISTRY.map((e) => e.path);
   assert.ok(!paths.includes('/donate/[schemeSlug]'));
-  assert.ok(!paths.includes('/media/blog/[slug]'));
+  assert.ok(!paths.includes('/blog/[slug]'));
 });
 
 test('every registry path resolves to a real, existing page.js file', () => {

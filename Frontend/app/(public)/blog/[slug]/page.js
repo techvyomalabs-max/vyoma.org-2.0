@@ -34,7 +34,7 @@ export async function generateMetadata({ params }) {
   const meta = {
     title: post?.seo?.title || post?.title || 'Blog',
     description: post?.seo?.description || post?.excerpt,
-    alternates: { canonical: post?.seo?.canonical || `/media/blog/${slug}` },
+    alternates: { canonical: post?.seo?.canonical || `/blog/${slug}` },
   };
   // Legacy-exact ogImage first; otherwise the post's own featured image
   // (BUG-03 audit, 2026-12: most migrated posts do have a real featured
@@ -50,7 +50,7 @@ export default async function BlogPostPage({ params }) {
   const post = await getBlogPost(slug);
   if (!post) notFound();
 
-  const canonicalPath = post.seo?.canonical || `/media/blog/${slug}`;
+  const canonicalPath = post.seo?.canonical || `/blog/${slug}`;
   const imageUrl = post.seo?.ogImage?.url || post.featuredImage?.url;
   const article = articleJsonLd({
     title: post.seo?.title || post.title,
@@ -62,8 +62,7 @@ export default async function BlogPostPage({ params }) {
   });
   const breadcrumb = breadcrumbJsonLd([
     { name: 'Home', path: '/' },
-    { name: 'Media', path: '/media' },
-    { name: 'Blog', path: '/media/blog' },
+    { name: 'Blog', path: '/blog' },
     { name: post.title, path: canonicalPath },
   ]);
 
@@ -77,7 +76,7 @@ export default async function BlogPostPage({ params }) {
         <div className="mx-auto max-w-[760px]">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <Link
-              href="/media/blog"
+              href="/blog"
               prefetch={false}
               className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/20 bg-sky-tint px-3.5 py-1.5 font-sans text-xs font-semibold text-vyoma-blue-deep transition-colors hover:bg-sky-mist hover:text-vyoma-blue"
             >
@@ -88,7 +87,7 @@ export default async function BlogPostPage({ params }) {
                 {post.categories.map((cat) => (
                   <Link
                     key={cat}
-                    href={`/media/blog?category=${encodeURIComponent(cat)}`}
+                    href={`/blog?category=${encodeURIComponent(cat)}`}
                     prefetch={false}
                     className="rounded-full bg-sky-mist px-3 py-1 font-sans text-xs font-bold text-vyoma-blue-deep hover:bg-vyoma-blue hover:text-white"
                   >
@@ -129,7 +128,7 @@ export default async function BlogPostPage({ params }) {
               {post.tags.map((t) => (
                 <Link
                   key={t}
-                  href={`/media/blog?tag=${encodeURIComponent(t)}`}
+                  href={`/blog?tag=${encodeURIComponent(t)}`}
                   className="rounded-pill bg-sky-mist px-2.5 py-1 font-sans text-xs font-semibold text-vyoma-blue"
                 >
                   #{t}
@@ -137,7 +136,7 @@ export default async function BlogPostPage({ params }) {
               ))}
             </div>
           )}
-          <Link href="/media/blog" className="mt-8 inline-block font-sans text-[15px] font-bold text-vyoma-blue">
+          <Link href="/blog" className="mt-8 inline-block font-sans text-[15px] font-bold text-vyoma-blue">
             ← Back to Blog
           </Link>
         </div>

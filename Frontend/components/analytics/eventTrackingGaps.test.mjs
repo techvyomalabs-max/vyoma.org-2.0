@@ -238,7 +238,7 @@ test('clicks: when activated, each click is tracked exactly once with only allow
   trackLinkClick(learningClick, { track });
   trackLinkClick(learningClick, { track });
   trackLinkClick(socialClick, { track });
-  trackLinkClick(clickOn({ href: '/media/blog' }), { track });
+  trackLinkClick(clickOn({ href: '/blog' }), { track });
   trackLinkClick(clickOn(null), { track });
   assert.deepEqual(calls, [
     ['learning_platform_click', { link_destination: 'learning-platform' }],

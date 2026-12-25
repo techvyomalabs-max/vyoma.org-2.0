@@ -252,7 +252,7 @@ test('verified donation totals: only verified payments, calendar days in the pro
 test('Search Console: totals from Google (CTR and position never averaged), device and page filters sent to Google, sitemaps, availability and official links', async () => {
   const { deps, mock } = readyDeps();
   await withApp(() => deps, async (call) => {
-    const body = (await call('marketing', 'GET', '/modules/seo-search-console?range=last30&device=mobile&page=/media/blog')).body.data;
+    const body = (await call('marketing', 'GET', '/modules/seo-search-console?range=last30&device=mobile&page=/blog')).body.data;
     const cards = Object.fromEntries(body.sections.find((s) => s.key === 'summary').cards.map((c) => [c.metric, c]));
     assert.equal(cards.ctr.value, 0.0353, 'CTR is Google\'s total, not an average of rows');
     assert.equal(cards.position.lowerIsBetter, true);
@@ -264,7 +264,7 @@ test('Search Console: totals from Google (CTR and position never averaged), devi
     assert.equal(states['Sitemap information'], 'available');
     assert.ok(body.sections.find((s) => s.type === 'links').items.every((l) => l.href.startsWith('https://search.google.com/search-console/') && l.href.includes('resource_id=sc-domain%3Aexample.org')));
     const scCalls = mock.calls.filter((c) => c.url.includes('searchAnalytics'));
-    assert.ok(scCalls.every((c) => c.body.dataState === 'final' && JSON.stringify(c.body.dimensionFilterGroups) === JSON.stringify([{ groupType: 'and', filters: [{ dimension: 'device', operator: 'equals', expression: 'MOBILE' }, { dimension: 'page', operator: 'contains', expression: '/media/blog' }] }])));
+    assert.ok(scCalls.every((c) => c.body.dataState === 'final' && JSON.stringify(c.body.dimensionFilterGroups) === JSON.stringify([{ groupType: 'and', filters: [{ dimension: 'device', operator: 'equals', expression: 'MOBILE' }, { dimension: 'page', operator: 'contains', expression: '/blog' }] }])));
     assert.equal((await call('marketing', 'GET', '/modules/seo-search-console?country=India')).status, 400, 'country is not a Search Console filter here');
   });
   const noSite = readyDeps({}, { searchConsole: undefined });

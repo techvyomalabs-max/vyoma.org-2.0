@@ -14,7 +14,7 @@ const PAGE_SIZE = 9;
 export const dynamic = 'force-dynamic';
 
 export const metadata = pageMetadata({
-  path: '/media/blog',
+  path: '/blog',
   title: 'Vyoma Blog',
   description: 'Insights, stories, and knowledge from the world of Sanskrit, research, and classrooms.',
 });

@@ -83,8 +83,8 @@ test('search never throws, and reports no incomplete search as complete, when al
 test('a draft post mixed into the fixture is excluded end-to-end, even though a realistic backend would never return one', async () => {
   const posts = [makePost({ slug: 'published-post', title: 'Published Post', status: 'published' }), makePost({ slug: 'draft-post', title: 'Draft Post', status: 'draft' })];
   const result = await searchPublicContent('Post', { services: { ...BASE_SERVICES, fetchBlogPosts: makeBlogFetcher(posts) } });
-  assert.ok(result.results.some((r) => r.href === '/media/blog/published-post'));
-  assert.ok(!result.results.some((r) => r.href === '/media/blog/draft-post'));
+  assert.ok(result.results.some((r) => r.href === '/blog/published-post'));
+  assert.ok(!result.results.some((r) => r.href === '/blog/draft-post'));
 });
 
 // --- Active/inactive donation scheme filtering -----------------------------

@@ -41,7 +41,7 @@ const STATIC_ROUTES = [
   '/credibility/compliances-registrations',
   '/credibility/awards-recognition',
   '/media',
-  '/media/blog',
+  '/blog',
   '/media/press',
   '/media/events',
   '/media/testimonials',
@@ -111,7 +111,7 @@ export default async function sitemap() {
   try {
     const { items: posts } = await getBlogPosts({ limit: 50 });
     blogEntries = posts.map((p) => ({
-      url: `${BASE_URL}/media/blog/${p.slug}`,
+      url: `${BASE_URL}/blog/${p.slug}`,
       lastModified: p.publishedAt ? new Date(p.publishedAt) : now,
       changeFrequency: 'monthly',
       priority: 0.5,

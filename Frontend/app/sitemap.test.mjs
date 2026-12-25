@@ -69,8 +69,8 @@ test('valid production API configuration: the generated sitemap includes real do
   const schemeUrls = entries.filter((e) => e.url.startsWith('https://vyoma.org/donate/') && e.url !== 'https://vyoma.org/donate/');
   assert.deepEqual(schemeUrls.map((e) => e.url), ['https://vyoma.org/donate/real-scheme-from-backend']);
 
-  const blogUrls = entries.filter((e) => e.url.startsWith('https://vyoma.org/media/blog/'));
-  assert.deepEqual(blogUrls.map((e) => e.url), ['https://vyoma.org/media/blog/real-post-from-backend']);
+  const blogUrls = entries.filter((e) => e.url.startsWith('https://vyoma.org/blog/'));
+  assert.deepEqual(blogUrls.map((e) => e.url), ['https://vyoma.org/blog/real-post-from-backend']);
 });
 
 test('production with missing API configuration: sitemap generation throws rather than silently publishing mock donation-scheme URLs', async (t) => {
@@ -103,7 +103,7 @@ test('DNS failure (unresolvable staging hostname): sitemap still returns the sta
 
   assert.ok(entries.some((e) => e.url === 'https://vyoma.org/'), 'static routes must still be present');
   assert.equal(entries.filter((e) => e.url.startsWith('https://vyoma.org/donate/')).length, 0, 'scheme entries omitted, not fabricated');
-  assert.equal(entries.filter((e) => e.url.startsWith('https://vyoma.org/media/blog/')).length, 0, 'blog entries omitted, not fabricated');
+  assert.equal(entries.filter((e) => e.url.startsWith('https://vyoma.org/blog/')).length, 0, 'blog entries omitted, not fabricated');
 });
 
 // Task 7R.1 — the opposite case: a real, reachable backend that returns a

@@ -111,11 +111,11 @@ export function Header() {
           </div>
           <div className="flex items-center gap-1.5">
             <Link
-              href="/media/blog"
+              href="/blog"
               prefetch={false}
-              aria-current={isActive('/media/blog') ? 'page' : undefined}
+              aria-current={isActive('/blog') ? 'page' : undefined}
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-accent ${
-                isActive('/media/blog')
+                isActive('/blog')
                   ? 'border-sky-accent bg-vyoma-blue text-white shadow-sm'
                   : 'border-sky-accent/40 bg-white/12 text-white hover:border-sky-accent hover:bg-white/20'
               }`}
@@ -287,12 +287,12 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
           ))}
           <li className="mt-1">
             <Link
-              href="/media/blog"
+              href="/blog"
               onClick={onNavigate}
               prefetch={false}
-              aria-current={isActive('/media/blog') ? 'page' : undefined}
+              aria-current={isActive('/blog') ? 'page' : undefined}
               className={`flex items-center gap-2 rounded-md px-3 py-3 font-sans text-[17px] transition-colors duration-[var(--duration-fast)] hover:bg-white/10 ${
-                isActive('/media/blog') ? 'font-bold text-white' : 'font-normal text-white/90'
+                isActive('/blog') ? 'font-bold text-white' : 'font-normal text-white/90'
               }`}
             >
               <span>Blog</span>

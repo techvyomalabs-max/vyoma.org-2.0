@@ -33,22 +33,22 @@ function assertAllowlistedShape(entry) {
 // --- buildSlugHref -----------------------------------------------------
 
 test('buildSlugHref builds a safe, encoded internal href', () => {
-  assert.equal(buildSlugHref('/media/blog', 'my-post'), '/media/blog/my-post');
+  assert.equal(buildSlugHref('/blog', 'my-post'), '/blog/my-post');
 });
 
 test('buildSlugHref percent-encodes a slug containing reserved characters', () => {
-  const href = buildSlugHref('/media/blog', 'a slug/with?weird#chars');
-  assert.ok(href.startsWith('/media/blog/'));
+  const href = buildSlugHref('/blog', 'a slug/with?weird#chars');
+  assert.ok(href.startsWith('/blog/'));
   assert.ok(!href.includes('?'), 'the encoded slug must not reintroduce a query string');
   assert.ok(!href.includes('#'), 'the encoded slug must not reintroduce a hash fragment');
 });
 
 test('buildSlugHref rejects a malformed or empty slug', () => {
-  assert.equal(buildSlugHref('/media/blog', ''), null);
-  assert.equal(buildSlugHref('/media/blog', '   '), null);
-  assert.equal(buildSlugHref('/media/blog', null), null);
-  assert.equal(buildSlugHref('/media/blog', undefined), null);
-  assert.equal(buildSlugHref('/media/blog', 42), null);
+  assert.equal(buildSlugHref('/blog', ''), null);
+  assert.equal(buildSlugHref('/blog', '   '), null);
+  assert.equal(buildSlugHref('/blog', null), null);
+  assert.equal(buildSlugHref('/blog', undefined), null);
+  assert.equal(buildSlugHref('/blog', 42), null);
 });
 
 test('buildSlugHref trims whitespace around an otherwise-valid slug', () => {
@@ -68,7 +68,7 @@ test('registryEntryToSearchEntry rejects a malformed entry rather than throwing'
   assert.equal(registryEntryToSearchEntry({}), null);
   assert.equal(registryEntryToSearchEntry({ path: '/x' }), null);
   assert.equal(registryEntryToSearchEntry({ path: '/admin/users', title: 'Users' }), null, 'must reject an admin path even if one were ever mistakenly passed in');
-  assert.equal(registryEntryToSearchEntry({ path: '/media/blog/[slug]', title: 'Blog post' }), null, 'must reject a dynamic route template');
+  assert.equal(registryEntryToSearchEntry({ path: '/blog/[slug]', title: 'Blog post' }), null, 'must reject a dynamic route template');
 });
 
 test('every real Stage 1 registry entry adapts successfully with no field loss', () => {
@@ -90,7 +90,7 @@ const DRAFT_POST = { ...PUBLISHED_POST, slug: 'unpublished-draft', status: 'draf
 test('blogPostToSearchEntry maps a published post to the allowlisted shape', () => {
   const entry = blogPostToSearchEntry(PUBLISHED_POST);
   assertAllowlistedShape(entry);
-  assert.deepEqual(entry, { href: '/media/blog/why-sanskrit', title: 'Why Sanskrit?', text: 'An introduction.' });
+  assert.deepEqual(entry, { href: '/blog/why-sanskrit', title: 'Why Sanskrit?', text: 'An introduction.' });
 });
 
 test('blogPostToSearchEntry excludes the long-form body field entirely', () => {
@@ -118,7 +118,7 @@ test('blogPostToSearchEntry rejects a null/malformed post without throwing', () 
 test('blogPostsToSearchEntries keeps only published posts from a mixed list', () => {
   const result = blogPostsToSearchEntries([PUBLISHED_POST, DRAFT_POST]);
   assert.equal(result.length, 1);
-  assert.equal(result[0].href, '/media/blog/why-sanskrit');
+  assert.equal(result[0].href, '/blog/why-sanskrit');
 });
 
 test('blogPostsToSearchEntries is defensive against a non-array input', () => {
@@ -292,7 +292,7 @@ test('adapted entries support diacritic-insensitive IAST queries end-to-end ("Gi
   const entries = blogPostsToSearchEntries([post]);
   const result = searchEntries(entries, 'Gita');
   assert.equal(result.results.length, 1);
-  assert.equal(result.results[0].href, '/media/blog/bhagavad-gita');
+  assert.equal(result.results[0].href, '/blog/bhagavad-gita');
 });
 
 // --- Compatibility with Stage 1 and Stage 2, combined -----------------------------------------------------

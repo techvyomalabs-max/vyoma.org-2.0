@@ -122,7 +122,10 @@ function extractTerms(post) {
 function normalizeBlogPost(wpPost) {
   const oldSlug = wpPost.slug;
   const slug = SLUG_OVERRIDES.get(oldSlug) || oldSlug;
-  const title = decodeHtmlEntities(wpPost.title?.rendered || '');
+  const title = decodeHtmlEntities(wpPost.title?.rendered || '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([?!.,:;])/g, '$1')
+    .trim();
 
   const fm = wpPost?._embedded?.['wp:featuredmedia']?.[0];
   const featuredImage = fm?.source_url

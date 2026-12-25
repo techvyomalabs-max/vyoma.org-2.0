@@ -139,13 +139,21 @@ export function normalizeBlogBody(bodyHtml) {
     }
   );
 
-  //    Pattern A: <figure><img src="...(SKR|Venkat-sir|Vishwanathan|author.)..." /></figure>
-  //               followed by <p><strong>Name</strong></p> and <p><em>Role</em></p>.
+  //    Pattern A: <figure><img src="..." /></figure>
+  //               followed by <p><strong>Name</strong></p> and <p><em>Role</em></p>
+  //               (matches known WP portrait names OR any portrait paired with an academic/Vyoma title).
   cleaned = cleaned.replace(
-    /<figure[^>]*>\s*<img\b[^>]*src="([^"]*(?:SKR|Venkat-sir|Vishwanathan|author\.)[^"]*)"[^>]*alt="([^"]*)"[^>]*>\s*<\/figure>\s*<p[^>]*>\s*<strong>([\s\S]*?)<\/strong>\s*<\/p>\s*<p[^>]*>\s*([\s\S]*?)\s*<\/p>/gi,
-    (_, src, alt, nameHtml, roleHtml) => {
+    /<figure[^>]*>\s*<img\b[^>]*\bsrc="([^"]+)"[^>]*?(?:\balt="([^"]*)")?[^>]*>\s*<\/figure>(?:\s*<p[^>]*>\s*(?:&nbsp;|\u00a0|\s)*<\/p>)*\s*<p[^>]*>\s*<strong>([\s\S]{1,120}?)<\/strong>\s*<\/p>(?:\s*<p[^>]*>\s*(?:&nbsp;|\u00a0|\s)*<\/p>)*\s*<p[^>]*>\s*([\s\S]{1,180}?)\s*<\/p>/gi,
+    (fullMatch, src, alt, nameHtml, roleHtml) => {
       const cleanName = nameHtml.replace(/\u00a0/g, ' ').trim();
       const cleanRole = roleHtml.replace(/<\/?em>/gi, '').replace(/\u00a0/g, ' ').trim();
+      const isAuthorBlock =
+        /(?:SKR|Venkat-sir|Vishwanathan|author\.|portrait|avatar|headshot)/i.test(src) ||
+        /^(?:Dr\.?|Prof\.?|Sri|Smt\.?|Shri)\s+/i.test(cleanName.replace(/<[^>]+>/g, '')) ||
+        /\b(?:Vyoma|Foundation|Officer|CEO|COO|Founder|Director|Professor|Acharya|Scholar|Linguist|Teacher)\b/i.test(
+          cleanRole.replace(/<[^>]+>/g, '')
+        );
+      if (!isAuthorBlock) return fullMatch;
       const cleanAlt = (alt || cleanName.replace(/<[^>]+>/g, '')).replace(/"/g, '&quot;');
       return `<div class="blog-author-card"><img src="${src}" alt="${cleanAlt}" class="blog-author-avatar" /><div class="blog-author-meta"><strong class="blog-author-name">${cleanName}</strong><span class="blog-author-role">${cleanRole}</span></div></div>`;
     }
@@ -167,8 +175,10 @@ export function normalizeBlogBody(bodyHtml) {
     }
   );
 
-  // 4. Clean empty spacer paragraphs/figures and minor migrated markup artifacts.
+  // 4. Clean empty spacer paragraphs/figures/headings and minor migrated markup artifacts.
   cleaned = cleaned
+    .replace(/<div>\s*(<figure[^>]*>[\s\S]*?<\/figure>)\s*<div>(?:\s*<h[1-6][^>]*>\s*<\/h[1-6]>|\s*<p[^>]*>\s*(?:&nbsp;|\u00a0|\s)*<\/p>)*\s*<\/div>\s*<\/div>/gi, '$1')
+    .replace(/<h[1-6][^>]*>\s*(?:&nbsp;|\u00a0|\s)*<\/h[1-6]>/gi, '')
     .replace(/<p[^>]*>\s*(?:&nbsp;|\u00a0|\s)*<\/p>/gi, '')
     .replace(/<figure[^>]*>\s*<\/figure>/gi, '')
     .replace(/\bn<strong>ever\b/g, '<strong>never</strong>')

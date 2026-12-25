@@ -1028,6 +1028,52 @@
     font-size: 0.9em;
   }
 
+  .prose-blog:not(.legal-content) mark {
+    background: transparent;
+    color: inherit;
+  }
+
+  .prose-blog:not(.legal-content) h2 {
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid var(--border-subtle);
+    font-family: var(--font-display);
+    color: var(--color-vyoma-blue-deep);
+  }
+
+  .prose-blog:not(.legal-content) :where(h3, h4) {
+    font-family: var(--font-display);
+    color: var(--color-vyoma-blue-deep);
+  }
+
+  .prose-blog:not(.legal-content) figure:not(:has(table)) img,
+  .prose-blog:not(.legal-content) p > img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 440px;
+    height: auto;
+    margin: 1.5rem auto;
+    border-radius: 0.85rem;
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+    object-fit: contain;
+    background: var(--color-sky-tint);
+  }
+
+  .prose-blog:not(.legal-content) a:not(:where(.blog-connect-heading + ul a, .prose-blog > div > div > a:only-child)) {
+    color: var(--color-vyoma-blue);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: rgba(0, 113, 190, 0.32);
+    text-underline-offset: 3px;
+    transition: color 150ms ease, text-decoration-color 150ms ease;
+  }
+
+  .prose-blog:not(.legal-content) a:not(:where(.blog-connect-heading + ul a, .prose-blog > div > div > a:only-child)):hover {
+    color: var(--color-vyoma-blue-deep);
+    text-decoration-color: var(--color-vyoma-blue-deep);
+  }
+
   /* Prevent inline grid-template-columns from overflowing narrow mobile viewports */
   @media (max-width: 639px) {
     #main-content [style*='grid-template-columns'] {

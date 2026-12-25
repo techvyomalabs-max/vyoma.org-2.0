@@ -1,4 +1,5 @@
 import { renderEmailHtml, renderEmailText, renderFieldRowsHtml, renderFieldRowsText, formatIstDateTime } from './layout.js';
+import { env } from '../../config/env.js';
 
 // MAIL-01/02/03 — replaces the old raw-JSON admin notification email with a
 // professional, form-specific template. All real "forms" visible to a site
@@ -206,6 +207,9 @@ export function buildNewsletterSubscriberConfirmationEmail(email, subscribedAt =
   const intro =
     'Your subscription to the Vyoma Linguistic Labs Foundation blog & newsletter is confirmed. You will receive updates on new Sanskrit articles, Indian Knowledge Systems insights, and upcoming initiatives.';
   const closing = 'Warm regards, Vyoma Linguistic Labs Foundation';
+  // The deployed site's own origin when configured (FRONTEND_PUBLIC_URL, already
+  // validated and trailing-slash-stripped in env.js), else the public domain.
+  const blogUrl = `${env.frontendPublicUrl || 'https://vyoma.org'}/media/blog`;
 
   const fields = [
     { label: 'Subscribed Email', value: email },
@@ -213,8 +217,8 @@ export function buildNewsletterSubscriberConfirmationEmail(email, subscribedAt =
   ];
   const bodyHtml =
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 18px 0;">${renderFieldRowsHtml(fields)}</table>` +
-    `<p style="margin:0;"><a href="https://vyoma.org/media/blog" style="display:inline-block;padding:10px 20px;background:#0f62b3;color:#ffffff;font-family:Arial,Helvetica,'Segoe UI',sans-serif;font-size:14px;font-weight:bold;text-decoration:none;border-radius:6px;">Explore Vyoma Blog</a></p>`;
-  const bodyText = `${renderFieldRowsText(fields)}\n\nExplore Vyoma Blog: https://vyoma.org/media/blog`;
+    `<p style="margin:0;"><a href="${blogUrl}" style="display:inline-block;padding:10px 20px;background:#0f62b3;color:#ffffff;font-family:Arial,Helvetica,'Segoe UI',sans-serif;font-size:14px;font-weight:bold;text-decoration:none;border-radius:6px;">Explore Vyoma Blog</a></p>`;
+  const bodyText = `${renderFieldRowsText(fields)}\n\nExplore Vyoma Blog: ${blogUrl}`;
 
   return {
     subject,
@@ -223,14 +227,14 @@ export function buildNewsletterSubscriberConfirmationEmail(email, subscribedAt =
       intro,
       bodyHtml,
       closing,
-      footerNote: 'You received this confirmation because you subscribed on vyoma.org.',
+      footerNote: 'You received this confirmation because this address was subscribed on vyoma.org. If you did not subscribe, you can ignore this email.',
     }),
     text: renderEmailText({
       heading,
       intro,
       bodyText,
       closing,
-      footerNote: 'You received this confirmation because you subscribed on vyoma.org.',
+      footerNote: 'You received this confirmation because this address was subscribed on vyoma.org. If you did not subscribe, you can ignore this email.',
     }),
   };
 }

@@ -1,4 +1,5 @@
 import { FormSubmissionModel } from './formSubmission.model.js';
+import { NewsletterWelcomeKeyModel } from './newsletterWelcomeKey.model.js';
 import { findSiteSettings } from '../settings/siteSettingsStore.js';
 import { sendMail } from '../../services/mailer.js';
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
@@ -141,6 +142,26 @@ export function validate(values, formKey) {
   return Object.keys(fieldErrors).length ? fieldErrors : null;
 }
 
+// Returns true exactly once per normalised address: for its first-ever
+// newsletter sign-up. Addresses that subscribed before this welcome email
+// existed are recognised from their earlier sign-ups and never get it late.
+// Concurrent first sign-ups are safe: the welcome key's _id is the address,
+// so only one insert can succeed (duplicate key error 11000 for the others).
+export async function claimNewsletterWelcome(email) {
+  const normalizedEmail = email.trim().toLowerCase();
+  const earlierSignup = await FormSubmissionModel.exists({
+    formKey: 'newsletter',
+    'values.email': { $regex: new RegExp(`^\\s*${escapeRegex(normalizedEmail)}\\s*$`, 'i') },
+  });
+  try {
+    await NewsletterWelcomeKeyModel.create({ _id: normalizedEmail });
+  } catch (err) {
+    if (err?.code === 11000) return false;
+    throw err;
+  }
+  return !earlierSignup;
+}
+
 // POST /api/v1/forms/:formKey/submissions — LLD 8.1.
 export async function submitFormHandler(req, res, next) {
   try {
@@ -152,18 +173,11 @@ export async function submitFormHandler(req, res, next) {
       throw new ApiError(422, 'VALIDATION_ERROR', 'Please check the highlighted fields.', fieldErrors);
     }
 
-    if (formKey === 'newsletter') {
-      const normalizedEmail = values.email.trim().toLowerCase();
-      const existing = await FormSubmissionModel.findOne({
-        formKey: 'newsletter',
-        'values.email': { $regex: new RegExp(`^${escapeRegex(normalizedEmail)}$`, 'i') },
-      })
-        .select('_id')
-        .lean();
-      if (existing) {
-        throw new ApiError(409, 'ALREADY_SUBSCRIBED', 'This email address is already subscribed.');
-      }
-    }
+    // Newsletter: decide BEFORE recording this sign-up whether the address
+    // gets the one-time welcome email. The response is identical either way
+    // (the form must never reveal whether an address is already on the list),
+    // and the sign-up itself is always recorded, as before.
+    const sendWelcome = formKey === 'newsletter' ? await claimNewsletterWelcome(values.email) : false;
 
     const submission = await FormSubmissionModel.create({
       formKey,
@@ -171,8 +185,6 @@ export async function submitFormHandler(req, res, next) {
       consent,
       sourceUrl,
     });
-
-    let subscriberNotificationSent = false;
 
     // Best-effort notifications: a mail failure must not fail the submission
     // itself (LLD 8.1 step 7: "Return accessible success/error response").
@@ -188,31 +200,23 @@ export async function submitFormHandler(req, res, next) {
         text,
       });
       submission.notificationSent = !!result.sent;
-
-      if (formKey === 'newsletter') {
-        const subEmail = buildNewsletterSubscriberConfirmationEmail(values.email, submission.createdAt);
-        const subResult = await sendMail({
-          to: values.email,
-          subject: subEmail.subject,
-          html: subEmail.html,
-          text: subEmail.text,
-        });
-        subscriberNotificationSent = !!subResult.sent;
-      }
-
       await submission.save();
     } catch (mailErr) {
       console.error('[forms] notification failed:', mailErr);
     }
 
-    return sendSuccess(
-      res,
-      {
-        submissionId: submission._id.toString(),
-        ...(formKey === 'newsletter' ? { subscriberNotificationSent } : {}),
-      },
-      { status: 201 }
-    );
+    // Separate from the administrator notification, so one failing never
+    // stops the other.
+    if (sendWelcome) {
+      try {
+        const welcome = buildNewsletterSubscriberConfirmationEmail(values.email, submission.createdAt);
+        await sendMail({ to: values.email, subject: welcome.subject, html: welcome.html, text: welcome.text });
+      } catch (mailErr) {
+        console.error('[forms] newsletter welcome email failed:', mailErr);
+      }
+    }
+
+    return sendSuccess(res, { submissionId: submission._id.toString() }, { status: 201 });
   } catch (err) {
     next(err);
   }

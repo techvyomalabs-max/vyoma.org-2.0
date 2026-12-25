@@ -4,6 +4,9 @@
 // empty categories, typo category names, missing cover images, empty <a> tags,
 // or bare plain-text URLs).
 
+// TEMPORARY: categories (and the link rewrites in normalizeBlogBody below)
+// patch legacy WordPress-migration data at read time. Editors do not see
+// these in the admin. Remove each entry once the post is corrected in the CMS.
 const LEGACY_CATEGORY_FALLBACKS = {
   'how-samskrtam': ['IKS'],
   'why-samskrtam': ['IKS'],
@@ -12,37 +15,6 @@ const LEGACY_CATEGORY_FALLBACKS = {
 
 const LEGACY_CATEGORY_NAME_MAP = {
   'Guru- purnima': 'Guru Pūrṇimā',
-};
-
-const LEGACY_FEATURED_IMAGE_FALLBACKS = {
-  'yoga-day': {
-    url: 'https://vyoma.org/wp-content/uploads/2024/06/01_Yoga_Bundle.jpg',
-    alt: 'Embracing Aṣṭāṅga Yoga',
-  },
-  ramanavami: {
-    url: '/images/blog/ramanavami-cover.jpg',
-    alt: 'Symbolism of Rāmanavamī',
-  },
-  mahasivaratri: {
-    url: '/images/blog/mahasivaratri-cover.jpg',
-    alt: 'Mahāśivarātri',
-  },
-  'bhishma-ashtami': {
-    url: '/images/blog/bhishma-ashtami-cover.jpg',
-    alt: 'Bhīṣma-aṣṭamī and Its Significance',
-  },
-  rathasaptami: {
-    url: '/images/blog/rathasaptami-cover.jpg',
-    alt: 'Rathasaptamī Revelations',
-  },
-  'medicinal-value-of-21-kinds-of-leaves-offered-in-ganesa-puja': {
-    url: 'https://vyoma.org/wp-content/uploads/2023/09/1-1.jpg',
-    alt: 'Medicinal Value of 21 Kinds of Leaves offered in Gaṇeśa-pūjā',
-  },
-  'unveiling-the-mysteries-of-ganapati': {
-    url: 'https://vyoma.org/wp-content/uploads/2023/09/Ganesha-new-1-1024x576.png',
-    alt: 'Unveiling the Mysteries of Ganapati',
-  },
 };
 
 export function normalizeBlogTitle(title) {
@@ -92,11 +64,10 @@ export function resolveCategories(doc, viewData) {
   return raw.map(normalizeCategoryName);
 }
 
-export function resolveFeaturedImage(doc, viewData) {
-  if (viewData?.featuredImage?.url) {
-    return viewData.featuredImage;
-  }
-  return LEGACY_FEATURED_IMAGE_FALLBACKS[doc.slug] || null;
+// Cover images come only from the CMS (featuredImage set in the blog editor,
+// stored in S3/CloudFront). No per-slug fallbacks in code.
+export function resolveFeaturedImage(_doc, viewData) {
+  return viewData?.featuredImage?.url ? viewData.featuredImage : null;
 }
 
 function linkifyPlainUrls(textChunk) {
@@ -144,4 +115,4 @@ export function normalizeBlogBody(bodyHtml) {
   return parts.join('');
 }
 
-export { LEGACY_CATEGORY_FALLBACKS, LEGACY_FEATURED_IMAGE_FALLBACKS };
+export { LEGACY_CATEGORY_FALLBACKS };

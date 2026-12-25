@@ -6,13 +6,18 @@ import { env } from '../../config/env.js';
 // Flattens {slug, status, publishedAt, data|draftData} into the one shape
 // the public frontend ever sees — draftData itself, and the distinction
 // between it and `data`, is never exposed publicly, even in preview mode.
+function normalizeBlogTitle(title) {
+  if (typeof title !== 'string') return '';
+  return title.replace(/\u00a0/g, ' ').replace(/\s+\?/g, '?');
+}
+
 function presentPublic(doc, viewData) {
   return {
     _id: doc._id,
     slug: doc.slug,
     status: doc.status,
     publishedAt: doc.publishedAt,
-    title: viewData?.title ?? '',
+    title: normalizeBlogTitle(viewData?.title ?? ''),
     excerpt: viewData?.excerpt ?? '',
     body: viewData?.body ?? '',
     featuredImage: viewData?.featuredImage ?? null,

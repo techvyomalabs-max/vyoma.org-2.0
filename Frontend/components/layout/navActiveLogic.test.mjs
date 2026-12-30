@@ -9,7 +9,7 @@
 // if navConfig.js's routes ever change.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isRouteActive, getActiveSubmenuHref } from './navActiveLogic.mjs';
+import { isRouteActive, getActiveSubmenuHref, isNavGroupActive } from './navActiveLogic.mjs';
 import { NAV } from '../../lib/navConfig.js';
 
 function groupByLabel(label) {
@@ -67,10 +67,20 @@ test('isRouteActive: an unrelated path never matches', () => {
 
 // --- getActiveSubmenuHref: desktop candidates, the exact reported bugs ----
 
-test('reported bug 1 — /about/leadership: Leadership only, not About Overview', () => {
+test('reported bug 1 — /about/leadership: Leadership only under People, and About is not spuriously active', () => {
+  const people = groupByLabel('People');
   const about = groupByLabel('About');
-  const active = getActiveSubmenuHref('/about/leadership', desktopCandidates(about));
+  const active = getActiveSubmenuHref('/about/leadership', desktopCandidates(people));
   assert.equal(active, '/about/leadership');
+  assert.equal(isNavGroupActive(people, NAV, (href) => isRouteActive('/about/leadership', href)), true);
+  assert.equal(isNavGroupActive(about, NAV, (href) => isRouteActive('/about/leadership', href)), false);
+});
+
+test('/join-us/volunteer highlights People only, and Join Us is not spuriously active', () => {
+  const people = groupByLabel('People');
+  const joinUs = groupByLabel('Join Us');
+  assert.equal(isNavGroupActive(people, NAV, (href) => isRouteActive('/join-us/volunteer', href)), true);
+  assert.equal(isNavGroupActive(joinUs, NAV, (href) => isRouteActive('/join-us/volunteer', href)), false);
 });
 
 test('reported bug 2 — /our-work/current: Current Work only, not Seven Schools', () => {
@@ -177,7 +187,7 @@ test('mobile Our Work — /our-work/all (menu item removed) activates Seven Scho
 });
 
 test('mobile — groups with no Overview link (About/Credibility/Media/Join Us) never had the duplicate bug, confirmed still exactly one match', () => {
-  for (const label of ['About', 'Credibility', 'Media', 'Join Us']) {
+  for (const label of ['About', 'People', 'Credibility', 'Media', 'Join Us']) {
     const item = groupByLabel(label);
     for (const href of mobileCandidates(item)) {
       assert.equal(getActiveSubmenuHref(href, mobileCandidates(item)), href, `"${label}" at ${href} (mobile)`);
@@ -209,13 +219,13 @@ test('a similar route-name prefix never produces a false match', () => {
 // highlight") rather than silently matching the wrong, or an extra, item.
 test('a pathname carrying a query string (which usePathname() never actually produces) still yields exactly one result, never a duplicate', () => {
   const about = groupByLabel('About');
-  const active = getActiveSubmenuHref('/about/leadership?ref=newsletter', desktopCandidates(about));
+  const active = getActiveSubmenuHref('/about/roadmap?ref=newsletter', desktopCandidates(about));
   // Documented limitation, not a new runtime guard: this function assumes
   // `pathname` is already a clean path with no query string, exactly what
   // usePathname() guarantees Header.jsx always passes it. Given a
   // (contract-violating) dirty pathname, the raw "?ref=..." suffix means
-  // "/about/leadership" no longer matches exactly, so this degrades to the
+  // "/about/roadmap" no longer matches exactly, so this degrades to the
   // next-best segment-bounded match ("/about") -- safely, as a single
-  // result, never as a duplicate of both Overview and Leadership at once.
+  // result, never as a duplicate of both Overview and Roadmap at once.
   assert.equal(active, '/about');
 });

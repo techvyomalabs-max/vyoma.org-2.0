@@ -2,7 +2,12 @@ import sanitizeHtml from 'sanitize-html';
 import crypto from 'node:crypto';
 import { ApiError } from '../../utils/apiResponse.js';
 import { WHAT_SANSKRIT_CATEGORIES, WHAT_SANSKRIT_ROWS } from '../../../scripts/seedData/whatSanskritData.js';
-import { WHERE_IKS_SERIES, WHERE_IKS_CATEGORIES, WHERE_IKS_ROWS } from '../../../scripts/seedData/whereIksData.js';
+import {
+  WHERE_IKS_SERIES,
+  WHERE_IKS_CATEGORIES,
+  WHERE_IKS_CATEGORY_META,
+  WHERE_IKS_ROWS,
+} from '../../../scripts/seedData/whereIksData.js';
 
 export const IKS_SECTIONS = Object.freeze(['what-sanskrit', 'where-iks']);
 
@@ -368,7 +373,12 @@ export function normalizeAndValidateIksPayload(section, payload) {
         seriesCats.push(catName);
       }
     }
-    series.push({ key, label, categories: seriesCats });
+    series.push({
+      key,
+      label,
+      ...(cleanText(s?.description, 1500) ? { description: cleanText(s.description, 1500) } : {}),
+      categories: seriesCats,
+    });
   }
 
   const rawRows = payload.rows && typeof payload.rows === 'object' && !Array.isArray(payload.rows) ? payload.rows : {};
@@ -393,7 +403,10 @@ export function normalizeAndValidateIksPayload(section, payload) {
     });
   }
 
-  return { meta, blocks, series, categories, rows };
+  const categoryMeta = source.WHERE_IKS_CATEGORY_META && typeof source.WHERE_IKS_CATEGORY_META === 'object'
+    ? source.WHERE_IKS_CATEGORY_META
+    : WHERE_IKS_CATEGORY_META;
+  return { meta, blocks, series, categories, categoryMeta, rows };
 }
 
 export function extractIksSectionFromData(section, data = {}) {
@@ -420,7 +433,10 @@ export function extractIksSectionFromData(section, data = {}) {
   const rows = source.WHERE_IKS_ROWS && Object.keys(source.WHERE_IKS_ROWS).length
     ? source.WHERE_IKS_ROWS
     : WHERE_IKS_ROWS;
-  return { meta, blocks, series, categories, rows };
+  const categoryMeta = source.WHERE_IKS_CATEGORY_META && typeof source.WHERE_IKS_CATEGORY_META === 'object'
+    ? source.WHERE_IKS_CATEGORY_META
+    : WHERE_IKS_CATEGORY_META;
+  return { meta, blocks, series, categories, categoryMeta, rows };
 }
 
 export function buildIksSectionFieldMap(section, normalized) {

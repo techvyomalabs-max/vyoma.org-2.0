@@ -136,4 +136,4 @@ export const GALLERY_ALBUMS = [
 // --- Resources (Where Sanskrit) + What Sanskrit? + Where IKS ------------
 export { RESOURCE_CATEGORIES, RESOURCE_ROWS } from './whereSanskritData.js';
 export { WHAT_SANSKRIT_CATEGORIES, WHAT_SANSKRIT_ROWS } from './whatSanskritData.js';
-export { WHERE_IKS_SERIES, WHERE_IKS_CATEGORIES, WHERE_IKS_ROWS } from './whereIksData.js';
+export { WHERE_IKS_SERIES, WHERE_IKS_CATEGORIES, WHERE_IKS_CATEGORY_META, WHERE_IKS_ROWS } from './whereIksData.js';

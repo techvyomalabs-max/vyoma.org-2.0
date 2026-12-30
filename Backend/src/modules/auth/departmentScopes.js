@@ -172,6 +172,7 @@ export const CMS_CORE_ONLY_SECTIONS = deepFreeze({
     WHERE_IKS_BLOCKS: 'iks-studio',
     WHERE_IKS_SERIES: 'iks-studio',
     WHERE_IKS_CATEGORIES: 'iks-studio',
+    WHERE_IKS_CATEGORY_META: 'iks-studio',
     WHERE_IKS_ROWS: 'iks-studio',
   },
   'pages/privacy': { SEO: 'seo' },

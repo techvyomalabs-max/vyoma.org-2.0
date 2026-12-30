@@ -45,3 +45,26 @@ export function getActiveSubmenuHref(pathname, candidates) {
   }
   return best;
 }
+
+// Determines whether a top-level nav group should be highlighted for the current
+// pathname without spuriously activating a parent path (e.g. /about or /join-us)
+// when the route belongs to another group's explicit child (e.g. People owning
+// /about/leadership, /about/core-team, and /join-us/volunteer) or a promoted
+// header utility link (/blog, /credibility/annual-reports).
+export function isNavGroupActive(item, navItems, checkActive) {
+  const selfChildMatch = Boolean(item.children?.some((c) => checkActive(c.href)));
+  if (selfChildMatch) return true;
+
+  const parentMatch = checkActive(item.href);
+  if (!parentMatch) return false;
+
+  const claimedByOtherGroup = (navItems || []).some(
+    (other) => other.label !== item.label && other.children?.some((c) => checkActive(c.href))
+  );
+  if (claimedByOtherGroup) return false;
+
+  const suppressedByUtilityLink =
+    (item.href === '/media' && checkActive('/blog')) ||
+    (item.href === '/credibility' && checkActive('/credibility/annual-reports'));
+  return !suppressedByUtilityLink;
+}

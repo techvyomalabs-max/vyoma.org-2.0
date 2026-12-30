@@ -80,6 +80,25 @@ test('isHiddenCredibilityPath matches only withdrawn sub-pages, tolerating trail
   }
 });
 
+test('People menu exists and owns Leadership, Core Team, and Volunteers (removed from About and Join Us)', () => {
+  const people = NAV.find((item) => item.label === 'People');
+  assert.ok(people, 'expected a People top-level nav entry');
+  assert.deepEqual(
+    people.children.map((c) => ({ label: c.label, href: c.href })),
+    [
+      { label: 'Leadership', href: '/about/leadership' },
+      { label: 'Core Team', href: '/about/core-team' },
+      { label: 'Volunteers', href: '/join-us/volunteer' },
+    ]
+  );
+
+  const about = NAV.find((item) => item.label === 'About');
+  assert.equal(about.children.some((c) => c.href === '/about/leadership' || c.href === '/about/core-team'), false);
+
+  const joinUs = NAV.find((item) => item.label === 'Join Us');
+  assert.equal(joinUs.children.some((c) => c.href === '/join-us/volunteer'), false);
+});
+
 test('every PLATFORM_LINKS entry is marked external and is a real https URL (never checked against local page.js files)', () => {
   for (const item of PLATFORM_LINKS) {
     assert.equal(item.external, true, `${item.label} must be marked external`);

@@ -1,18 +1,20 @@
-// Auto-extracted verbatim from Backend/scripts/wordpress/import/* migration manifests.
+// Exact Where-IKS / O-MANTRI directory synchronized with https://vyoma.org/where-iks/
 export const WHERE_IKS_SERIES = [
   {
     "key": "A",
-    "label": "A-Series: Universal",
+    "label": "A - Series: Universal",
+    "description": "The A-Series brings together foundational and reference-oriented knowledge systems such as Kośa, Encyclopedic Bhāratīya Literature like Veda, Upaniṣad, Itihāsa, Purāṇa, and core repositories that are universally relevant across disciplines and domains of study.",
     "categories": [
-      "A1- Kośa",
-      "A 2 - Encyclopedic Bhāratīya Literature",
-      "A 3 - Mother Repositories",
-      "A 4 - Magazines, Journals, Articles"
+      "A1 - Kośa",
+      "A2 - Encyclopedic Bhāratīya Literature",
+      "A3 - Mother Repositories",
+      "A4 - Magazines, Journals and Articles"
     ]
   },
   {
     "key": "B",
-    "label": "B-Series: Domain Specific",
+    "label": "B - Series: Domain Specific",
+    "description": "The B-Series curates structured knowledge across specialized disciplines—ranging from philosophy, sciences, arts, governance, and health—presenting traditional and contemporary domain-specific resources in an organized manner. In this section, the enlisted 16 categories are in line with the themes published by IKS Division of Ministry of Education. The matters related to these are primarily discussed in the A – series – Bhāratīya Encylopedic Literature section.",
     "categories": [
       "B1 - Vedic Philosophical and Cognitive Sciences",
       "B2 - Historical and Civilizational Sciences",
@@ -20,9 +22,9 @@ export const WHERE_IKS_SERIES = [
       "B 4 - Mathematical, Physical and Astronomical Sciences",
       "B 5 - Speech and Linguistics",
       "B 6 - Political, Economic and Strategic sciences",
-      "B 7 - Medical and Health Sciences",
+      "B 7 - Medical and Health sciences",
       "B 8 - Culinary, Nutritional and Pharmacological Sciences",
-      "B 9 - Agricultural Science, Veterinary and Animal Husbandry",
+      "B 9 - Agricultural Science, Veterinary and animal husbandry",
       "B 10 - Performing Arts",
       "B 11 - Mechanical & Digital Design & Engineering",
       "B 12 - Civil and Architectural Science",
@@ -34,13 +36,14 @@ export const WHERE_IKS_SERIES = [
   },
   {
     "key": "C",
-    "label": "C-Series: Auxiliary Tools",
+    "label": "C - Series: Auxiliary Tools, Learning materials & Techniques",
+    "description": "The C-Series focuses on supportive digital tools, computational resources, AI-assisted research aids, and diverse learning channels that enhance access, understanding, dissemination, and application of knowledge.",
     "categories": [
       "C 1 - Digitisation of Tools for Typing, OCR, Fonts",
       "C 2 - Computational Tools",
       "C 3 - AI Tools and Links",
       "C 4 - E Learning",
-      "C 5 - YouTube Channel Based Learning",
+      "C 5 - Youtube Channel Based Learning",
       "C 6 - Blogs",
       "C 7 - Channels and Social Media",
       "C 8 - Tips and Tricks",
@@ -50,19 +53,19 @@ export const WHERE_IKS_SERIES = [
 ];
 
 export const WHERE_IKS_CATEGORIES = [
-  "A1- Kośa",
-  "A 2 - Encyclopedic Bhāratīya Literature",
-  "A 3 - Mother Repositories",
-  "A 4 - Magazines, Journals, Articles",
+  "A1 - Kośa",
+  "A2 - Encyclopedic Bhāratīya Literature",
+  "A3 - Mother Repositories",
+  "A4 - Magazines, Journals and Articles",
   "B1 - Vedic Philosophical and Cognitive Sciences",
   "B2 - Historical and Civilizational Sciences",
   "B 3 - Contemporary Social/ Cultural Sciences",
   "B 4 - Mathematical, Physical and Astronomical Sciences",
   "B 5 - Speech and Linguistics",
   "B 6 - Political, Economic and Strategic sciences",
-  "B 7 - Medical and Health Sciences",
+  "B 7 - Medical and Health sciences",
   "B 8 - Culinary, Nutritional and Pharmacological Sciences",
-  "B 9 - Agricultural Science, Veterinary and Animal Husbandry",
+  "B 9 - Agricultural Science, Veterinary and animal husbandry",
   "B 10 - Performing Arts",
   "B 11 - Mechanical & Digital Design & Engineering",
   "B 12 - Civil and Architectural Science",
@@ -74,15 +77,223 @@ export const WHERE_IKS_CATEGORIES = [
   "C 2 - Computational Tools",
   "C 3 - AI Tools and Links",
   "C 4 - E Learning",
-  "C 5 - YouTube Channel Based Learning",
+  "C 5 - Youtube Channel Based Learning",
   "C 6 - Blogs",
   "C 7 - Channels and Social Media",
   "C 8 - Tips and Tricks",
   "C 9 - Miscellaneous"
 ];
 
+export const WHERE_IKS_CATEGORY_META = {
+  "A1 - Kośa": {
+    "intro": "This category includes classical kośas such as Nirukta, Amarakośa, Vacaspatyam, Śabdakalpadruma, and other dictionaries. These works are essential for understanding terminology, etymology, technical vocabulary, and conceptual precision across IKS disciplines. The websites/ portals may also contain additional resources which may be suitably utilised.",
+    "headers": [
+      "Topic",
+      "Resource Link",
+      "Description"
+    ]
+  },
+  "A2 - Encyclopedic Bhāratīya Literature": {
+    "intro": "Encyclopedic Bhāratīya Literature includes the 4 Vedas, Upaniṣads, Itihāsa (Rāmāyaṇa and Mahābhārata), 18 Purāṇas, and Upa purāṇas, Darśana and Bhagavad-gītā . The websites/ portals may also contain additional resources which may be suitably utilised.",
+    "headers": [
+      "Topic",
+      "Resource Link",
+      "Description"
+    ]
+  },
+  "A3 - Mother Repositories": {
+    "intro": "",
+    "headers": [
+      "Name",
+      "Resource Link",
+      "Description"
+    ]
+  },
+  "A4 - Magazines, Journals and Articles": {
+    "intro": "This category includes academic journals, popular and semi-academic magazines, research articles, newsletters, and online publications. The websites/portals may also contain additional resources which may be suitably utilised.",
+    "headers": [
+      "Name",
+      "Resource Link"
+    ]
+  },
+  "B1 - Vedic Philosophical and Cognitive Sciences": {
+    "intro": "At the multidisciplinary interface of -\n[Bhāratīya] Darśanas, Upaniṣads, Prasthāna-trayī, Yoga\n[HSS] Eastern & Western Philosophical Thought, Epistemology, Ontology, Philology\n[STEM] Cognitive Science, Neuroscience, Psychology",
+    "headers": [
+      "Topic",
+      "Resource link",
+      "Description"
+    ]
+  },
+  "B2 - Historical and Civilizational Sciences": {
+    "intro": "At the multidisciplinary interface of - \n [Bhāratīya] Pūrva Mīmāṃsā, Saṃhitā, Brāhmaṇa, Śrauta Sūtra, Gṛhya Sūtra, Śulba Sūtra, Itihāsa, Purāṇa, Dharmaśāstra, Kāvya \n [HSS] History, Archaeology, Anthropology, Manuscriptology, Epigraphy, Philology, \n Geography \n [STEM] Data Science, Mathematics, Computer Science",
+    "headers": [
+      "Topic",
+      "Resource link",
+      "Description"
+    ]
+  },
+  "B 3 - Contemporary Social/ Cultural Sciences": {
+    "intro": "At the multidisciplinary interface of \n [Bhāratīya] Pūrva Mīmāṃsā, Saṃhitā, Brāhmaṇa, Śrauta Sūtra, Gṛhya Sūtra, Śulba Sūtra, Itihāsa, Purāṇa, Dharmaśāstra, Kāvya \n [HSS] History, Archaeology, Anthropology, Manuscriptology, Epigraphy, Philology, \n Geography \n [STEM] Data Science, Mathematics, Computer Science",
+    "headers": [
+      "Topic",
+      "Resource link",
+      "Description"
+    ]
+  },
+  "B 4 - Mathematical, Physical and Astronomical Sciences": {
+    "intro": "At the multidisciplinary interface of - \n [Bhāratīya] Jyotiṣya, Śulba Sūtra \n [HSS] History of Science \n [STEM] Astronomy, Algebra, Number theory, Geometry",
+    "headers": [
+      "Topic",
+      "Resource link",
+      "Description"
+    ]
+  },
+  "B 5 - Speech and Linguistics": {
+    "intro": "At the multidisciplinary interface of - \n [Bhāratīya] Śikṣā, Vyākaraṇa, Chandas, Nirukta, Mīmāṃsā, Mantraśāstra \n [HSS] Comparative Linguistics, Lexicography \n [STEM] Speech Science, Phonetics, Speech Signal Processing, Speech recognition, Natural \n Language Processing",
+    "headers": [
+      "Topic",
+      "Resource link",
+      "Description"
+    ]
+  },
+  "B 6 - Political, Economic and Strategic sciences": {
+    "intro": "At the multidisciplinary interface of -\n[Bhāratīya] Dhanurveda, Arthaśāstra, Daṇḍanīti, Rājanīti\n[HSS] Political Science, Modern military history, Strategic Affairs, Economics, Public policy,\nManagement, Behavioural Science, Psychology\n[STEM] Systems Science and Modelling, Econometry",
+    "headers": [
+      "Topic",
+      "Resource link",
+      "Description"
+    ]
+  },
+  "B 7 - Medical and Health sciences": {
+    "intro": "At the multidisciplinary interface of \n [Bhāratīya] Āyurveda, Yoga, Sāṅkhya \n [HSS] Public Policy, Psychology \n [STEM] Medicine, Physiology, Anatomy, Statistics, Life Sciences, Systems Biology, Medical Devices",
+    "headers": [
+      "Topic",
+      "Resource link",
+      "Description"
+    ]
+  },
+  "B 8 - Culinary, Nutritional and Pharmacological Sciences": {
+    "intro": "At the multidisciplinary interface of -\n[Bhāratīya] Pākaśāstra, Vṛkṣāyurveda, Dravyavijñāna, Āyurveda Kalā, Siddha, Folk medicine\n[HSS] Home Science, Nutrition,\n[STEM] Pharmacology, Botany, Zoology, Biochemistry, Systems Biology",
+    "headers": [
+      "Topic",
+      "Resource link",
+      "Description"
+    ]
+  },
+  "B 9 - Agricultural Science, Veterinary and animal husbandry": {
+    "intro": "At the multidisciplinary interface of -\n[Bhāratīya] Kṛṣivijñāna, Vṛkṣāyurveda, best practices in agriculture and animal husbandry\n[HSS] Public Policy\n[STEM] Agriculture, Process Engineering, Botany, Zoology, Veterinary Science,\nMeteorology, Climate Science",
+    "headers": [
+      "Topic",
+      "Resource link",
+      "Description"
+    ]
+  },
+  "B 10 - Performing Arts": {
+    "intro": "At the multidisciplinary interface of -\n[Bhāratīya] Nāṭyaśāstra, Gandharva-kalā, Alaṅkāraśāstra, Sāhitya/Kāvya, Itihāsa, Purāṇa\n[HSS] Musicology, Animation, Computer graphics, Cinematography, Histrionics, Aesthetics,\n[STEM] Signal processing, Affective Neuroscience, Acoustics and Mechanics of instruments",
+    "headers": [
+      "Topic",
+      "Resource Link",
+      "Description"
+    ]
+  },
+  "B 11 - Mechanical & Digital Design & Engineering": {
+    "intro": "At the multidisciplinary interface of -\n[Bhāratīya] Yantra-kalā, Rasaśāstra, Dhātuśāstra, Vāstuśāstra, Purāṇa, Itihāsa \n[HSS] History of Science, Animation, Digital design, UI design\n[STEM] Mechanical Engineering and Industrial Design, Chemistry, Metallurgy, Data Science\n& ML, Natural Language Processing, Computer Vision, Embedded systems,",
+    "headers": []
+  },
+  "B 12 - Civil and Architectural Science": {
+    "intro": "At the multidisciplinary interface of -\n[Bhāratīya] Vāstuśāstra, Śilpaśāstra, Tantra, Śulba Sūtra\n[HSS] Archaeology\n[STEM] Architecture, Conservation, Structural Engineering, Town Planning",
+    "headers": [
+      "Topic",
+      "Resource link",
+      "Description"
+    ]
+  },
+  "B 13 - Fine Arts and Sculpture": {
+    "intro": "At the multidisciplinary interface of -\n[Bhāratīya] Śilpaśāstra, Alekhyādi-kalā, traditional styles across the country like Tañjāvūr, Madhubanī\n[HSS] Fine arts, Sculpture, Art history\n[STEM] Dyes, Organic paints, Chemistry, Dating of Art",
+    "headers": []
+  },
+  "B 14 - Chemical, Metallurgical & Material Sciences": {
+    "intro": "At the multidisciplinary interface of -\n[Bhāratīya] Rasayana sastra, Dhātuśāstra, Itihāsa, Purāṇa, Kāvya \n[HSS] History, Archaeology\n[STEM] Chemistry, Metallurgy, Material Science",
+    "headers": [
+      "Topic",
+      "Resource link",
+      "Description"
+    ]
+  },
+  "B 15 - Fashion and Interior Design": {
+    "intro": "At the multidisciplinary interface of -\n[Bhāratīya] Alaṅkāraśāstra, Alaṅkāra-kalā, Nāṭyaśāstra, Yoga, Tantra\n[HSS] Fashion, Interior Design, Aesthetics\n[STEM] Materials, 3d printing, Marketing, Public policy",
+    "headers": []
+  },
+  "B 16 - Edutainment Sciences": {
+    "intro": "At the multidisciplinary interface of -\n[Bhāratīya] Krīḍā-kalā, Itihāsa, Purāṇa, Darśana, Yoga, Sāṅkhya\n[HSS] Educational Science\n[STEM] Game design, Toy making, Scalable manufacturing, Psychology",
+    "headers": []
+  },
+  "C 1 - Digitisation of Tools for Typing, OCR, Fonts": {
+    "intro": "This category includes tools for Saṃskṛta typing (keyboards, transliteration editors, and input methods), OCR technologies for digitizing printed manuscripts and books, and a wide range of Unicode-compliant fonts supporting devanāgarī and other Indic scripts. The websites/portals may also contain additional resources which may be suitably utilised.",
+    "headers": [
+      "Name",
+      "Resource Link",
+      "Description"
+    ]
+  },
+  "C 2 - Computational Tools": {
+    "intro": "This category includes tools for morphological analysis, sandhi splitting, parsing, tagging, concordance generation, text alignment, and corpus management, as well as platforms for computational linguistics, AI-based language models, and digital philology. The websites/portals may also contain additional resources which may be suitably utilised.",
+    "headers": [
+      "Name",
+      "Resource Link",
+      "Description"
+    ]
+  },
+  "C 3 - AI Tools and Links": {
+    "intro": "A Structured Workflow for Research and Paper Writing",
+    "headers": [
+      "Name",
+      "Link",
+      "Description"
+    ]
+  },
+  "C 4 - E Learning": {
+    "intro": "This category brings together a curated collection of online learning platforms, courses, lecture series, and self-learning resources related to Saṃskṛta and Indian Knowledge Systems beyond formal university programs. It includes video lectures, interactive learning modules, digital classrooms, and community-driven initiatives that support learners at different levels. These e-learning resources enable wider access to traditional knowledge through modern pedagogical tools, facilitating flexible, remote, and lifelong learning in Saṃskṛta and IKS. The websites/portals may also contain additional resources which may be suitably utilised.",
+    "headers": [
+      "Name",
+      "Resource Link",
+      "Description"
+    ]
+  },
+  "C 5 - Youtube Channel Based Learning": {
+    "intro": "This category focuses on video-centric educational resources that support the learning and dissemination of Saṃskṛta and Indian Knowledge Systems. It includes recorded lectures, course series, workshops, demonstrations, and explanatory videos by scholars and institutions. These resources cover language learning, Śāstric studies, philosophy, sciences, and applied disciplines, enabling visual and auditory engagement and making complex concepts accessible to a wider and diverse audience. The websites/portals may also contain additional resources which may be suitably utilised.",
+    "headers": [
+      "Name",
+      "Resource Link",
+      "Description"
+    ]
+  },
+  "C 6 - Blogs": {
+    "intro": "This category features blogs and informal online writings that engage with Saṃskṛta and Indian Knowledge Systems in an accessible and contemporary manner. The websites/portals may also contain additional resources which may be suitably utilised.",
+    "headers": [
+      "Resource Link"
+    ]
+  },
+  "C 7 - Channels and Social Media": {
+    "intro": "This category brings together a curated set of social media channels and digital outreach platforms dedicated to the promotion, teaching, and popularization of Saṃskṛta and Indian Knowledge Systems. It includes Facebook pages, YouTube channels, and Instagram handles of various institutions.",
+    "headers": []
+  },
+  "C 8 - Tips and Tricks": {
+    "intro": "",
+    "headers": []
+  },
+  "C 9 - Miscellaneous": {
+    "intro": "",
+    "headers": [
+      "Name",
+      "Resource Link",
+      "Description"
+    ]
+  }
+};
+
 export const WHERE_IKS_ROWS = {
-  "A1- Kośa": [
+  "A1 - Kośa": [
     {
       "topic": "Aggregators",
       "title": "https://kosha.sanskrit.today/",
@@ -294,7 +505,7 @@ export const WHERE_IKS_ROWS = {
       "link": "https://dsal.uchicago.edu/dictionaries/apte/"
     }
   ],
-  "A 2 - Encyclopedic Bhāratīya Literature": [
+  "A2 - Encyclopedic Bhāratīya Literature": [
     {
       "topic": "a. Ṛgveda",
       "title": "https://vedicheritage.gov.in/samhitas/rigveda/",
@@ -819,9 +1030,21 @@ export const WHERE_IKS_ROWS = {
     },
     {
       "topic": "a. Rāmāyaṇa",
+      "title": "https://heritage.iitk.ac.in/VRAM",
+      "desc": "",
+      "link": "https://heritage.iitk.ac.in/VRAM"
+    },
+    {
+      "topic": "a. Rāmāyaṇa",
       "title": "https://www.ramcharitmanas.iitk.ac.in/",
       "desc": "",
       "link": "https://www.ramcharitmanas.iitk.ac.in/"
+    },
+    {
+      "topic": "a. Rāmāyaṇa",
+      "title": "https://www.ramakrupadarbar.org/#ramayanam",
+      "desc": "",
+      "link": "https://www.ramakrupadarbar.org/#ramayanam"
     },
     {
       "topic": "a. Rāmāyaṇa",
@@ -914,6 +1137,18 @@ export const WHERE_IKS_ROWS = {
       "link": "https://ramabhaktisamrajyam.in/"
     },
     {
+      "topic": "a. Rāmāyaṇa",
+      "title": "https://srivalmikiramayana.com/en/",
+      "desc": "",
+      "link": "https://srivalmikiramayana.com/en/"
+    },
+    {
+      "topic": "a. Rāmāyaṇa",
+      "title": "https://itihasa.io/ramayana",
+      "desc": "",
+      "link": "https://itihasa.io/ramayana"
+    },
+    {
       "topic": "b. Mahābhārata",
       "title": "https://sanatana.in/mahabharata/",
       "desc": "",
@@ -936,6 +1171,12 @@ export const WHERE_IKS_ROWS = {
       "title": "https://mahabharata.shreevatsa.net/",
       "desc": "",
       "link": "https://mahabharata.shreevatsa.net/"
+    },
+    {
+      "topic": "b. Mahābhārata",
+      "title": "https://heritage.iitk.ac.in/MBH",
+      "desc": "",
+      "link": "https://heritage.iitk.ac.in/MBH"
     },
     {
       "topic": "b. Mahābhārata",
@@ -1002,6 +1243,12 @@ export const WHERE_IKS_ROWS = {
       "title": "https://vyas-mahabharat.com/",
       "desc": "",
       "link": "https://vyas-mahabharat.com/"
+    },
+    {
+      "topic": "b. Mahābhārata",
+      "title": "https://itihasa.io/mahabharata",
+      "desc": "",
+      "link": "https://itihasa.io/mahabharata"
     },
     {
       "topic": "a. Mahā purāṇa",
@@ -1082,6 +1329,12 @@ export const WHERE_IKS_ROWS = {
       "link": "https://www.sanskritam.world/puranas"
     },
     {
+      "topic": "a. Mahā purāṇa",
+      "title": "https://www.ramakrupadarbar.org/#bhagavatham",
+      "desc": "",
+      "link": "https://www.ramakrupadarbar.org/#bhagavatham"
+    },
+    {
       "topic": "b. Upa purāṇa",
       "title": "https://vedicreserve.miu.edu/puran.htm",
       "desc": "",
@@ -1128,6 +1381,12 @@ export const WHERE_IKS_ROWS = {
       "title": "https://advaitabharati.sanatanasampatti.in/display/bhashya/BS",
       "desc": "",
       "link": "https://advaitabharati.sanatanasampatti.in/display/bhashya/BS"
+    },
+    {
+      "topic": "Darśana",
+      "title": "https://darshanamap.com/",
+      "desc": "",
+      "link": "https://darshanamap.com/"
     },
     {
       "topic": "Bhagavad-gītā",
@@ -1200,9 +1459,15 @@ export const WHERE_IKS_ROWS = {
       "title": "https://advaitabharati.sanatanasampatti.in/display/bhashya/Gita",
       "desc": "",
       "link": "https://advaitabharati.sanatanasampatti.in/display/bhashya/Gita"
+    },
+    {
+      "topic": "Bhagavad-gītā",
+      "title": "https://heritage.iitk.ac.in/SBG",
+      "desc": "",
+      "link": "https://heritage.iitk.ac.in/SBG"
     }
   ],
-  "A 3 - Mother Repositories": [
+  "A3 - Mother Repositories": [
     {
       "topic": "Wisdom Library",
       "title": "https://www.wisdomlib.org/",
@@ -1252,6 +1517,12 @@ export const WHERE_IKS_ROWS = {
       "link": "https://dharmawiki.org/index.php/Main_Page"
     },
     {
+      "topic": "Gitasupersite by IIT Kanpur",
+      "title": "https://heritage.iitk.ac.in/",
+      "desc": "",
+      "link": "https://heritage.iitk.ac.in/"
+    },
+    {
       "topic": "Bharatiya Janata Party (BJP) e-Library",
       "title": "https://library.bjp.org/jspui/simple-search?query=Artha",
       "desc": "A digital library / repository hosted by the BJP (Bharatiya Janata Party) featuring searchable resources, including books and documents (e.g., Artha and other Indic topics) prioritized by query.",
@@ -1266,13 +1537,13 @@ export const WHERE_IKS_ROWS = {
     {
       "topic": "Register of Electronic Texts in Indian Languages",
       "title": "https://gretil.sub.uni-goettingen.de/",
-      "desc": "Machine-readable texts in Indian Languages. Cumulative download and individual. download available",
+      "desc": "Machine-readable texts in Indian Languages.\nCumulative download and individual. download available",
       "link": "https://gretil.sub.uni-goettingen.de/"
     },
     {
       "topic": "Repository of raw_etexts",
       "title": "https://github.com/sanskrit/raw_etexts",
-      "desc": "Veda, Purāṇa, grammar and other texts, raw form. Usable for further processing, technological dissemination. Useful for Qualitative analysis.",
+      "desc": "Veda, Purāṇa, grammar and other texts, raw form.\nUsable for further processing, technological dissemination. \nUseful for Qualitative analysis.",
       "link": "https://github.com/sanskrit/raw_etexts"
     },
     {
@@ -1366,6 +1637,24 @@ export const WHERE_IKS_ROWS = {
       "link": "https://parankusan.ddns.net/"
     },
     {
+      "topic": "Bhāratīya Sanātana Dharma",
+      "title": "https://shrutismrti.wixsite.com/ashtaadashavidyaa",
+      "desc": "",
+      "link": "https://shrutismrti.wixsite.com/ashtaadashavidyaa"
+    },
+    {
+      "topic": "pramāṇa",
+      "title": "https://indike.org/pramana/?open=in.veda|commentary,in.veda|aid,in.veda|collection",
+      "desc": "Indian literature and primary sources: texts, recensions, commentaries, translations, inscriptions, coins and sites, and what other civilisations wrote about India.",
+      "link": "https://indike.org/pramana/?open=in.veda|commentary,in.veda|aid,in.veda|collection"
+    },
+    {
+      "topic": "SAMHiTA - South Asian Manuscript Histories and Textual Archives",
+      "title": "https://samhita.iicdelhi.in/manuscript",
+      "desc": "SAMHiTA is an initiative to create a relational database and digital archive of Indian and broadly South Asian manuscripts housed in libraries, archives and other repositories outside India, through collaboration with institutional partners.",
+      "link": "https://samhita.iicdelhi.in/manuscript"
+    },
+    {
       "topic": "Author Based Repositories",
       "title": "https://profbmahadevan.org/",
       "desc": "Prof. B. Mahadevan.",
@@ -1374,7 +1663,7 @@ export const WHERE_IKS_ROWS = {
     {
       "topic": "Author Based Repositories",
       "title": "https://www.bhattadri.net/",
-      "desc": "Melpathūr Narāyaṇa Bhaṭṭatiri’s full works: 1. Narāyaṇīyam 2. Śrīpāda-saptati, Prabandha, Manameyodaya, etc.",
+      "desc": "Melpathūr Narāyaṇa Bhaṭṭatiri’s full works: \n1. Narāyaṇīyam\n2. Śrīpāda-saptati, Prabandha, Manameyodaya, etc.",
       "link": "https://www.bhattadri.net/"
     },
     {
@@ -1388,9 +1677,15 @@ export const WHERE_IKS_ROWS = {
       "title": "https://sriayyaval.org/",
       "desc": "Śrī Śrīdhara Veṅkaṭeśa Ayyāval.",
       "link": "https://sriayyaval.org/"
+    },
+    {
+      "topic": "Author Based Repositories",
+      "title": "https://sites.google.com/view/koradeeyam/home?pli=1&authuser=0",
+      "desc": "This website contains articles and videos related to Indian Knowledge Systems such as Veda-s, Vedāṅga-s, Darśana-s, and Upaveda-s (among others), authored by Mahāmahopādhyāya - Śāstrabhāskara, Ācārya Korada Subrahmanyam, who studied in both Oriental (Gurukulam) and Occidental methods.",
+      "link": "https://sites.google.com/view/koradeeyam/home?pli=1&authuser=0"
     }
   ],
-  "A 4 - Magazines, Journals, Articles": [
+  "A4 - Magazines, Journals and Articles": [
     {
       "topic": "Master Link",
       "title": "https://sanskritdocuments.org/news/SanskritNewspapersandMagazines.html",
@@ -2298,6 +2593,12 @@ export const WHERE_IKS_ROWS = {
       "link": "https://www.sanskrit.nic.in/about_sanskrit.php#law_dharamashastra"
     },
     {
+      "topic": "Dharmaśāstra",
+      "title": "https://searchable-sanskrit-library.org/U-OF-TEXAS-DHARMASASTRA-ROOT/CM-LIBRARY-MAIN.php",
+      "desc": "",
+      "link": "https://searchable-sanskrit-library.org/U-OF-TEXAS-DHARMASASTRA-ROOT/CM-LIBRARY-MAIN.php"
+    },
+    {
       "topic": "Tarkaśāstra",
       "title": "https://sanskrit.uohyd.ac.in/Corpus/CIIL/",
       "desc": "",
@@ -2322,79 +2623,553 @@ export const WHERE_IKS_ROWS = {
       "link": "https://vedicreserve.miu.edu/darshanas/nyaya.htm"
     },
     {
-      "topic": "a. Pañcatantra",
-      "title": "https://shreevatsa.net/panchatantra/",
+      "topic": "Ājñāpatra",
+      "title": "https://en.bharatpedia.org/wiki/Adnyapatra",
       "desc": "",
-      "link": "https://shreevatsa.net/panchatantra/"
+      "link": "https://en.bharatpedia.org/wiki/Adnyapatra"
     },
     {
-      "topic": "a. Pañcatantra",
-      "title": "https://www.panchatantra-sanskrit.com/home",
+      "topic": "Ājñāpatra",
+      "title": "https://www.dharmadispatch.in/tag/ramachandra-pant-s-ajnapatra",
       "desc": "",
-      "link": "https://www.panchatantra-sanskrit.com/home"
+      "link": "https://www.dharmadispatch.in/tag/ramachandra-pant-s-ajnapatra"
     },
     {
-      "topic": "a. Pañcatantra",
-      "title": "https://www.wisdomlib.org/hinduism/essay/panchatantra-a-reflex-of-arthashastra",
+      "topic": "Bārhaspatyasūtra",
+      "title": "https://www.ebharatisampat.in/readbook3.php?bookid=Njk5NzU5MjkzODA5MDA1&pageno=MjI0MjQyNjk5NTk=#",
       "desc": "",
-      "link": "https://www.wisdomlib.org/hinduism/essay/panchatantra-a-reflex-of-arthashastra"
+      "link": "https://www.ebharatisampat.in/readbook3.php?bookid=Njk5NzU5MjkzODA5MDA1&pageno=MjI0MjQyNjk5NTk=#"
     },
     {
-      "topic": "b. Hitopadeśa",
+      "topic": "Bārhaspatyasūtra",
+      "title": "https://archive.org/details/brihaspatisutrao00brharich/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/brihaspatisutrao00brharich/mode/2up"
+    },
+    {
+      "topic": "Bṛhaspatismṛti (Vyavahārakāṇḍa)",
+      "title": "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_bRhaspatismRti-vyavahArakANDa.htm",
+      "desc": "",
+      "link": "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_bRhaspatismRti-vyavahArakANDa.htm"
+    },
+    {
+      "topic": "Bṛhaspatismṛti (Vyavahārakāṇḍa)",
+      "title": "https://sanskritlibrary.org/catalogsText/titus/vedic/bps.html",
+      "desc": "",
+      "link": "https://sanskritlibrary.org/catalogsText/titus/vedic/bps.html"
+    },
+    {
+      "topic": "Budhabhūṣaṇa",
+      "title": "https://archive.org/details/Budhbhushanam/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/Budhbhushanam/mode/2up"
+    },
+    {
+      "topic": "Caturvargacintāmaṇi",
+      "title": "https://archive.org/details/in.ernet.dli.2015.424417/page/n31/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.424417/page/n31/mode/2up"
+    },
+    {
+      "topic": "Caturvargacintāmaṇi",
+      "title": "https://archive.org/details/dli.ernet.496489/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/dli.ernet.496489/mode/2up"
+    },
+    {
+      "topic": "Caturvargacintāmaṇi",
+      "title": "https://archive.org/details/in.ernet.dli.2015.311920/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.311920/mode/2up"
+    },
+    {
+      "topic": "Caturvargacintāmaṇi",
+      "title": "https://archive.org/details/in.ernet.dli.2015.424420/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.424420/mode/2up"
+    },
+    {
+      "topic": "Daṇḍanītiprakaraṇa",
+      "title": "https://archive.org/details/dandanitiprakaranamkesavapanditabendreyv.s./mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/dandanitiprakaranamkesavapanditabendreyv.s./mode/2up"
+    },
+    {
+      "topic": "Dhammapāda",
+      "title": "https://www.wisdomlib.org/buddhism/book/dhammapada-illustrated",
+      "desc": "",
+      "link": "https://www.wisdomlib.org/buddhism/book/dhammapada-illustrated"
+    },
+    {
+      "topic": "Dhammapāda",
+      "title": "https://archive.org/details/dhammapadacollection01ml/page/n9/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/dhammapadacollection01ml/page/n9/mode/2up"
+    },
+    {
+      "topic": "Dvātriṃśatputtalikāsiṃhāsana",
+      "title": "https://archive.org/details/ybrq_dvatrimsat-puttalika-simhasanam-with-tika-sons-of-jivananda-vidyasagara-1938-jiv/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/ybrq_dvatrimsat-puttalika-simhasanam-with-tika-sons-of-jivananda-vidyasagara-1938-jiv/mode/2up"
+    },
+    {
+      "topic": "Dvātriṃśatputtalikāsiṃhāsana",
+      "title": "https://archive.org/details/dwatrimshatputtalikasimhasana32dolls_202001/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/dwatrimshatputtalikasimhasana32dolls_202001/mode/2up"
+    },
+    {
+      "topic": "Dvātriṃśatputtalikāsiṃhāsana",
+      "title": "https://archive.org/details/dli.ernet.50308/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/dli.ernet.50308/mode/2up"
+    },
+    {
+      "topic": "Hitopadeśa",
       "title": "https://www.sanskritlibrary.org/catalogsText/titus/class/hitopad.html",
       "desc": "",
       "link": "https://www.sanskritlibrary.org/catalogsText/titus/class/hitopad.html"
     },
     {
-      "topic": "b. Hitopadeśa",
+      "topic": "Hitopadeśa",
+      "title": "https://www.wisdomlib.org/hinduism/book/hitopadesha-sanskrit",
+      "desc": "",
+      "link": "https://www.wisdomlib.org/hinduism/book/hitopadesha-sanskrit"
+    },
+    {
+      "topic": "Hitopadeśa",
       "title": "https://www.wisdomlib.org/hinduism/book/the-book-of-good-counsels",
       "desc": "",
       "link": "https://www.wisdomlib.org/hinduism/book/the-book-of-good-counsels"
     },
     {
-      "topic": "c. Kāmandakīya nītisāra",
+      "topic": "Hitopadeśa",
+      "title": "https://dharmawiki.org/index.php/Hitopadesha_(%E0%A4%B9%E0%A4%BF%E0%A4%A4%E0%A5%8B%E0%A4%AA%E0%A4%A6%E0%A5%87%E0%A4%B6)",
+      "desc": "",
+      "link": "https://dharmawiki.org/index.php/Hitopadesha_(%E0%A4%B9%E0%A4%BF%E0%A4%A4%E0%A5%8B%E0%A4%AA%E0%A4%A6%E0%A5%87%E0%A4%B6)"
+    },
+    {
+      "topic": "Jātakamālā",
+      "title": "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_AryazUra-jAtakamAlA.htm",
+      "desc": "",
+      "link": "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_AryazUra-jAtakamAlA.htm"
+    },
+    {
+      "topic": "Jātakamālā",
+      "title": "https://ancient-buddhist-texts.net/English-Texts/Garland-of-Birth-Stories/index.htm",
+      "desc": "",
+      "link": "https://ancient-buddhist-texts.net/English-Texts/Garland-of-Birth-Stories/index.htm"
+    },
+    {
+      "topic": "Jātakamālā",
+      "title": "https://archive.org/details/gatakamalaorgarl00arya/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/gatakamalaorgarl00arya/mode/2up"
+    },
+    {
+      "topic": "Kāmandakīya-nītisāra",
       "title": "https://sites.utexas.edu/sanskrit/resources/dharmasastra/nitisara-kamandaki/",
       "desc": "",
       "link": "https://sites.utexas.edu/sanskrit/resources/dharmasastra/nitisara-kamandaki/"
     },
     {
-      "topic": "c. Kāmandakīya nītisāra",
+      "topic": "Kāmandakīya-nītisāra",
       "title": "https://archive.org/details/in.ernet.dli.2015.424377",
       "desc": "",
       "link": "https://archive.org/details/in.ernet.dli.2015.424377"
     },
     {
-      "topic": "c. Kāmandakīya nītisāra",
+      "topic": "Kāmandakīya-nītisāra",
+      "title": "https://archive.org/details/kamandakiyanitis00kamarich/kamandakiyanitis00kamarich/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/kamandakiyanitis00kamarich/kamandakiyanitis00kamarich/mode/2up"
+    },
+    {
+      "topic": "Kāmandakīya-nītisāra",
       "title": "https://shodhganga.inflibnet.ac.in/handle/10603/335877",
       "desc": "",
       "link": "https://shodhganga.inflibnet.ac.in/handle/10603/335877"
     },
     {
-      "topic": "c. Kāmandakīya nītisāra",
-      "title": "https://www.veducation.world/library/Sastra-शास्त्र/niti/kamandkiya-nitisar",
+      "topic": "Kāmandakīya-nītisāra",
+      "title": "https://www.veducation.world/library/Sastra-%E0%A4%B6%E0%A4%BE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%8D%E0%A4%B0/niti/kamandkiya-nitisar",
       "desc": "",
       "link": "https://www.veducation.world/library/Sastra-%E0%A4%B6%E0%A4%BE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%8D%E0%A4%B0/niti/kamandkiya-nitisar"
     },
     {
-      "topic": "d. Śukra-nīti",
-      "title": "https://www.veducation.world/library/Sastra-शास्त्र/niti/sukra-niti",
+      "topic": "Kātyāyanasmṛti",
+      "title": "https://www.wisdomlib.org/hinduism/book/kathasaritsagara-the-ocean-of-story/d/doc64287.html?utm_source=chatgpt.com",
+      "desc": "",
+      "link": "https://www.wisdomlib.org/hinduism/book/kathasaritsagara-the-ocean-of-story/d/doc64287.html?utm_source=chatgpt.com"
+    },
+    {
+      "topic": "Laghvarhannīti",
+      "title": "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_somadeva-kathAsaritsAgara.htm",
+      "desc": "",
+      "link": "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_somadeva-kathAsaritsAgara.htm"
+    },
+    {
+      "topic": "Mānasollāsa",
+      "title": "https://archive.org/details/dli.ernet.496519/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/dli.ernet.496519/mode/2up"
+    },
+    {
+      "topic": "Mānasollāsa",
+      "title": "https://archive.org/details/in.ernet.dli.2015.208789/page/n7/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.208789/page/n7/mode/2up"
+    },
+    {
+      "topic": "Manusmṛti",
+      "title": "https://www.wisdomlib.org/hinduism/book/manusmriti-with-the-commentary-of-medhatithi",
+      "desc": "",
+      "link": "https://www.wisdomlib.org/hinduism/book/manusmriti-with-the-commentary-of-medhatithi"
+    },
+    {
+      "topic": "Manusmṛti",
+      "title": "https://sanskritdocuments.org/doc_z_misc_sociology_astrology/manu.html",
+      "desc": "",
+      "link": "https://sanskritdocuments.org/doc_z_misc_sociology_astrology/manu.html"
+    },
+    {
+      "topic": "Manusmṛti",
+      "title": "https://www.sanskritlibrary.org/catalogsText/titus/vedic/manu.html",
+      "desc": "",
+      "link": "https://www.sanskritlibrary.org/catalogsText/titus/vedic/manu.html"
+    },
+    {
+      "topic": "Manusmṛti",
+      "title": "https://vedicreserve.miu.edu/smriti/",
+      "desc": "",
+      "link": "https://vedicreserve.miu.edu/smriti/"
+    },
+    {
+      "topic": "Nāradasmṛti",
+      "title": "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_nAradasmRti.htm",
+      "desc": "",
+      "link": "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_nAradasmRti.htm"
+    },
+    {
+      "topic": "Nāradasmṛti",
+      "title": "https://archive.org/details/pli.kerala.rare.13863/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/pli.kerala.rare.13863/mode/2up"
+    },
+    {
+      "topic": "Nāradasmṛti",
+      "title": "https://sanskritlibrary.org/catalogsText/titus/vedic/naraddhs.html",
+      "desc": "",
+      "link": "https://sanskritlibrary.org/catalogsText/titus/vedic/naraddhs.html"
+    },
+    {
+      "topic": "Nītidīpikā",
+      "title": "https://archive.org/details/niti-dipika-by-shri-tara-charan-sharma-1890-varanasi-jangamwadi-math-collection/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/niti-dipika-by-shri-tara-charan-sharma-1890-varanasi-jangamwadi-math-collection/mode/2up"
+    },
+    {
+      "topic": "Nītikalpataru",
+      "title": "https://jainqq.org/booktext/Niti_Kalptaru_Romanized/020510",
+      "desc": "",
+      "link": "https://jainqq.org/booktext/Niti_Kalptaru_Romanized/020510"
+    },
+    {
+      "topic": "Nītimañjarī",
+      "title": "https://www.ebharatisampat.in/readpdf.php?id=MDU5NDU2NjYzMDg1MTA1",
+      "desc": "",
+      "link": "https://www.ebharatisampat.in/readpdf.php?id=MDU5NDU2NjYzMDg1MTA1"
+    },
+    {
+      "topic": "Nītimayūkha",
+      "title": "https://archive.org/details/in.ernet.dli.2015.405707",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.405707"
+    },
+    {
+      "topic": "Nītimayūkha",
+      "title": "https://archive.org/details/nWqL_niti-mayukha-by-nilkant-bhatta-edited-by-mahadev-gangadhar-bakre-and-venkatesh-r/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/nWqL_niti-mayukha-by-nilkant-bhatta-edited-by-mahadev-gangadhar-bakre-and-venkatesh-r/mode/2up"
+    },
+    {
+      "topic": "Nītimayūkha",
+      "title": "https://www.ebharatisampat.in/readpdf.php?id=ODc5MTUzNDY0NDgwOTk0",
+      "desc": "",
+      "link": "https://www.ebharatisampat.in/readpdf.php?id=ODc5MTUzNDY0NDgwOTk0"
+    },
+    {
+      "topic": "Nītiprakāśikā",
+      "title": "https://www.wisdomlib.org/hinduism/essay/nitiprakasika-critical-analysis",
+      "desc": "",
+      "link": "https://www.wisdomlib.org/hinduism/essay/nitiprakasika-critical-analysis"
+    },
+    {
+      "topic": "Nītiprakāśikā",
+      "title": "https://archive.org/details/in.ernet.dli.2015.217444/page/n9/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.217444/page/n9/mode/2up"
+    },
+    {
+      "topic": "Nītiśataka",
+      "title": "https://archive.org/details/ntisatakaandvai00gurjgoog/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/ntisatakaandvai00gurjgoog/mode/2up"
+    },
+    {
+      "topic": "Nītiśataka",
+      "title": "https://archive.org/details/in.ernet.dli.2015.408096/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.408096/mode/2up"
+    },
+    {
+      "topic": "Nītiśataka",
+      "title": "https://sanskritdocuments.org/doc_subhaashita/BhartrihariNitiShatakam.pdf?utm",
+      "desc": "",
+      "link": "https://sanskritdocuments.org/doc_subhaashita/BhartrihariNitiShatakam.pdf?utm"
+    },
+    {
+      "topic": "Nītiśataka",
+      "title": "https://www.veducation.world/library/Sastra-%E0%A4%B6%E0%A4%BE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%8D%E0%A4%B0/niti/neeti-shatak",
+      "desc": "",
+      "link": "https://www.veducation.world/library/Sastra-%E0%A4%B6%E0%A4%BE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%8D%E0%A4%B0/niti/neeti-shatak"
+    },
+    {
+      "topic": "Nītivākyāmṛta",
+      "title": "https://archive.org/details/in.ernet.dli.2015.342232/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.342232/mode/2up"
+    },
+    {
+      "topic": "Nṛsiṃhaprasāda (Vyavahārasāra)",
+      "title": "https://archive.org/details/in.ernet.dli.2015.486446/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.486446/mode/2up"
+    },
+    {
+      "topic": "Pañcatantra",
+      "title": "https://shreevatsa.net/panchatantra/",
+      "desc": "",
+      "link": "https://shreevatsa.net/panchatantra/"
+    },
+    {
+      "topic": "Pañcatantra",
+      "title": "https://archive.org/details/PanchatantraSanskritHindi-JpMishra1910/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/PanchatantraSanskritHindi-JpMishra1910/mode/2up"
+    },
+    {
+      "topic": "Pañcatantra",
+      "title": "https://www.panchatantra-sanskrit.com/home",
+      "desc": "",
+      "link": "https://www.panchatantra-sanskrit.com/home"
+    },
+    {
+      "topic": "Pañcatantra",
+      "title": "https://www.wisdomlib.org/hinduism/essay/panchatantra-a-reflex-of-arthashastra",
+      "desc": "",
+      "link": "https://www.wisdomlib.org/hinduism/essay/panchatantra-a-reflex-of-arthashastra"
+    },
+    {
+      "topic": "Rājadharmakaustubha",
+      "title": "https://archive.org/details/in.ernet.dli.2015.282685/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.282685/mode/2up"
+    },
+    {
+      "topic": "Rājadharmakaustubha",
+      "title": "https://archive.org/details/dli.ernet.16468/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/dli.ernet.16468/mode/2up"
+    },
+    {
+      "topic": "Rājanītiratnākara",
+      "title": "https://archive.org/details/dli.ernet.507714/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/dli.ernet.507714/mode/2up"
+    },
+    {
+      "topic": "Smṛticandrikā (Vyavahārakāṇḍa)",
+      "title": "https://archive.org/details/in.ernet.dli.2015.486481/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.486481/mode/2up"
+    },
+    {
+      "topic": "Smṛticandrikā (Vyavahārakāṇḍa)",
+      "title": "https://archive.org/details/in.ernet.dli.2015.486482/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.486482/mode/2up"
+    },
+    {
+      "topic": "Śukranīti",
+      "title": "https://www.wisdomlib.org/hinduism/book/shukra-niti-by-shukracharya",
+      "desc": "",
+      "link": "https://www.wisdomlib.org/hinduism/book/shukra-niti-by-shukracharya"
+    },
+    {
+      "topic": "Śukranīti",
+      "title": "https://archive.org/details/in.ernet.dli.2015.170968/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.170968/mode/2up"
+    },
+    {
+      "topic": "Śukranīti",
+      "title": "https://www.veducation.world/library/Sastra-%E0%A4%B6%E0%A4%BE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%8D%E0%A4%B0/niti/sukra-niti",
       "desc": "",
       "link": "https://www.veducation.world/library/Sastra-%E0%A4%B6%E0%A4%BE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%8D%E0%A4%B0/niti/sukra-niti"
     },
     {
-      "topic": "e. Vidura-nīti",
-      "title": "https://www.veducation.world/library/Sastra-शास्त्र/niti/vidur-niti",
+      "topic": "Tirukkuṟaḷ",
+      "title": "https://www.thirukkural.net/en/index.html",
       "desc": "",
-      "link": "https://www.veducation.world/library/Sastra-%E0%A4%B6%E0%A4%BE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%8D%E0%A4%B0/niti/vidur-niti"
+      "link": "https://www.thirukkural.net/en/index.html"
     },
     {
-      "topic": "f. Nīti-śataka",
-      "title": "https://www.veducation.world/library/Sastra-शास्त्र/niti/neeti-shatak",
+      "topic": "Tirukkuṟaḷ",
+      "title": "https://www.thirukural.ai/",
       "desc": "",
-      "link": "https://www.veducation.world/library/Sastra-%E0%A4%B6%E0%A4%BE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%8D%E0%A4%B0/niti/neeti-shatak"
+      "link": "https://www.thirukural.ai/"
+    },
+    {
+      "topic": "Tirukkuṟaḷ",
+      "title": "https://thirukkural.gokulnath.com/#/thirukkuralchapters/1/thirukkurals",
+      "desc": "",
+      "link": "https://thirukkural.gokulnath.com/#/thirukkuralchapters/1/thirukkurals"
+    },
+    {
+      "topic": "Tirukkuṟaḷ",
+      "title": "https://www.wisdomlib.org/hinduism/book/tirukkural-thirukkural",
+      "desc": "",
+      "link": "https://www.wisdomlib.org/hinduism/book/tirukkural-thirukkural"
+    },
+    {
+      "topic": "Uttarādhyayanasūtra-s",
+      "title": "https://www.jainebooks.org/books/12678/jaina-sutras-vol-2-of-2-translated-from-prakrit-the-uttaradhyayana-sutra-the-sutrakritanga-sutr",
+      "desc": "",
+      "link": "https://www.jainebooks.org/books/12678/jaina-sutras-vol-2-of-2-translated-from-prakrit-the-uttaradhyayana-sutra-the-sutrakritanga-sutr"
+    },
+    {
+      "topic": "Uttarādhyayanasūtra-s",
+      "title": "https://www.wisdomlib.org/jainism/book/uttaradhyayana-sutra",
+      "desc": "",
+      "link": "https://www.wisdomlib.org/jainism/book/uttaradhyayana-sutra"
+    },
+    {
+      "topic": "Uttarādhyayanasūtra-s",
+      "title": "https://jainworld.jainworld.com/JWEnglish/Jain%20Sutras_Part%202.pdf",
+      "desc": "",
+      "link": "https://jainworld.jainworld.com/JWEnglish/Jain%20Sutras_Part%202.pdf"
+    },
+    {
+      "topic": "Vīramitrodaya (Rājanītiprakāśa)",
+      "title": "https://archive.org/details/viramitrodaya/viramitrodaya_06/",
+      "desc": "",
+      "link": "https://archive.org/details/viramitrodaya/viramitrodaya_06/"
+    },
+    {
+      "topic": "Vivādacintāmaṇi",
+      "title": "https://archive.org/details/in.ernet.dli.2015.504856/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.504856/mode/2up"
+    },
+    {
+      "topic": "Vivādacintāmaṇi",
+      "title": "https://archive.org/details/vivadachintamani00vcas/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/vivadachintamani00vcas/mode/2up"
+    },
+    {
+      "topic": "Vṛddha-Cāṇakyanītisamuccaya",
+      "title": "https://sanskritdocuments.org/english/chaaNakyaNiti.pdf",
+      "desc": "",
+      "link": "https://sanskritdocuments.org/english/chaaNakyaNiti.pdf"
+    },
+    {
+      "topic": "Vyavahāramālā",
+      "title": "https://www.wisdomlib.org/hinduism/essay/vyavaharamala-a-text-on-indian-jurisprudence/ocr/1457529/1#pages",
+      "desc": "",
+      "link": "https://www.wisdomlib.org/hinduism/essay/vyavaharamala-a-text-on-indian-jurisprudence/ocr/1457529/1#pages"
+    },
+    {
+      "topic": "Vyavahāramālā",
+      "title": "https://shodhganga.inflibnet.ac.in/handle/10603/135998",
+      "desc": "",
+      "link": "https://shodhganga.inflibnet.ac.in/handle/10603/135998"
+    },
+    {
+      "topic": "Vyavahāramayūkha",
+      "title": "https://archive.org/details/in.ernet.dli.2015.283861/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.283861/mode/2up"
+    },
+    {
+      "topic": "Vyavahāramayūkha",
+      "title": "https://archive.org/details/in.ernet.dli.2015.283860/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.283860/mode/2up"
+    },
+    {
+      "topic": "Vyavahāranirṇaya",
+      "title": "https://archive.org/details/in.ernet.dli.2015.485928/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.485928/mode/2up"
+    },
+    {
+      "topic": "Vyavahāranirṇaya",
+      "title": "https://archive.org/details/in.gov.ignca.7884/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.gov.ignca.7884/mode/2up"
+    },
+    {
+      "topic": "Vyavahāraprakāśa",
+      "title": "https://www.ndl.gov.in/ch_document/wel/wel/wplbn0082107551",
+      "desc": "",
+      "link": "https://www.ndl.gov.in/ch_document/wel/wel/wplbn0082107551"
+    },
+    {
+      "topic": "Vyavahāratattva",
+      "title": "https://archive.org/details/in.ernet.dli.2015.405577/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.405577/mode/2up"
+    },
+    {
+      "topic": "Yājñavalkyasmṛti",
+      "title": "https://vedicreserve.miu.edu/smriti/06Yagyavalkya_Smriti.pdf",
+      "desc": "",
+      "link": "https://vedicreserve.miu.edu/smriti/06Yagyavalkya_Smriti.pdf"
+    },
+    {
+      "topic": "Yājñavalkyasmṛti",
+      "title": "https://www.wisdomlib.org/hinduism/book/yajnavalkya-smriti-with-mitakshara-and-viramitrodaya",
+      "desc": "",
+      "link": "https://www.wisdomlib.org/hinduism/book/yajnavalkya-smriti-with-mitakshara-and-viramitrodaya"
+    },
+    {
+      "topic": "Yājñavalkyasmṛti",
+      "title": "https://www.sanskritlibrary.org/catalogsText/titus/vedic/ys.html",
+      "desc": "",
+      "link": "https://www.sanskritlibrary.org/catalogsText/titus/vedic/ys.html"
+    },
+    {
+      "topic": "Yājñavalkyasmṛti",
+      "title": "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_yAjJavalkyasmRti.htm",
+      "desc": "",
+      "link": "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_yAjJavalkyasmRti.htm"
+    },
+    {
+      "topic": "Yājñavalkyasmṛti",
+      "title": "https://www.veducation.world/library/Sastra-%E0%A4%B6%E0%A4%BE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%8D%E0%A4%B0/smrti/yagyavalkya-smriti",
+      "desc": "",
+      "link": "https://www.veducation.world/library/Sastra-%E0%A4%B6%E0%A4%BE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%8D%E0%A4%B0/smrti/yagyavalkya-smriti"
+    },
+    {
+      "topic": "Yuktikalpataru",
+      "title": "https://archive.org/details/in.ernet.dli.2015.513517/mode/2up",
+      "desc": "",
+      "link": "https://archive.org/details/in.ernet.dli.2015.513517/mode/2up"
     }
   ],
-  "B 7 - Medical and Health Sciences": [
+  "B 7 - Medical and Health sciences": [
     {
       "topic": "Āyurveda",
       "title": "https://www.carakasamhitaonline.com/",
@@ -2476,13 +3251,13 @@ export const WHERE_IKS_ROWS = {
   ],
   "B 8 - Culinary, Nutritional and Pharmacological Sciences": [
     {
-      "topic": "Food and Dietics (Bhojana-kutūhala, Kṣema-kutūhala)",
+      "topic": "Food and Dietics \n(Bhojana-kutūhala, Kṣema-kutūhala)",
       "title": "https://ksri.in/ebooks/books/01JRA1MQCRM0WXADVTF82QJ96H",
       "desc": "",
       "link": "https://ksri.in/ebooks/books/01JRA1MQCRM0WXADVTF82QJ96H"
     }
   ],
-  "B 9 - Agricultural Science, Veterinary and Animal Husbandry": [
+  "B 9 - Agricultural Science, Veterinary and animal husbandry": [
     {
       "topic": "Botany (Vṛkṣāyurveda)",
       "title": "https://archive.org/details/vrikshaayurvedaatreatiseonplantsciencesircarn.n.romasarkarsatgurupublications_48_v/page/n3/mode/2up",
@@ -2796,13 +3571,13 @@ export const WHERE_IKS_ROWS = {
     {
       "topic": "d. Cross-Platform Tool for IKS Work",
       "title": "https://keyman.com/",
-      "desc": "Cross-Platform: Windows • macOS • Linux • Android • iOS Multiple Keyboards: Phonetic • IAST • INSCRIPT • Custom saṃskṛta layouts Unicode Output: Works in any app — Word, PPT, Browser, InDesign Expandable: Install specialized saṃskṛta/Vedic keyboards, scripts like śāradā, grantha, etc.",
+      "desc": "Cross-Platform: Windows • macOS • Linux • Android • iOS\nMultiple Keyboards: Phonetic • IAST • INSCRIPT • Custom saṃskṛta layouts\nUnicode Output: Works in any app — Word, PPT, Browser, InDesign\nExpandable: Install specialized saṃskṛta/Vedic keyboards, scripts like śāradā, grantha, etc.",
       "link": "https://keyman.com/"
     },
     {
       "topic": "Direct Input - Voice Typing",
       "title": "https://bhashini.gov.in/",
-      "desc": "o Hindi, Tamil, Telugu, Marathi, Kannada",
+      "desc": "o  Hindi, Tamil, Telugu, Marathi, Kannada",
       "link": "https://bhashini.gov.in/"
     },
     {
@@ -2844,7 +3619,7 @@ export const WHERE_IKS_ROWS = {
     {
       "topic": "ISO – 15919",
       "title": "https://www.iso.org/standard/28333.html",
-      "desc": "Covers Devanāgarī and all other Brahmi-derived Indic scripts, providing a unified Roman transliteration system. (Devanāgarī, Tamil, Telugu, Kannada, Malayalam, Bengali, Gurmukhi, Gujarati, Odia, Sinhala, Grantha, Sharda and many Himalayan and Southeast Asian scripts) Very similar to IAST. Additional special sounds like ḻ — Tamil “ழ” (zha) ṟ — Tamil “ற”",
+      "desc": "Covers Devanāgarī and all other Brahmi-derived Indic scripts, providing a unified Roman transliteration system. (Devanāgarī, Tamil, Telugu, Kannada, Malayalam, Bengali, Gurmukhi, Gujarati, Odia, Sinhala, Grantha, Sharda and many Himalayan and Southeast Asian scripts)\nVery similar to IAST. Additional special sounds like ḻ — Tamil “ழ” (zha)\n ṟ — Tamil “ற”",
       "link": "https://www.iso.org/standard/28333.html"
     },
     {
@@ -3068,19 +3843,19 @@ export const WHERE_IKS_ROWS = {
     {
       "topic": "Saṃbhāṣā",
       "title": "https://sambhasha.ksu.ac.in",
-      "desc": "The primary intent of this website is to develop various computational tools for Saṃskṛta and allied languages like - Mahākośa- a kośa data navigation tool. Āyussaṃkṛtam-Courseware for Āyurvedic Medical students. Tarkasaṅgrahaḥ Ontologicalknowledge representation Vāṅmayī-e Create text – explore the meaning. Sāṅgaṇikapāli-Pali language tools Prācīnanyāyaḥ-Ontological knowledge representation Sandhi Splitting tool Bhaṭṭikāvya-nandinī-Explore Bhattikavya with Kāraka dependency diagram Vaijayantīkośa-Knowledge net Nāmadhāturūpikā-Denominative verbs Śabdakautukam-Practice noun forms Anvayacitraṇam-tool Draw relations.",
+      "desc": "The primary intent of this website is to develop various computational tools for Saṃskṛta and allied languages like -\nMahākośa- a kośa data navigation tool.\nĀyussaṃkṛtam-Courseware for Āyurvedic Medical students.\nTarkasaṅgrahaḥ Ontologicalknowledge representation\nVāṅmayī-e Create text – explore the meaning.\nSāṅgaṇikapāli-Pali language tools\nPrācīnanyāyaḥ-Ontological knowledge representation\nSandhi Splitting tool \nBhaṭṭikāvya-nandinī-Explore Bhattikavya with Kāraka dependency diagram\nVaijayantīkośa-Knowledge net\nNāmadhāturūpikā-Denominative verbs\nŚabdakautukam-Practice noun forms\nAnvayacitraṇam-tool Draw relations.",
       "link": "https://sambhasha.ksu.ac.in"
     },
     {
       "topic": "Lexical Database",
       "title": "https://cfilt.iitb.ac.in",
-      "desc": "This webpage has been designed to provide a lexical database for Saṃskṛta. It is related to source materials like - Multilingual wordnets and ontologies and their linking, resolving word and attachment ambiguities, identifying correct parts of speech, named entities and non-recursive noun phrases for Marathi and Hindi, Indian language query to English and Hindi Retrieval, automatic translation involving Marathi, Hindi and English, testing if a piece text (hypothesis) is inferable from another (text), detecting polarity-positive/negative/neutral- of a given document, especially reviews, studying cognitive aspects of language processing and understanding using eye-tracking. All these are processed with help of CFILT - Computation for Indian Language Technology that primarily focuses on deep semantics and multilinguality that played a pivotal role in these activities by laying stress on semantics has led to research in the above mentioned areas.",
+      "desc": "This webpage has been designed to provide a lexical database for Saṃskṛta. It is related to source materials like - Multilingual wordnets and ontologies and their linking, resolving word and attachment ambiguities, identifying correct parts of speech, named entities and non-recursive noun phrases for Marathi and Hindi, Indian language query to English and Hindi Retrieval,  automatic translation involving Marathi, Hindi and English, testing if a piece text (hypothesis) is inferable from another (text), detecting polarity-positive/negative/neutral- of a given document, especially reviews, studying cognitive aspects of language processing and understanding using eye-tracking. All these are processed with help of CFILT - Computation for Indian Language Technology that primarily focuses on deep semantics and multilinguality that played a pivotal role in these activities by laying stress on semantics has led to research in the above mentioned areas.",
       "link": "https://cfilt.iitb.ac.in"
     },
     {
       "topic": "The Sanskrit Heritage Site",
       "title": "https://sanskrit.inria.fr",
-      "desc": "The Sanskrit Heritage Site provides various services for the computational treatment for Sanskrit like – Dictionary Access (with morphology generator), a rich encyclopedic content about Bhāratīya Culture and other phonological tools like parser and so on.",
+      "desc": "The Sanskrit Heritage Site provides various services for the computational treatment for Sanskrit like –\nDictionary Access (with morphology generator), a rich encyclopedic content about Bhāratīya Culture and other phonological tools like parser and so on.",
       "link": "https://sanskrit.inria.fr"
     },
     {
@@ -3127,6 +3902,12 @@ export const WHERE_IKS_ROWS = {
     }
   ],
   "C 3 - AI Tools and Links": [
+    {
+      "topic": "1. AI Tools",
+      "title": "1. AI Tools",
+      "desc": "",
+      "link": ""
+    },
     {
       "topic": "Shaabdabodha",
       "title": "https://www.shaabdabodha.app/",
@@ -3248,6 +4029,12 @@ export const WHERE_IKS_ROWS = {
       "link": "https://www.siva.sh/sivagpt"
     },
     {
+      "topic": "2. Research and Reading",
+      "title": "2. Research and Reading",
+      "desc": "",
+      "link": ""
+    },
+    {
       "topic": "Revolutionizing Sanskrit Research: In-depth Applications of AI Tools in Indological Studies",
       "title": "https://www.allstudyjournal.com/article/1577/7-7-22-481.pdf",
       "desc": "A short introductory article explaining possible applications and limitations of AI in Sanskrit research.",
@@ -3258,6 +4045,12 @@ export const WHERE_IKS_ROWS = {
       "title": "https://www.researchgate.net/publication/407141993_SHABDABODHA-LLM_Automatic_Sentence-Level_Sabdabodha_Generation_Using_Navya-Nyaya_Prakarata-Visesyata_Relations_with_LLM",
       "desc": "A June 2026 research presentation by Tapas Khanra, Radhe Shyam Salopanthula and Malhar Kulkarni. It explores automatic sentence-level śābdabodha generation using Navya-Nyāya relations and fine-tuned language models.",
       "link": "https://www.researchgate.net/publication/407141993_SHABDABODHA-LLM_Automatic_Sentence-Level_Sabdabodha_Generation_Using_Navya-Nyaya_Prakarata-Visesyata_Relations_with_LLM"
+    },
+    {
+      "topic": "3. Topic Exploration & Literature Review",
+      "title": "This stage focuses on discovering existing research, understanding the knowledge landscape, and identifying gaps.",
+      "desc": "",
+      "link": ""
     },
     {
       "topic": "Tools & Links:",
@@ -3284,10 +4077,76 @@ export const WHERE_IKS_ROWS = {
       "link": "https://gemini.google.com/"
     },
     {
+      "topic": "4. Knowledge Gathering from Multimedia Sources",
+      "title": "This step integrates non-textual scholarly content such as lectures, talks, and discussions.",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "Tools & Links:",
+      "title": "YouTube Academic Content – Learning from lectures, workshops, and seminars.",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "Tools & Links:",
+      "title": "Gemini AI – Summarization and analysis of YouTube videos and transcripts.",
+      "desc": "",
+      "link": ""
+    },
+    {
       "topic": "Tools & Links:",
       "title": "https://notebooklm.google.com/",
       "desc": "Analyze defined sources, generate summaries, mind maps, and audio/video overviews from curated material.",
       "link": "https://notebooklm.google.com/"
+    },
+    {
+      "topic": "5. Analysis, Visualization & Knowledge Structuring",
+      "title": "This step helps in interpreting data and organizing insights visually.",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "Tools & Links:",
+      "title": "Gemini → Google Sheets → Analysis",
+      "desc": "Workflow for tabulation, basic analytics, and trend identification.",
+      "link": ""
+    },
+    {
+      "topic": "Tools & Links:",
+      "title": "NotebookLM",
+      "desc": "Concept mapping, source-grounded analysis, and structured note synthesis.",
+      "link": ""
+    },
+    {
+      "topic": "Tools & Links:",
+      "title": "Flowcharts & Graphs",
+      "desc": "Visual representation of arguments, processes, and frameworks.",
+      "link": ""
+    },
+    {
+      "topic": "6. Drafting the Research Paper",
+      "title": "This phase focuses on converting structured knowledge into academic writing.",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "Activities & Tools:",
+      "title": "Draft generation using AI assistants",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "Activities & Tools:",
+      "title": "Direct LaTeX formatting for journal-ready manuscripts",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "Activities & Tools:",
+      "title": "Reference Management -",
+      "desc": "",
+      "link": ""
     },
     {
       "topic": "Activities & Tools:",
@@ -3302,10 +4161,22 @@ export const WHERE_IKS_ROWS = {
       "link": "https://www.zotero.org/"
     },
     {
+      "topic": "7. Writing Support & Refinement",
+      "title": "This stage improves clarity, coherence, and academic tone by - \nExpanding, shortening, and rephrasing content.\nImproving language flow and argument clarity",
+      "desc": "",
+      "link": ""
+    },
+    {
       "topic": "Tools & Links:",
       "title": "https://quillbot.com/ai-content-detector",
       "desc": "To check AI-generated content and maintain academic integrity",
       "link": "https://quillbot.com/ai-content-detector"
+    },
+    {
+      "topic": "8. Accessibility Tools (Speech & Audio)",
+      "title": "These tools support inclusive research workflows and multilingual engagement.",
+      "desc": "",
+      "link": ""
     },
     {
       "topic": "Tools & Links:",
@@ -3338,6 +4209,12 @@ export const WHERE_IKS_ROWS = {
       "link": "https://prathosh.in/sushrotaa/"
     },
     {
+      "topic": "9. Presentation, Posters & Visual Communication",
+      "title": "This stage focuses on disseminating research effectively.",
+      "desc": "",
+      "link": ""
+    },
+    {
       "topic": "Tools & Links:",
       "title": "https://app.napkin.ai/",
       "desc": "To Create visually appealing presentations from text -",
@@ -3354,6 +4231,30 @@ export const WHERE_IKS_ROWS = {
       "title": "https://www.figma.com/",
       "desc": "For Advanced UI/UX-based academic and research visuals -",
       "link": "https://www.figma.com/"
+    },
+    {
+      "topic": "10. Ethical Awareness & Limitations of AI",
+      "title": "This stage emphasizes responsible and critical use of AI in research.",
+      "desc": "Demonstrates risks of spurious or misleading AI-generated content",
+      "link": ""
+    },
+    {
+      "topic": "11. Final Communication & Dissemination",
+      "title": "Once the research is complete, results must be communicated clearly.",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "Activities:",
+      "title": "Email drafting and academic correspondence.\nResearch summaries and outreach messages.\nSharing presentations, posters, and papers",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "General Cautions while using the Sanskrit–AI tools:",
+      "title": "1. AI-generated grammar, translation, interpretation and textual attribution should be checked by a Sanskrit scholar.\n2. AI should not be treated as an authority on śāstra, mantra, ritual practice or philosophical interpretation.\n3. Confidential manuscripts, unpublished research and personal information should not be uploaded without reviewing the platform’s privacy policy.\n4. Generated audio should not be relied upon for Vedic svara or traditional recitation unless verified by an appropriately trained scholar.\n5. Copyright and source attribution must be checked before publishing generated translations, images, audio or video.\n6. Some of the websites themselves warn that AI responses—particularly verse attribution, authorship and rare references—may be inaccurate. Expert verification is necessary.\n7. Sometimes, the developer, source material, evaluation method and Sanskrit accuracy are not clearly documented. It may be used experimentally, but its answers should not be treated as authoritative.\n8. Generated Sanskrit, pronunciation, deity imagery and religious narratives may be incorrect or inappropriate. They should be regarded only as an auxiliary content-creation tools.\n9. Research papers may just give a broad overview, not a rigorous evaluation of individual tools.",
+      "desc": "",
+      "link": ""
     }
   ],
   "C 4 - E Learning": [
@@ -3586,7 +4487,7 @@ export const WHERE_IKS_ROWS = {
       "link": "https://www.sanskritlearners.club/"
     }
   ],
-  "C 5 - YouTube Channel Based Learning": [
+  "C 5 - Youtube Channel Based Learning": [
     {
       "topic": "Vyoma",
       "title": "https://www.youtube.com/channel/UCp5mvCwXR-drTRyzNUUjdZg",
@@ -3697,25 +4598,25 @@ export const WHERE_IKS_ROWS = {
       "topic": "Facebook",
       "title": "http://facebook.com/prachyam",
       "desc": "",
-      "link": "http://facebook.com/prachyam"
+      "link": "https://facebook.com/prachyam"
     },
     {
       "topic": "Facebook",
       "title": "http://facebook.com/sankritpeeyoosham",
       "desc": "",
-      "link": "http://facebook.com/sankritpeeyoosham"
+      "link": "https://facebook.com/sankritpeeyoosham"
     },
     {
       "topic": "Facebook",
       "title": "http://facebook.com/profile.php?id=100008151318722",
       "desc": "",
-      "link": "http://facebook.com/profile.php?id=100008151318722"
+      "link": "https://facebook.com/profile.php?id=100008151318722"
     },
     {
       "topic": "Facebook",
       "title": "http://facebook.com/thesanskritchannel",
       "desc": "",
-      "link": "http://facebook.com/thesanskritchannel"
+      "link": "https://facebook.com/thesanskritchannel"
     },
     {
       "topic": "Facebook",
@@ -3907,13 +4808,13 @@ export const WHERE_IKS_ROWS = {
       "topic": "Instagram",
       "title": "http://instagram.com/samskritbharati",
       "desc": "",
-      "link": "http://instagram.com/samskritbharati"
+      "link": "https://instagram.com/samskritbharati"
     },
     {
       "topic": "Instagram",
       "title": "http://instagram.com/prachyam7",
       "desc": "",
-      "link": "http://instagram.com/prachyam7"
+      "link": "https://instagram.com/prachyam7"
     },
     {
       "topic": "Instagram",
@@ -3955,37 +4856,73 @@ export const WHERE_IKS_ROWS = {
   "C 8 - Tips and Tricks": [
     {
       "topic": "",
-      "title": "1. Choose the appropriate script and transliteration Use all 3 input methods – devanāgarī, IAST, and general English to find varied results and choose the best amongst the same.",
+      "title": "1. Choose the appropriate script and transliteration",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "2. Begin with standard and authoritative websites Start your research using well-established \"master\" or reference websites before moving to secondary or derivative sources.",
+      "title": "Use all 3 input methods – devanāgarī, IAST, and general English to find varied results and choose the best amongst the same.",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "3. Use precise and infrequent keywords Prefer specific technical terms and apply selective or advanced search techniques to avoid generic or irrelevant results.",
+      "title": "2. Begin with standard and authoritative websites",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "4. Perform iterative searches Refine and repeat your searches by modifying keywords, scripts, and platforms to progressively improve accuracy and depth.",
+      "title": "Start your research using well-established \"master\" or reference websites before moving to secondary or derivative sources.",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "5. Combine multiple repositories for completeness Use a combination of digital libraries and repositories to obtain a comprehensive and reliable picture; prioritize major or \"mother\" repositories wherever possible.",
+      "title": "3. Use precise and infrequent keywords",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "6. Verify rigorously before concluding Do not finalize findings until they are fully confirmed; when possible, validate references by consulting a Guru or subject-matter scholar.",
+      "title": "Prefer specific technical terms and apply selective or advanced search techniques to avoid generic or irrelevant results.",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "4. Perform iterative searches",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "Refine and repeat your searches by modifying keywords, scripts, and platforms to progressively improve accuracy and depth.",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "5. Combine multiple repositories for completeness",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "Use a combination of digital libraries and repositories to obtain a comprehensive and reliable picture; prioritize major or \"mother\" repositories wherever possible.",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "6. Verify rigorously before concluding",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "Do not finalize findings until they are fully confirmed; when possible, validate references by consulting a Guru or subject-matter scholar.",
       "desc": "",
       "link": ""
     },
@@ -3997,73 +4934,145 @@ export const WHERE_IKS_ROWS = {
     },
     {
       "topic": "",
-      "title": "1. Use the \"related:\" search operator to find similar websites. Enter related:chinmaya.org in the search bar to discover multiple websites associated with or similar to the Chinmaya network.",
+      "title": "1. Use the \"related:\" search operator to find similar websites.",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "2. Select the language and script strategically Choose Sanskrit or English based on the nature of the content you are searching for.",
+      "title": "Enter related:chinmaya.org in the search bar to discover multiple websites associated with or similar to the Chinmaya network.",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "3. Search basic texts (mūlam) in Devanagari For original Sanskrit sources and primary texts, always search using Devanagari script.",
+      "title": "2. Select the language and script strategically",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "4. Search translations and explanations in English or IAST For commentaries, translations, and secondary literature, use English keywords or IAST transliteration.",
+      "title": "Choose Sanskrit or English based on the nature of the content you are searching for.",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "5. Use advanced search options Click on the \"Advanced Search\" option to apply filters such as exact phrases, site-specific searches, or file types.",
+      "title": "3. Search basic texts (mūlam) in Devanagari",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "6. Apply time filters to refine results After performing a search, use the \"Tools\" option to limit results to a specific time period for recent or historical relevance.",
+      "title": "For original Sanskrit sources and primary texts, always search using Devanagari script.",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "7. Combine multiple content types Use a mix of images, videos, news, and text-based results to gain broader context and deeper insight into the topic.",
+      "title": "4. Search translations and explanations in English or IAST",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "8. Use exact phrases within quotation marks Place keywords inside inverted commas to search for an exact phrase, e.g., \"Chinmaya bhagavad-gītā\", to obtain precise and relevant results.",
+      "title": "For commentaries, translations, and secondary literature, use English keywords or IAST transliteration.",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "9. Use plus, minus, and Boolean operators Force inclusion or exclusion of terms using + and –, or apply Boolean logic such as AND, OR, XOR, and NOT (where supported) to refine searches in academic databases.",
+      "title": "5. Use advanced search options",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "10. Search by document type Use file extensions like doc, pdf, or xls, or apply the command filetype:pdf, to locate specific types of documents.",
+      "title": "Click on the \"Advanced Search\" option to apply filters such as exact phrases, site-specific searches, or file types.",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "11. Restrict searches to specific websites Combine your search term with site:www.abc.org to find relevant content within a particular website or domain.",
+      "title": "6. Apply time filters to refine results",
       "desc": "",
       "link": ""
     },
     {
       "topic": "",
-      "title": "12. Use an asterisk (*) for unknown words Insert an asterisk in place of missing or uncertain words; the search engine may automatically fill in the gap and return relevant variations.",
+      "title": "After performing a search, use the \"Tools\" option to limit results to a specific time period for recent or historical relevance.",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "7. Combine multiple content types",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "Use a mix of images, videos, news, and text-based results to gain broader context and deeper insight into the topic.",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "8. Use exact phrases within quotation marks",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "Place keywords inside inverted commas to search for an exact phrase, e.g., \"Chinmaya bhagavad-gītā\", to obtain precise and relevant results.",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "9. Use plus, minus, and Boolean operators",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "Force inclusion or exclusion of terms using + and –, or apply Boolean logic such as AND, OR, XOR, and NOT (where supported) to refine searches in academic databases.",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "10. Search by document type",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "Use file extensions like doc, pdf, or xls, or apply the command filetype:pdf, to locate specific types of documents.",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "11. Restrict searches to specific websites",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "Combine your search term with site:www.abc.org to find relevant content within a particular website or domain.",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "12. Use an asterisk (*) for unknown words",
+      "desc": "",
+      "link": ""
+    },
+    {
+      "topic": "",
+      "title": "Insert an asterisk in place of missing or uncertain words; the search engine may automatically fill in the gap and return relevant variations.",
       "desc": "",
       "link": ""
     }

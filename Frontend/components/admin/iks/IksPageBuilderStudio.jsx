@@ -20,6 +20,7 @@ import { PageHero } from '@/components/sections/PageHero';
 import { IksPageBlocks } from '@/components/sections/media/IksPageBlocks';
 import { WhatSanskritTabs } from '@/components/sections/media/WhatSanskritTabs';
 import { WhereIksExplorer } from '@/components/sections/media/WhereIksExplorer';
+import { WHERE_IKS_CATEGORY_META } from '@/lib/mockData/media';
 
 const SECTION_CONFIG = {
   'what-sanskrit': {
@@ -866,6 +867,7 @@ export function IksPageBuilderStudio({ section }) {
                               key={`wi-${(draft.series || []).map((s) => s.key).join('|')}-${(draft.categories || []).length}`}
                               series={draft.series || []}
                               categories={draft.categories || []}
+                              categoryMeta={draft.categoryMeta || WHERE_IKS_CATEGORY_META}
                               rows={draft.rows || {}}
                             />
                           )}

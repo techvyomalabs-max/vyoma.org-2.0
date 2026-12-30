@@ -75,6 +75,7 @@ export const getWhereIks = async () => {
   return {
     series: m.WHERE_IKS_SERIES || [],
     categories: m.WHERE_IKS_CATEGORIES || [],
+    categoryMeta: m.WHERE_IKS_CATEGORY_META || {},
     rows: m.WHERE_IKS_ROWS || {},
     meta: m.WHERE_IKS_META || null,
     blocks: Array.isArray(m.WHERE_IKS_BLOCKS) ? m.WHERE_IKS_BLOCKS : [],

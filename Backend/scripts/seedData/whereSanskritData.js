@@ -397,7 +397,7 @@ export const RESOURCE_ROWS = {
     {
       "title": "Aksharamukha",
       "desc": "Script Conversion",
-      "link": "http://aksharamukha.appspot.com/converter"
+      "link": "https://aksharamukha.appspot.com/converter"
     },
     {
       "title": "Keyswap (for Diacritics / IAST)",
@@ -457,7 +457,7 @@ export const RESOURCE_ROWS = {
     {
       "title": "Chandas Tools",
       "desc": "Chandas Tools",
-      "link": "http://sanskritmetres.appspot.com/"
+      "link": "https://sanskritmetres.appspot.com/"
     }
   ],
   "eLearning": [

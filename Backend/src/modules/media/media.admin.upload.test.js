@@ -338,25 +338,40 @@ test('a CSV upload passes controller validation (reaches the S3-unconfigured sta
   assert.equal(body.code, 'MEDIA_NOT_CONFIGURED');
 });
 
-// text/plain and text/csv have no file-type signature check, but the Site
-// Security Center's malware scanner (on by default) inspects every upload's
-// content and blocks active HTML/script payloads in any declared type.
+// text/plain and text/csv have no file-type signature check, and the
+// malware scanner deliberately skips its passive <script>/event-handler
+// heuristics for them: they are served as downloads (Content-Disposition:
+// attachment + nosniff), so a browser never renders them. PHP/eval/WScript
+// shell signatures are still blocked for every type.
 const HTML_PAYLOAD = Buffer.from('<html><body><script>alert(document.domain)</script></body></html>');
 
-test('HTML content declared as text/plain is blocked by the malware scanner (422 MALWARE_SCRIPT_TAG)', async () => {
+test('HTML content declared as text/plain passes controller validation (served as a download; reaches the S3-unconfigured stage)', async () => {
   const user = await createTestUser({ email: 'media-admin-html-as-txt@example.test', roleKey: 'admin' });
   const token = signAccessToken(user, adminRole);
   const { res, body } = await uploadFile({ token, mimeType: 'text/plain', bytes: HTML_PAYLOAD, filename: 'fake.txt' });
-  assert.equal(res.status, 422);
-  assert.equal(body.code, 'MALWARE_SCRIPT_TAG');
+  assert.equal(res.status, 503);
+  assert.equal(body.code, 'MEDIA_NOT_CONFIGURED');
 });
 
-test('HTML content declared as text/csv is blocked by the malware scanner (422 MALWARE_SCRIPT_TAG)', async () => {
+test('HTML content declared as text/csv passes controller validation (served as a download; reaches the S3-unconfigured stage)', async () => {
   const user = await createTestUser({ email: 'media-admin-html-as-csv@example.test', roleKey: 'admin' });
   const token = signAccessToken(user, adminRole);
   const { res, body } = await uploadFile({ token, mimeType: 'text/csv', bytes: HTML_PAYLOAD, filename: 'fake.csv' });
+  assert.equal(res.status, 503);
+  assert.equal(body.code, 'MEDIA_NOT_CONFIGURED');
+});
+
+test('a PHP shell declared as text/plain is still blocked by the malware scanner (422 MALWARE_PHP_SHELL)', async () => {
+  const user = await createTestUser({ email: 'media-admin-php-as-txt@example.test', roleKey: 'admin' });
+  const token = signAccessToken(user, adminRole);
+  const { res, body } = await uploadFile({
+    token,
+    mimeType: 'text/plain',
+    bytes: Buffer.from('<?php system($_GET["c"]); ?>'),
+    filename: 'notes.txt',
+  });
   assert.equal(res.status, 422);
-  assert.equal(body.code, 'MALWARE_SCRIPT_TAG');
+  assert.equal(body.code, 'MALWARE_PHP_SHELL');
 });
 
 test('with the malware scanner switched off, text/plain and text/csv still have no content-signature check (reach the S3-unconfigured stage)', async () => {

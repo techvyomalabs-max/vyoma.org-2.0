@@ -65,14 +65,16 @@ function ResourcesTableInner({ categories, rows }) {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap gap-3">
+      <div className="mb-6 flex flex-wrap gap-2.5 border-b border-[var(--border-subtle)] pb-4">
         {categories.map((c) => (
           <button
             key={c}
             type="button"
             onClick={() => handleTabChange(c)}
-            className={`rounded-pill px-4 py-1.5 font-sans text-sm font-semibold transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] ${
-              tab === c ? 'bg-vyoma-blue text-white' : 'border border-[var(--border-subtle)] bg-white text-charcoal'
+            className={`rounded-pill px-4 py-2 font-sans text-sm font-semibold transition-all duration-[var(--duration-fast)] ease-[var(--ease-standard)] ${
+              tab === c
+                ? 'bg-vyoma-blue text-white shadow-xs'
+                : 'border border-[var(--border-subtle)] bg-sky-tint/60 text-vyoma-blue-deep hover:border-vyoma-blue/35 hover:bg-sky-mist/60'
             }`}
           >
             {c}
@@ -141,11 +143,11 @@ function ResourcesTableInner({ categories, rows }) {
       </div>
 
       {/* Desktop 4-column table */}
-      <div className="hidden md:block">
+      <div className="hidden rounded-xl border border-[var(--border-subtle)] shadow-xs md:block">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse font-sans text-[15px]">
             <thead>
-              <tr className="bg-sky-mist text-left">
+              <tr className="bg-sky-mist/70 text-left">
                 <th className="p-3 font-bold text-charcoal">Sl.No</th>
                 <th className="p-3 font-bold text-charcoal">Title</th>
                 <th className="p-3 font-bold text-charcoal">Description</th>
@@ -173,6 +175,21 @@ function ResourcesTableInner({ categories, rows }) {
                     <a href={r.link} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap font-bold text-vyoma-blue">
                       Visit →
                     </a>
+                    {(r.desc || '').match(/https?:\/\/[^\s),;]+/gi)?.map((rawUrl, ui) => {
+                      const cleanUrl = rawUrl.replace(/[.,;)]+$/, '');
+                      if (!cleanUrl || cleanUrl === r.link) return null;
+                      return (
+                        <a
+                          key={`${cleanUrl}-${ui}`}
+                          href={cleanUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 block whitespace-nowrap text-xs font-semibold text-vyoma-blue hover:underline"
+                        >
+                          Link {ui + 2} ↗
+                        </a>
+                      );
+                    })}
                   </td>
                 </tr>
               ))}

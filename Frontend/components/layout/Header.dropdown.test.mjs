@@ -58,13 +58,13 @@ function spy() {
 
 // --- Real data: parent-page preservation against the actual NAV array ----
 
-test('real NAV data: every dropdown parent except "Our Work" needs an Overview link (parentAlreadyLinked is false)', () => {
+test('real NAV data: every dropdown parent except "Our Work" and "People" needs an Overview link (parentAlreadyLinked is false)', () => {
   const withChildren = NAV.filter((item) => item.children);
   assert.ok(withChildren.length > 0, 'expected at least one dropdown item in the real NAV data');
   for (const item of withChildren) {
     const parentAlreadyLinked = item.children.some((c) => c.href === item.href);
-    if (item.label === 'Our Work') {
-      assert.equal(parentAlreadyLinked, true, 'Our Work\'s own href must already be covered by an existing child (Seven Schools)');
+    if (item.label === 'Our Work' || item.label === 'People') {
+      assert.equal(parentAlreadyLinked, true, `${item.label}'s own href must already be covered by an existing child`);
     } else {
       assert.equal(parentAlreadyLinked, false, `${item.label}'s own page must not already be reachable via an existing child, so it needs a new Overview link`);
     }

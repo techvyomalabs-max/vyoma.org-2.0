@@ -165,7 +165,7 @@ export function Header() {
             <Image src="/images/Vyoma_logo.png" alt="Vyoma" width={1552} height={754} priority className="h-10 w-auto sm:h-11" />
           </Link>
 
-          <div ref={navRowRef} className="hidden shrink-0 md:flex items-center gap-3.5 lg:gap-5 xl:gap-6">
+          <div ref={navRowRef} className="hidden shrink-0 md:flex items-center gap-2 lg:gap-3 xl:gap-5">
             {NAV.map((item) => (
               <NavItem
                 key={item.label}
@@ -336,10 +336,13 @@ function MobileNavPanel({ panelId, isActive, activeSubmenuHref, openGroup, setOp
 
 function MobileNavItem({ item, isActive, activeSubmenuHref, openGroup, setOpenGroup, onNavigate }) {
   const active = isActive(item.href) || item.children?.some((c) => isActive(c.href));
+  const ownedByOtherGroup =
+    !item.children?.some((c) => isActive(c.href)) &&
+    NAV.some((other) => other.label !== item.label && other.children?.some((c) => isActive(c.href)));
   const suppressedByUtilityLink =
     (item.href === '/media' && isActive('/blog')) ||
     (item.href === '/credibility' && isActive('/credibility/annual-reports'));
-  const effectiveActive = active && !suppressedByUtilityLink;
+  const effectiveActive = active && !ownedByOtherGroup && !suppressedByUtilityLink;
   const hasChildren = !!item.children;
   const isOpen = hasChildren && openGroup === item.label;
   const panelId = `mobile-subnav-${item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -445,10 +448,13 @@ function ChevronIcon(props) {
 // "undone" by, since leaving never changes `openItem` on its own.
 function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
   const active = isActive(item.href) || item.children?.some((c) => isActive(c.href));
+  const ownedByOtherGroup =
+    !item.children?.some((c) => isActive(c.href)) &&
+    NAV.some((other) => other.label !== item.label && other.children?.some((c) => isActive(c.href)));
   const suppressedByUtilityLink =
     (item.href === '/media' && isActive('/blog')) ||
     (item.href === '/credibility' && isActive('/credibility/annual-reports'));
-  const effectiveActive = active && !suppressedByUtilityLink;
+  const effectiveActive = active && !ownedByOtherGroup && !suppressedByUtilityLink;
   const hasChildren = !!item.children;
 
   if (!hasChildren) {
@@ -487,7 +493,7 @@ function NavItem({ item, isActive, activeSubmenuHref, openItem, setOpenItem }) {
         aria-expanded={isOpen}
         aria-controls={dropdownId}
         onClick={() => setOpenItem(isOpen ? null : item.label)}
-        className={`inline-flex shrink-0 whitespace-nowrap cursor-pointer items-center gap-1 border-b-2 bg-transparent px-1 py-1.5 font-sans text-[14px] xl:text-[15px] transition-colors duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+        className={`inline-flex shrink-0 whitespace-nowrap cursor-pointer items-center gap-1 border-b-2 bg-transparent px-1 py-1.5 font-sans text-[13px] lg:text-[14px] xl:text-[15px] transition-colors duration-[var(--duration-fast)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
           effectiveActive || isOpen
             ? 'border-vyoma-blue font-semibold text-vyoma-blue-deep'
             : 'border-transparent font-medium text-charcoal hover:border-vyoma-blue/30 hover:text-vyoma-blue-deep'
@@ -584,7 +590,7 @@ function NavLink({ href, active, children }) {
       href={href}
       prefetch={false}
       aria-current={active ? 'page' : undefined}
-      className={`shrink-0 whitespace-nowrap border-b-2 px-1 py-1.5 font-sans text-[14px] xl:text-[15px] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
+      className={`shrink-0 whitespace-nowrap border-b-2 px-1 py-1.5 font-sans text-[13px] lg:text-[14px] xl:text-[15px] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vyoma-blue ${
         active
           ? 'border-vyoma-blue font-semibold text-vyoma-blue-deep'
           : 'border-transparent font-medium text-charcoal hover:border-vyoma-blue/30 hover:text-vyoma-blue-deep'

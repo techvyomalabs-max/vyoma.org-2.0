@@ -11,9 +11,16 @@ export const NAV = [
     children: [
       { label: 'Our Story / Timeline', href: '/about/our-story' },
       { label: 'Roadmap', href: '/about/roadmap' },
+      { label: 'Our Patrons', href: '/about/patrons' },
+    ],
+  },
+  {
+    label: 'People',
+    href: '/about/leadership',
+    children: [
       { label: 'Leadership', href: '/about/leadership' },
       { label: 'Core Team', href: '/about/core-team' },
-      { label: 'Our Patrons', href: '/about/patrons' },
+      { label: 'Volunteers', href: '/join-us/volunteer' },
     ],
   },
   {
@@ -53,7 +60,6 @@ export const NAV = [
     label: 'Join Us',
     href: '/join-us',
     children: [
-      { label: 'Volunteer', href: '/join-us/volunteer' },
       { label: 'Internship', href: '/join-us/internship' },
       { label: 'CSR Projects', href: '/join-us/csr-projects' },
       { label: 'Corpus Fund', href: '/join-us/corpus-fund' },

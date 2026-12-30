@@ -1,4 +1,3 @@
-// Auto-extracted verbatim from Backend/scripts/wordpress/import/* migration manifests.
 export const WHAT_SANSKRIT_CATEGORIES = [
   "Veda",
   "Upaveda",
@@ -13,19 +12,19 @@ export const WHAT_SANSKRIT_CATEGORIES = [
 export const WHAT_SANSKRIT_ROWS = {
   "Veda": [
     {
-      "subcategory": "",
+      "subcategory": "Parts of Veda:",
       "title": "Parts of Vedas - Dr. Sowmya Krishnapur",
       "link": "https://youtu.be/w7vgmJ-fVw4"
     },
     {
-      "subcategory": "",
+      "subcategory": "Rigveda:",
       "title": "Rigveda Suktani - simple Sanskrit explanation for select suktas from Rigveda",
       "link": "https://www.sanskritfromhome.org/course-details/rigveda-suktani-7160"
     }
   ],
   "Upaveda": [
     {
-      "subcategory": "",
+      "subcategory": "Ayurveda:",
       "title": "Basics of Ayurveda (For a Healthy Lifestyle) - Part 1",
       "link": "https://www.sanskritfromhome.org/course-details/ayurveda_basics_part1-36655"
     }

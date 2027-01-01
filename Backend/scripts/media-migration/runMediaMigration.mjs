@@ -18,6 +18,10 @@
 //   draft    saves DRAFTS only: CMS pages (twin pages/media + media kept
 //            identical) and blog posts (featured image + inline <img src>).
 //            Published content is unchanged. Snapshots every document first.
+//   build-render-package  read-only. Finds blog images linked to the Render
+//            TEST backend (an earlier import's absolute links), downloads each
+//            one from THIS site's own API, and writes a ready package +
+//            manifests to --package for the four stages above.
 //   publish  re-checks each draft is exactly the expected change, then
 //            publishes it, and updates the donation-scheme images (schemes
 //            have no draft stage). Snapshots every document first.
@@ -47,6 +51,8 @@ import {
   replaceImgSrc,
   replaceAnchorHref,
   sameLegacyUrl,
+  findRenderInlineImageUrls,
+  sniffImageType,
 } from './migrationCore.mjs';
 
 // The production site's API and CDN. Deliberately fixed so the script can't
@@ -93,10 +99,10 @@ function parseArgs(argv) {
     else if (rest[i] === '--work') opts.work = rest[++i];
     else fail(`Unknown option "${rest[i]}".`);
   }
-  if (!['check', 'upload', 'draft', 'publish'].includes(stage)) {
-    fail('First argument must be one of: check, upload, draft, publish.');
+  if (!['check', 'upload', 'draft', 'publish', 'build-render-package'].includes(stage)) {
+    fail('First argument must be one of: check, upload, draft, publish, build-render-package.');
   }
-  if (!opts.package) fail('--package <extracted ZIP folder> is required.');
+  if (!opts.package) fail('--package <folder> is required.');
   opts.package = path.resolve(opts.package);
   opts.work = path.resolve(opts.work || path.join(opts.package, '..', 'media-migration-work'));
   return { stage, opts };
@@ -730,12 +736,67 @@ async function stagePublish(pkg, opts, session) {
   log('Done. Hard-refresh the site (Ctrl+Shift+R) to see the changes.');
 }
 
+async function stageBuildRenderPackage(opts, session) {
+  const dir = opts.package;
+  if (fs.existsSync(path.join(dir, 'upload-manifest.csv'))) fail(`${dir} already has a package. Use a new, empty folder.`);
+  fs.mkdirSync(path.join(dir, 'images'), { recursive: true });
+
+  const posts = await listAllBlogPosts(session);
+  const files = new Map(); // id -> upload row
+  const refs = [];
+  const pendingDrafts = [];
+  log(`\nScanning ${posts.length} blog posts for Render-hosted images ...`);
+  for (const listed of posts) {
+    const post = await session.get(`/admin/blog/${listed._id}`);
+    const live = post.data || {};
+    const inBody = findRenderInlineImageUrls(live.body);
+    const featured = findRenderInlineImageUrls(live.featuredImage?.url);
+    if (!inBody.size && !featured.size) continue;
+    if (post.draftData && !sameJson(post.draftData, post.data)) pendingDrafts.push(listed.slug);
+    for (const [url, id] of [...inBody, ...featured]) {
+      if (!files.has(id)) {
+        const res = await fetch(`${API_BASE}/public/blog-inline-images/${id}`);
+        if (res.status !== 200) fail(`Image ${id} (used in ${listed.slug}) is not served by this site (HTTP ${res.status}).`);
+        const buf = Buffer.from(await res.arrayBuffer());
+        const kind = sniffImageType(buf);
+        if (!kind) fail(`Image ${id} (used in ${listed.slug}) is not a PNG/JPEG/GIF/WebP file.`);
+        if (buf.length > 15 * 1024 * 1024) fail(`Image ${id} is larger than the 15MB image limit.`);
+        const rel = `images/${id}.${kind.ext}`;
+        fs.writeFileSync(path.join(dir, rel), buf);
+        files.set(id, { PackageFilename: rel, SHA256: sha256Hex(buf), SizeBytes: String(buf.length), MimeType: kind.mime, Section: 'blog-inline-render', AssetIDs: id, OriginalURLs: url });
+      }
+    }
+    for (const [url, id] of inBody) refs.push({ PackageFilename: files.get(id).PackageFilename, SHA256: files.get(id).SHA256, BlogSlug: listed.slug, ReferenceType: 'inline', ExactFieldPath: 'data.body (inline <img src>)', OriginalURL: url, MigrationStatus: 'ready' });
+    for (const [url, id] of featured) refs.push({ PackageFilename: files.get(id).PackageFilename, SHA256: files.get(id).SHA256, BlogSlug: listed.slug, ReferenceType: 'featured', ExactFieldPath: 'data.featuredImage.url', OriginalURL: url, MigrationStatus: 'ready' });
+    log(`  ${listed.slug}: ${inBody.size} inline, ${featured.size} featured`);
+  }
+
+  const up = [...files.values()];
+  const w = (name, rows, cols) => fs.writeFileSync(path.join(dir, name), toCsv(rows, cols));
+  w('upload-manifest.csv', up, ['PackageFilename', 'SHA256', 'SizeBytes', 'MimeType', 'Section', 'AssetIDs', 'OriginalURLs']);
+  w('checksum-manifest.csv', up, ['PackageFilename', 'SHA256', 'SizeBytes']);
+  w('upload-results-template.csv', up.map((u) => ({ AssetID: u.AssetIDs, OriginalURL: u.OriginalURLs, PackageFilename: u.PackageFilename, SHA256: u.SHA256 })), RESULT_COLUMNS);
+  w('cms-reference-manifest.csv', [], ['PackageFilename', 'SHA256', 'Collection', 'DocumentIdentifier', 'Section', 'ExactFieldPath', 'OriginalURL', 'ReferenceType', 'TwinDocumentRequired', 'MigrationStatus']);
+  w('blog-reference-manifest.csv', refs, ['PackageFilename', 'SHA256', 'BlogSlug', 'ReferenceType', 'ExactFieldPath', 'OriginalURL', 'MigrationStatus']);
+
+  const posts_ = new Set(refs.map((r) => r.BlogSlug)).size;
+  log(`\nFound ${up.length} image(s) in ${posts_} post(s), ${refs.length} reference(s). Package written to ${dir}`);
+  if (pendingDrafts.length) log(`Note: these posts have unpublished drafts and will be skipped by "draft": ${pendingDrafts.join(', ')}`);
+  log('Nothing on the site was changed. Next: run "check" with --package pointing at this folder.');
+}
+
 // --- main ---------------------------------------------------------------------------
 
 async function main() {
   const { stage, opts } = parseArgs(process.argv.slice(2));
   if (Number(process.versions.node.split('.')[0]) < 20) fail('Node 20 or newer is required.');
   log(`Stage: ${stage}\nPackage: ${opts.package}\nWork folder: ${opts.work}\nSite API: ${API_BASE}`);
+  if (stage === 'build-render-package') {
+    const session = new Session();
+    await session.login();
+    await stageBuildRenderPackage(opts, session);
+    return;
+  }
   const pkg = loadPackage(opts.package);
   const session = new Session();
   await session.login();

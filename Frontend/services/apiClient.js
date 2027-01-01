@@ -85,12 +85,12 @@ async function executeSingleFetch(baseUrl, path, { method = 'GET', body } = {}) 
   return payload;
 }
 
-async function balancedRequest(path, { method = 'GET', body } = {}) {
+async function balancedRequest(path, { method = 'GET', body, fresh = false } = {}) {
   const primaryBase = resolveApiBase();
   const pool = parseUpstreamPool(primaryBase);
   const orderedNodes = method === 'GET' ? selectOrderedNodes(pool) : [primaryBase];
   const cacheKey = `${primaryBase}::${path}`;
-  const canCache = isCacheablePublicPath(path, method, body);
+  const canCache = !fresh && isCacheablePublicPath(path, method, body);
 
   const fetchFromUpstream = async () => {
     let lastError;
@@ -124,14 +124,14 @@ async function balancedRequest(path, { method = 'GET', body } = {}) {
     }
   }
 
-  if (method === 'GET' && !body && process.env.NODE_ENV !== 'test') {
+  if (!fresh && method === 'GET' && !body && process.env.NODE_ENV !== 'test') {
     return coalesceInflight(cacheKey, fetchFromUpstream);
   }
   return fetchFromUpstream();
 }
 
-export async function apiRequest(path, { method = 'GET', body } = {}) {
-  const payload = await balancedRequest(path, { method, body });
+export async function apiRequest(path, { method = 'GET', body, fresh = false } = {}) {
+  const payload = await balancedRequest(path, { method, body, fresh });
   return payload.data;
 }
 
@@ -139,7 +139,7 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
 // on a paginated list) — added for Blog's public list/pagination (Phase E),
 // the first public reader that needs it. apiRequest itself is left
 // untouched so every existing caller is unaffected.
-export async function apiRequestWithMeta(path, { method = 'GET', body } = {}) {
-  const payload = await balancedRequest(path, { method, body });
+export async function apiRequestWithMeta(path, { method = 'GET', body, fresh = false } = {}) {
+  const payload = await balancedRequest(path, { method, body, fresh });
   return { data: payload.data, meta: payload.meta };
 }

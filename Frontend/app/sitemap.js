@@ -1,21 +1,8 @@
 import { getDonationSchemes } from '@/services/donationService';
 import { getBlogPosts } from '@/services/blogService';
 
-// Task 7S.1 originally set `revalidate = 3600` here instead of full
-// force-dynamic, since a sitemap has no payment/CMS-correctness stakes the
-// way the donation pages do. Task 7V.2 replaced it with force-dynamic:
-// `revalidate` alone still lets Next.js statically generate this route
-// during `next build`, and this file's own catch blocks below (by design,
-// Task 7S.1) deliberately RE-THROW a genuine misconfiguration error (e.g.
-// NEXT_PUBLIC_API_BASE_URL missing) rather than silently producing an
-// incomplete sitemap -- confirmed by direct testing that this combination
-// crashes the entire production build the moment that var is genuinely
-// unset, not just this one route. force-dynamic defers generation to
-// request time instead (consistent with every other page fixed in this
-// lineage, Task 7R.1's donate pages included): the build can never fail
-// because of this file, and a genuine misconfiguration is still loud --
-// just at request time, when a crawler/visitor actually hits /sitemap.xml,
-// instead of at build time for every deploy.
+// Read published content at request time. A failed read must fail the whole
+// request so consumers cannot mistake a partial sitemap for unpublication.
 export const dynamic = 'force-dynamic';
 
 const BASE_URL = 'https://vyoma.org';
@@ -43,6 +30,8 @@ const STATIC_ROUTES = [
   '/credibility/awards-recognition',
   '/media',
   '/blog',
+  '/media/what-sanskrit',
+  '/media/where-iks',
   '/media/press',
   '/media/events',
   '/media/testimonials',
@@ -60,65 +49,52 @@ const STATIC_ROUTES = [
   '/terms',
 ];
 
+async function publishedPosts() {
+  const posts = [];
+  let total;
+  for (let page = 1; ; page++) {
+    const { items, meta } = await getBlogPosts({ page, limit: 50, sitemap: true });
+    if (!Array.isArray(items) || meta?.page !== page || meta.limit !== 50 ||
+        !Number.isSafeInteger(meta.total) || meta.total < 0 ||
+        (total !== undefined && meta.total !== total) ||
+        items.length !== Math.min(50, meta.total - posts.length)) {
+      throw new Error('Incomplete or changing public blog listing');
+    }
+    total = meta.total;
+    posts.push(...items);
+    if (posts.length === total) return posts;
+  }
+}
+
 export default async function sitemap() {
-  const now = new Date();
-
-  const staticEntries = STATIC_ROUTES.map((path) => ({
-    url: `${BASE_URL}${path}`,
-    lastModified: now,
-    changeFrequency: path === '/' ? 'weekly' : 'monthly',
-    priority: path === '/' ? 1 : 0.7,
-  }));
-
-  // Task 7L: this previously imported DONATION_SCHEMES directly and
-  // unconditionally from lib/mockData/donate -- always mock data, in every
-  // environment, regardless of NEXT_PUBLIC_API_BASE_URL -- unlike the blog
-  // entries below, which were already correctly migrated off static mock
-  // data onto the real, properly-gated getBlogPosts() service. Routing this
-  // through the same getDonationSchemes() service (already covered by
-  // shouldUseMockData(), see lib/apiConfig.js) means a production sitemap
-  // now reflects real, current donation schemes instead of a permanently
-  // frozen mock list.
-  //
-  // Task 7R.1: a build-time-unreachable backend (DNS failure, transient
-  // outage -- apiClient.js's own err.networkError flag) must not fail the
-  // entire sitemap -- same reasoning as generateStaticParams in
-  // donate/[schemeSlug] and media/blog/[slug]: fall back to omitting just
-  // these dynamic entries, never to mock data, and log clearly so the gap
-  // is visible. Anything else -- in particular resolveApiBase()'s own
-  // thrown configuration error when NEXT_PUBLIC_API_BASE_URL is missing in
-  // production -- is a genuine misconfiguration Task 7L deliberately made
-  // loud, not a transient outage, so it is re-thrown unchanged rather than
-  // silently producing an incomplete sitemap.
-  let schemeEntries = [];
-  try {
-    const schemes = await getDonationSchemes();
-    schemeEntries = schemes.map((s) => ({
-      url: `${BASE_URL}/donate/${s.slug}`,
-      lastModified: now,
+  const [schemes, posts] = await Promise.all([getDonationSchemes({ sitemap: true }), publishedPosts()]);
+  const entries = [
+    ...STATIC_ROUTES.map((path) => ({
+      url: BASE_URL + path,
+      changeFrequency: path === '/' ? 'weekly' : 'monthly',
+      priority: path === '/' ? 1 : 0.7,
+    })),
+    ...schemes.map(({ slug }) => ({
+      url: BASE_URL + '/donate/' + segment(slug),
       changeFrequency: 'monthly',
       priority: 0.6,
-    }));
-  } catch (err) {
-    if (!err.networkError) throw err;
-    console.error('[sitemap] failed to load donation schemes, omitting scheme entries:', err.message);
-  }
-
-  // Phase E: Blog moved off static mock data onto its own live model — the
-  // sitemap now reflects real published posts instead of a frozen list.
-  let blogEntries = [];
-  try {
-    const { items: posts } = await getBlogPosts({ limit: 50 });
-    blogEntries = posts.map((p) => ({
-      url: `${BASE_URL}/blog/${p.slug}`,
-      lastModified: p.publishedAt ? new Date(p.publishedAt) : now,
+    })),
+    ...posts.map(({ slug, publishedAt }) => ({
+      url: BASE_URL + '/blog/' + segment(slug),
+      ...(publishedAt && { lastModified: new Date(publishedAt) }),
       changeFrequency: 'monthly',
       priority: 0.5,
-    }));
-  } catch (err) {
-    if (!err.networkError) throw err;
-    console.error('[sitemap] failed to load blog posts, omitting blog entries:', err.message);
+    })),
+  ];
+  if (new Set(entries.map((entry) => entry.url)).size !== entries.length) {
+    throw new Error('Duplicate sitemap destination');
   }
+  return entries;
+}
 
-  return [...staticEntries, ...schemeEntries, ...blogEntries];
+function segment(slug) {
+  if (typeof slug !== 'string' || !slug.trim() || slug === '.' || slug === '..' || /[/?#]/.test(slug)) {
+    throw new Error('Invalid public slug');
+  }
+  return encodeURIComponent(slug);
 }

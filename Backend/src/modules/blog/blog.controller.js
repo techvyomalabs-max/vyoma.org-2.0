@@ -47,7 +47,7 @@ export async function listPostsPublic(req, res, next) {
     const filter = clauses.length === 1 ? clauses[0] : { $and: clauses };
 
     const [docs, total] = await Promise.all([
-      BlogPostModel.find(filter).sort({ publishedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      BlogPostModel.find(filter).sort({ publishedAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
       BlogPostModel.countDocuments(filter),
     ]);
     const items = docs.map((d) => presentPublic(d, d.data));

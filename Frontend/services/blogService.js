@@ -45,7 +45,7 @@ async function previewSecretParam() {
   return isEnabled && secret ? secret : null;
 }
 
-export async function getBlogPosts({ category, tag, page = 1, limit = 9 } = {}) {
+export async function getBlogPosts({ category, tag, page = 1, limit = 9, sitemap = false } = {}) {
   if (shouldUseMockData()) {
     const mod = await import('@/lib/mockData/blog');
     let items = mod.BLOG_POSTS.map(mockPost).sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
@@ -61,6 +61,11 @@ export async function getBlogPosts({ category, tag, page = 1, limit = 9 } = {}) 
   if (tag) params.set('tag', tag);
   params.set('page', String(page));
   params.set('limit', String(limit));
+  if (sitemap) {
+    // Never forward an editor's preview cookie to the public index.
+    const { data, meta } = await apiRequestWithMeta('/public/blog?' + params, { fresh: true });
+    return { items: data, meta };
+  }
   const preview = await previewSecretParam();
   if (preview) params.set('previewSecret', preview);
 

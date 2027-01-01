@@ -19,12 +19,12 @@ const fetchDonationSchemeBySlug = cache((slug) => apiRequest(`/public/donation-s
 // nothing and recording nothing. shouldUseMockData() (lib/apiConfig.js) is
 // categorically false in production, regardless of that variable.
 
-export async function getDonationSchemes() {
+export async function getDonationSchemes({ sitemap = false } = {}) {
   if (shouldUseMockData()) {
     const { DONATION_SCHEMES } = await import('@/lib/mockData/donate');
     return DONATION_SCHEMES;
   }
-  return fetchDonationSchemes();
+  return sitemap ? apiRequest('/public/donation-schemes', { fresh: true }) : fetchDonationSchemes();
 }
 
 // Phase D: unlike getDonationSchemes() (active-only list), this can return

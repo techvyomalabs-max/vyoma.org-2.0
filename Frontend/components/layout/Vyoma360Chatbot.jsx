@@ -2,6 +2,17 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+const SOURCE_SITES = {
+  vyoma: 'Vyoma',
+  sfh: 'Sanskrit From Home',
+  dsg: 'Digital Sanskrit Guru',
+  digitalsanskrit: 'Digital Sanskrit OTT',
+};
+
+function newChatId() {
+  return globalThis.crypto?.randomUUID?.() || `vyoma-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 const VYOMA_INITIAL_GREETING =
   'Welcome to Vyoma!\n\nI am Vyoma’s Digital Receptionist, here to assist you in exploring Vyoma’s public projects, resources, initiatives, and activities.\n\nHow may I assist you today?';
 
@@ -222,10 +233,7 @@ export function Vyoma360Chatbot() {
   const sessionIdRef = useRef(null);
 
   if (!sessionIdRef.current) {
-    sessionIdRef.current =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `vyoma-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    sessionIdRef.current = newChatId();
   }
 
   const canSend = useMemo(() => input.trim().length > 0 && !loading, [input, loading]);
@@ -267,6 +275,7 @@ export function Vyoma360Chatbot() {
 
   function handleReset() {
     if (loading) return;
+    sessionIdRef.current = newChatId();
     setMessages(createInitialMessages());
     setSuggestions(VYOMA_DEFAULT_SUGGESTIONS);
     setInput('');
@@ -279,13 +288,15 @@ export function Vyoma360Chatbot() {
     if (!question || loading) return;
 
     const history = messages
-      .filter((m) => m.role === 'user' || m.role === 'assistant')
+      .slice(1) // The greeting is presentation, not a previous answer.
+      .filter((m) => !m.failed)
       .slice(-6)
       .map((m) => ({ role: m.role, message: m.text.slice(0, 2000) }));
 
     setMessages((prev) => [...prev, { role: 'user', text: question, sources: [] }]);
     setInput('');
     setError('');
+    setSuggestions([]);
     setLoading(true);
 
     try {
@@ -311,10 +322,10 @@ export function Vyoma360Chatbot() {
           sources: Array.isArray(data.sources) ? data.sources : [],
         },
       ]);
-      if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
-        setSuggestions(data.suggestions);
-      }
+      setSuggestions(Array.isArray(data.suggestions) ? data.suggestions : []);
     } catch (err) {
+      // Keep a failed question visible, but don't continue it on the next request.
+      setMessages((prev) => prev.map((m, i) => i === prev.length - 1 ? { ...m, failed: true } : m));
       setError(err?.message || 'Unable to complete your request. Please try again.');
     } finally {
       setLoading(false);
@@ -382,7 +393,7 @@ export function Vyoma360Chatbot() {
           </div>
         </header>
 
-        {/* Locked Website Scope Strip (Vyoma only) */}
+        {/* Host site. A partner can supply the answer. */}
         <div
           id="vyoma-scope-bar"
           className="flex items-center justify-between gap-2 border-b border-vyoma-blue/10 bg-sky-mist/55 px-4 py-2 font-sans"
@@ -438,7 +449,11 @@ export function Vyoma360Chatbot() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 rounded-full border border-vyoma-blue/20 bg-sky-mist/50 px-2 py-0.5 text-mini font-medium text-vyoma-blue-deep transition-colors hover:bg-sky-mist"
                     >
-                      <span className="max-w-[180px] truncate">{src.title}</span>
+                      <span className="max-w-[240px] truncate">
+                        {SOURCE_SITES[src.platform_id] && src.platform_id !== 'vyoma' && !src.title.startsWith(SOURCE_SITES[src.platform_id])
+                          ? `${SOURCE_SITES[src.platform_id]} · ${src.title}`
+                          : src.title}
+                      </span>
                       <span aria-hidden="true">↗</span>
                     </a>
                   ))}

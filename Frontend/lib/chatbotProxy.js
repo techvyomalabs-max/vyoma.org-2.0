@@ -1,10 +1,12 @@
 // Vyoma AI Bot proxy: forwards a visitor's question to the Vyoma chatbot
 // service, scoped to Vyoma's public knowledge. Kept out of the route file so
 // it can be tested (Next.js route files may only export route handlers).
+import { randomUUID } from 'node:crypto';
 import { extractTrustedClientIp } from './clientIp.js';
 
 const UPSTREAM_CHATBOT_API = 'https://cross-platform-chatbot.ai.vyoma.org/v1/chat';
 const ALLOWED_PLATFORM_ID = 'vyoma';
+const SOURCE_SITES = new Set(['vyoma', 'dsg', 'sfh', 'digitalsanskrit']);
 const MAX_MESSAGE_LEN = 2000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQUESTS = 30;
@@ -79,11 +81,16 @@ export async function handleChatbotRequest(request, { fetchImpl = fetch } = {}) 
     const sessionId =
       typeof body?.session_id === 'string' && body.session_id.trim()
         ? body.session_id.trim().slice(0, 120)
-        : `vyoma-${Date.now()}`;
+        : randomUUID();
 
+    const token = process.env.VYOMA_CHATBOT_TOKEN?.trim();
     const upstreamRes = await fetchImpl(UPSTREAM_CHATBOT_API, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      redirect: 'error',
       body: JSON.stringify({
         platform_id: ALLOWED_PLATFORM_ID,
         message,
@@ -104,8 +111,8 @@ export async function handleChatbotRequest(request, { fetchImpl = fetch } = {}) 
 
     if (!upstreamRes.ok) {
       // Never pass the chat service's own error text to visitors: it can
-      // carry internal details. Log it on the server instead.
-      console.error('[chatbot] upstream error', upstreamRes.status, typeof parsed?.detail === 'string' ? parsed.detail.slice(0, 300) : '');
+      // carry internal details. Only the status is needed for operations.
+      console.error('[chatbot] upstream error', upstreamRes.status);
       if (upstreamRes.status === 429) {
         return Response.json(
           { error: 'Vyoma AI Bot is busy right now. Please try again in a moment.' },
@@ -127,10 +134,11 @@ export async function handleChatbotRequest(request, { fetchImpl = fetch } = {}) 
 
     const sources = Array.isArray(parsed.sources)
       ? parsed.sources
-          .filter((s) => s && typeof s.url === 'string' && s.url.startsWith('http'))
+          .filter((s) => s && typeof s.url === 'string' && /^https?:\/\//i.test(s.url))
           .map((s) => ({
             title: typeof s.title === 'string' && s.title.trim() ? s.title.trim() : s.url,
             url: s.url,
+            ...(SOURCE_SITES.has(s.platform_id) ? { platform_id: s.platform_id } : {}),
           }))
       : [];
 
@@ -146,6 +154,7 @@ export async function handleChatbotRequest(request, { fetchImpl = fetch } = {}) 
       sources,
       suggestions,
       platform_scope: [ALLOWED_PLATFORM_ID],
+      answer_site_ids: [...new Set(sources.map((s) => s.platform_id).filter(Boolean))],
     });
   } catch (error) {
     const isTimeout = error?.name === 'TimeoutError' || error?.name === 'AbortError';

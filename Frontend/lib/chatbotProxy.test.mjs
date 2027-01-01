@@ -109,3 +109,33 @@ test('a timeout gives a friendly 502', async () => {
   assert.equal(res.status, 502);
   assert.match((await res.json()).error, /took too long/);
 });
+
+test('keeps the partner source and pins the host even on a cross-site answer', async () => {
+  const fetchImpl = okFetch({
+    message: 'Compare plans',
+    sources: [{ title: 'Plans', url: 'https://digitalsanskrit.com/subscribe', platform_id: 'digitalsanskrit' }],
+  });
+  const res = await handleChatbotRequest(chatRequest({ message: 'Plans?', platform_id: 'all' }), { fetchImpl });
+  const body = await res.json();
+  assert.equal(body.sources[0].platform_id, 'digitalsanskrit');
+  assert.deepEqual(body.platform_scope, ['vyoma']);
+  assert.deepEqual(body.answer_site_ids, ['digitalsanskrit']);
+  assert.deepEqual(body.suggestions, []);
+});
+
+test('the proxy uses its own token and isolates requests without a session', async () => {
+  const previous = process.env.VYOMA_CHATBOT_TOKEN;
+  try {
+    process.env.VYOMA_CHATBOT_TOKEN = 'test-service-token';
+    const fetchImpl = okFetch();
+    for (let i = 0; i < 2; i++) {
+      const res = await handleChatbotRequest(chatRequest({ message: 'Hi' }), { fetchImpl });
+      assert.equal(fetchImpl.calls[i].init.headers.Authorization, 'Bearer test-service-token');
+      assert.doesNotMatch(await res.text(), /test-service-token/);
+    }
+    assert.notEqual(...fetchImpl.calls.map((c) => JSON.parse(c.init.body).session_id));
+  } finally {
+    if (previous === undefined) delete process.env.VYOMA_CHATBOT_TOKEN;
+    else process.env.VYOMA_CHATBOT_TOKEN = previous;
+  }
+});

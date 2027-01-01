@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import { blogEditorExtensions } from './richTextEditorExtensions.mjs';
 import { MediaPicker } from '@/components/admin/ui/MediaPicker';
+import { looksLikeTrustedImageHost } from '@/lib/blogImageHost.mjs';
+import { applyImageToEditor, inspectSelectedImage, removeImageFromEditor } from '@/lib/richTextImageOps.mjs';
 
 const btnClass = (active) =>
   `rounded-md border px-2.5 py-1 font-sans text-xs font-semibold ${
@@ -24,19 +26,41 @@ export function RichTextEditor({ value, onChange, label = 'Body' }) {
   const [imageUrl, setImageUrl] = useState('');
   const [imageAlt, setImageAlt] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const selectedImageRef = useRef(null);
+  const savedRangeRef = useRef(null);
+
+  const syncSelectionState = (ed) => {
+    const img = inspectSelectedImage(ed?.state);
+    selectedImageRef.current = img;
+    setSelectedImage(img);
+    if (ed?.state?.selection) {
+      savedRangeRef.current = {
+        from: ed.state.selection.from,
+        to: ed.state.selection.to,
+      };
+    }
+  };
 
   const editor = useEditor({
     immediatelyRender: false,
     extensions: blogEditorExtensions,
     content: value || '',
-    onUpdate: ({ editor: ed }) => onChange(ed.getHTML()),
+    onCreate: ({ editor: ed }) => syncSelectionState(ed),
+    onSelectionUpdate: ({ editor: ed }) => syncSelectionState(ed),
+    onUpdate: ({ editor: ed }) => {
+      syncSelectionState(ed);
+      onChange(ed.getHTML());
+    },
   });
 
   // Sync external value updates (e.g. restoring an older revision or reloading saved draft)
   useEffect(() => {
     if (!editor || typeof value !== 'string') return;
     if (value !== editor.getHTML()) {
-      editor.commands.setContent(value, false);
+      editor.commands.setContent(value, { emitUpdate: false });
+      selectedImageRef.current = null;
+      setSelectedImage(null);
     }
   }, [editor, value]);
 
@@ -57,36 +81,44 @@ export function RichTextEditor({ value, onChange, label = 'Body' }) {
     setLinkOpen(false);
   };
 
-  // Client-side check only, for a quick "that won't save" hint -- the
-  // server sanitizer (sanitizeBody.js) is the real, authoritative gate on
-  // which image hosts are trusted and can't be bypassed from here.
-  const looksLikeTrustedImageHost = (url) => {
-    try {
-      const u = new URL(url);
-      return (
-        /^(www\.)?vyoma\.org$/i.test(u.hostname) ||
-        /\.s3\.[a-z0-9-]+\.amazonaws\.com$/i.test(u.hostname) ||
-        u.pathname.startsWith('/api/v1/public/blog-inline-images/') ||
-        (!!process.env.NEXT_PUBLIC_MEDIA_CDN_HOSTNAME &&
-          u.protocol === 'https:' &&
-          u.hostname.toLowerCase() === process.env.NEXT_PUBLIC_MEDIA_CDN_HOSTNAME.trim().toLowerCase()) ||
-        ((u.hostname === 'localhost' || u.hostname === '127.0.0.1') && u.pathname.startsWith('/local-media/'))
-      );
-    } catch {
-      return false;
-    }
-  };
-
   const openImagePrompt = () => {
-    setImageUrl('');
-    setImageAlt('');
+    const current = inspectSelectedImage(editor.state) || selectedImageRef.current;
+    selectedImageRef.current = current;
+    setSelectedImage(current);
+    setImageUrl(current?.src || '');
+    setImageAlt(current?.alt || '');
     setImageOpen(true);
   };
 
   const applyImage = () => {
     const url = imageUrl.trim();
-    if (url) editor.chain().focus().setImage({ src: url, alt: imageAlt.trim() }).run();
+    if (url) {
+      applyImageToEditor(editor, {
+        src: url,
+        alt: imageAlt.trim(),
+        target: selectedImageRef.current,
+        fallbackRange: savedRangeRef.current,
+      });
+    }
     setImageOpen(false);
+  };
+
+  const handleOpenPickerForImage = () => {
+    const current = inspectSelectedImage(editor.state) || selectedImageRef.current;
+    if (current) {
+      selectedImageRef.current = current;
+      setSelectedImage(current);
+    }
+    setPickerOpen(true);
+  };
+
+  const handleRemoveSelectedImage = () => {
+    const current = inspectSelectedImage(editor.state) || selectedImageRef.current;
+    if (removeImageFromEditor(editor, current)) {
+      selectedImageRef.current = null;
+      setSelectedImage(null);
+      setImageOpen(false);
+    }
   };
 
   const insertTable = () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: false }).run();
@@ -166,13 +198,58 @@ export function RichTextEditor({ value, onChange, label = 'Body' }) {
           <button type="button" onClick={openLinkPrompt} className={btnClass(editor.isActive('link'))}>
             Link
           </button>
-          <button type="button" onClick={openImagePrompt} className={btnClass(false)}>
-            Image
+          <button
+            type="button"
+            onClick={openImagePrompt}
+            className={btnClass(Boolean(selectedImage) || editor.isActive('image'))}
+          >
+            {selectedImage ? 'Replace Image' : 'Image'}
           </button>
           <button type="button" onClick={insertTable} className={btnClass(editor.isActive('table'))}>
             Table
           </button>
         </div>
+
+        {selectedImage && !imageOpen && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-sky-tint/60 px-2.5 py-2">
+            <div className="flex min-w-0 items-center gap-2">
+              {selectedImage.src && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={selectedImage.src}
+                  alt={selectedImage.alt || ''}
+                  className="h-8 w-8 shrink-0 rounded border border-[var(--border-subtle)] bg-white object-cover"
+                />
+              )}
+              <span className="truncate font-sans text-xs font-semibold text-vyoma-blue-deep">
+                Image selected
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleOpenPickerForImage}
+                className="rounded-md bg-vyoma-blue px-2.5 py-1 font-sans text-xs font-semibold text-white hover:bg-vyoma-blue-deep"
+              >
+                Replace from Library / Upload
+              </button>
+              <button
+                type="button"
+                onClick={openImagePrompt}
+                className="rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1 font-sans text-xs font-semibold text-charcoal hover:border-vyoma-blue"
+              >
+                Edit URL / Alt
+              </button>
+              <button
+                type="button"
+                onClick={handleRemoveSelectedImage}
+                className="rounded-md border border-red-200 bg-white px-2.5 py-1 font-sans text-xs font-semibold text-red-600 hover:bg-red-50"
+              >
+                Remove Image
+              </button>
+            </div>
+          </div>
+        )}
 
         {linkOpen && (
           <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] bg-white p-2">
@@ -194,6 +271,11 @@ export function RichTextEditor({ value, onChange, label = 'Body' }) {
 
         {imageOpen && (
           <div className="flex flex-col gap-2 border-b border-[var(--border-subtle)] bg-white p-2">
+            {selectedImage && (
+              <p className="font-sans text-[11px] font-semibold text-vyoma-blue-deep">
+                Replacing selected image in place
+              </p>
+            )}
             <div className="flex items-center gap-2">
               <input
                 type="text"
@@ -218,14 +300,23 @@ export function RichTextEditor({ value, onChange, label = 'Body' }) {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setPickerOpen(true)}
+                onClick={handleOpenPickerForImage}
                 className="rounded-md border border-vyoma-blue px-2.5 py-1 font-sans text-xs font-semibold text-vyoma-blue hover:bg-sky-tint"
               >
                 Upload / Choose from Media Library
               </button>
               <button type="button" onClick={applyImage} className="rounded-md bg-vyoma-blue px-2.5 py-1 font-sans text-xs font-semibold text-white">
-                Insert
+                {selectedImage ? 'Replace Image' : 'Insert'}
               </button>
+              {selectedImage && (
+                <button
+                  type="button"
+                  onClick={handleRemoveSelectedImage}
+                  className="rounded-md border border-red-200 px-2.5 py-1 font-sans text-xs font-semibold text-red-600 hover:bg-red-50"
+                >
+                  Remove
+                </button>
+              )}
               <button type="button" onClick={() => setImageOpen(false)} className="font-sans text-xs text-charcoal/60">
                 Cancel
               </button>
@@ -242,7 +333,13 @@ export function RichTextEditor({ value, onChange, label = 'Body' }) {
         onSelect={(picked) => {
           setPickerOpen(false);
           if (picked?.url) {
-            editor.chain().focus().setImage({ src: picked.url, alt: picked.filename || imageAlt.trim() }).run();
+            const fallbackAlt = selectedImageRef.current?.alt || imageAlt.trim() || picked.filename || '';
+            applyImageToEditor(editor, {
+              src: picked.url,
+              alt: fallbackAlt,
+              target: selectedImageRef.current,
+              fallbackRange: savedRangeRef.current,
+            });
             setImageOpen(false);
           }
         }}

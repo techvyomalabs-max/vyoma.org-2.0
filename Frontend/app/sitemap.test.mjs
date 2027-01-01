@@ -82,35 +82,12 @@ test('production with missing API configuration: sitemap generation throws rathe
   await assert.rejects(() => sitemap(), /NEXT_PUBLIC_API_BASE_URL/);
 });
 
-// Task 7R.1 — a build-time-unreachable backend (DNS failure, transient
-// outage) must not fail sitemap generation (and, by the same code path,
-// `next build`): the static routes are still returned and the dynamic
-// scheme/blog entries are simply omitted, never replaced by mock data.
-test('DNS failure (unresolvable staging hostname): sitemap still returns the static routes, omitting only the dynamic scheme/blog entries', async (t) => {
-  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://nonexistent-test-host-abcxyz.invalid/api/v1' });
-  global.fetch = async () => {
-    // Mirrors Node's real fetch() rejection for an unresolvable hostname
-    // (ENOTFOUND) -- apiClient.js's catch block treats any rejected fetch()
-    // identically, tagging it err.networkError = true regardless of the
-    // underlying cause (DNS failure, connection refused, offline).
-    const err = new Error('getaddrinfo ENOTFOUND nonexistent-test-host-abcxyz.invalid');
-    err.code = 'ENOTFOUND';
-    throw err;
-  };
-
-  const sitemap = (await import(`./sitemap.js?t=${t.name.length}-${Date.now()}`)).default;
-  const entries = await sitemap();
-
-  assert.ok(entries.some((e) => e.url === 'https://vyoma.org/'), 'static routes must still be present');
-  assert.equal(entries.filter((e) => e.url.startsWith('https://vyoma.org/donate/')).length, 0, 'scheme entries omitted, not fabricated');
-  assert.equal(entries.filter((e) => e.url.startsWith('https://vyoma.org/blog/')).length, 0, 'blog entries omitted, not fabricated');
+test('network failure never publishes a partial list of active content', async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' });
+  global.fetch = async () => { throw new Error('offline'); };
+  await assert.rejects((await import('./sitemap.js')).default(), (err) => err.networkError === true);
 });
 
-// Task 7R.1 — the opposite case: a real, reachable backend that returns a
-// genuine server error (not a network-level failure) must still surface as
-// an error, exactly like the pre-existing "intended static fallback" test
-// for contentService.js -- a broad catch here must never hide a real
-// programming/backend error behind a silently-incomplete sitemap.
 test('unexpected programming error (reachable backend, real 500 response): re-thrown, never silently swallowed', async (t) => {
   setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1' });
   global.fetch = async () => ({
@@ -125,4 +102,45 @@ test('unexpected programming error (reachable backend, real 500 response): re-th
     assert.equal(err.networkError, undefined, 'a real HTTP error response must never be mistaken for a network failure');
     return true;
   });
+});
+
+test('all public routes are accounted for and live changes work beyond the first 50 posts', async () => {
+  setEnv({ NODE_ENV: 'production', NEXT_PUBLIC_API_BASE_URL: 'https://api.vyoma.org/api/v1', DRAFT_MODE_SECRET: 'test' });
+  const { setMockDraftModeEnabled } = await import('../lib/testSupport/mockNextHeaders.mjs');
+  const sitemap = (await import('./sitemap.js')).default;
+  const posts = Array.from({ length: 51 }, (_, n) => ({ slug: 'post-' + n }));
+  const schemes = [{ slug: 'school' }];
+  global.fetch = async (address) => {
+    const url = new URL(address);
+    assert.equal(url.searchParams.has('previewSecret'), false);
+    const page = Number(url.searchParams.get('page'));
+    const payload = page
+      ? { data: posts.slice((page - 1) * 50, page * 50), meta: { page, limit: 50, total: posts.length } }
+      : { data: schemes };
+    return { ok: true, status: 200, json: async () => ({ success: true, ...payload }) };
+  };
+  setMockDraftModeEnabled(true);
+  try {
+    const paths = async () => (await sitemap()).map(e => new URL(e.url).pathname);
+    const before = await paths();
+    const excluded = ['/people', '/credibility/audit-reports', '/donate/online', '/media/resources', '/search'];
+    const routes = fs.readdirSync(path.join(__dirname, '(public)'), { recursive: true })
+      .map(f => f.split(path.sep).join('/'))
+      .filter(f => /(^|\/)page\.js$/.test(f) && !f.includes('['))
+      .map(f => '/' + f.replace(/\/?page\.js$/, ''))
+      .filter(route => !excluded.includes(route));
+    assert.deepEqual(before.filter(u => !/^\/(donate|blog)\//.test(u)).sort(), routes.sort());
+    assert.ok(before.includes('/blog/post-50') && before.includes('/donate/school'));
+    posts.shift();
+    schemes.splice(0, 1, { slug: 'library' });
+    const next = await paths();
+    assert.ok(!next.includes('/blog/post-0') && !next.includes('/donate/school'));
+    assert.ok(next.includes('/donate/library'));
+    posts.push({ slug: 'post-51' });
+    assert.ok((await paths()).includes('/blog/post-51'));
+    posts.push({ slug: 'post-51' });
+    await assert.rejects(paths(), /Duplicate/);
+  } finally {
+    setMockDraftModeEnabled(false);
+  }
 });

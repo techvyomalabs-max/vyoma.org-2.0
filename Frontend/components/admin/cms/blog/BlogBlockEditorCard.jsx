@@ -1,6 +1,7 @@
 'use client';
 
 import { BLOG_BLOCK_CATALOG } from '@/lib/blogBuilder.mjs';
+import { looksLikeTrustedImageHost } from '@/lib/blogImageHost.mjs';
 import { ImageField } from '@/components/admin/ui/ImageField';
 import { RichTextEditor } from './RichTextEditor';
 
@@ -155,6 +156,11 @@ export function BlogBlockEditorCard({
                   placeholder="https://..."
                   className={inputCls}
                 />
+                {block.src?.trim() && !looksLikeTrustedImageHost(block.src.trim()) && (
+                  <p className="mt-1 font-sans text-xs text-red-600">
+                    This image host isn&apos;t on the trusted list — upload it via Media Library above so it isn&apos;t stripped when saved.
+                  </p>
+                )}
               </div>
             </div>
           )}

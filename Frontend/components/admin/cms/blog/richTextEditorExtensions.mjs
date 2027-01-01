@@ -108,6 +108,10 @@ const WordPressTextAlign = TextAlign.extend({
 
 export const blogEditorExtensions = [
   StarterKit.configure({
+    // Link and Underline are registered explicitly right below, so disable
+    // StarterKit v3's bundled copies to avoid duplicate extension names.
+    link: false,
+    underline: false,
     // Level 1 preserves the 3 real posts that use <h1> in their body (the
     // post's own title field is separate and unaffected). Level 6
     // preserves the one real post using <h6> as a small in-table label.

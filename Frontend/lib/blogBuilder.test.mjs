@@ -118,3 +118,33 @@ test('parseHtmlToBlocks handles empty input safely and preserves existing rich W
   assert.match(recompiled, /Col1/);
   assert.match(recompiled, /Follow up text/);
 });
+
+test('parseHtmlToBlocks preserves images, links, highlights, and subheadings inside rich tables/quotes/headings without structural loss', async () => {
+  const fs = await import('node:fs');
+  const postsPath = path.join(__dirname, '..', '..', 'Backend', 'src', 'modules', 'blog', '__fixtures__', 'realPostBodies.json');
+  const posts = JSON.parse(fs.readFileSync(postsPath, 'utf8'));
+  const structuralTags = ['table', 'tr', 'td', 'img', 'h1', 'h2', 'h3', 'h4', 'h6', 'hr', 'sup', 'u', 'ins', 'mark', 'figure', 'div', 'blockquote', 'ul', 'ol', 'li', 'a'];
+  const countTags = (html) => {
+    const out = {};
+    for (const tag of structuralTags) {
+      const m = html.match(new RegExp(`<${tag}(?:\\s|>|\\/)`, 'gi'));
+      if (m?.length) out[tag] = m.length;
+    }
+    return out;
+  };
+
+  for (const post of posts) {
+    const sanIn = sanitizeBlogBody(post.body);
+    const before = countTags(sanIn);
+    const blocks = parseHtmlToBlocks(sanIn);
+    const compiled = compileBlocksToHtml(blocks);
+    const sanOut = sanitizeBlogBody(compiled);
+    const after = countTags(sanOut);
+    for (const [tag, count] of Object.entries(before)) {
+      assert.ok(
+        (after[tag] || 0) >= count,
+        `${post.slug}: tag <${tag}> dropped from ${count} to ${after[tag] || 0} across parseHtmlToBlocks -> compileBlocksToHtml`
+      );
+    }
+  }
+});

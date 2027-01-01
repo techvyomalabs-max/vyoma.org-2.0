@@ -345,6 +345,12 @@ function pushOrMergeRichText(blocks, chunk) {
   }
 }
 
+// Tags whose structure or interactive behavior cannot be represented as plain
+// text inside simplified heading / table / quote builder blocks — chunks
+// containing any of these stay as rich_text blocks so images, links,
+// highlights, and nested structures are never silently stripped on load/save.
+const RICH_INLINE_OR_NESTED_RE = /<(?:img|a|mark|u|sup|ins|h[1-6]|ul|ol|div|blockquote|table)\b/i;
+
 export function parseHtmlToBlocks(html) {
   const chunks = splitTopLevelHtmlChunks(html);
   if (!chunks.length) return [];
@@ -360,9 +366,9 @@ export function parseHtmlToBlocks(html) {
       continue;
     }
 
-    // 2. Headings h2/h3/h4 (without inner links/images — complex headings stay rich_text or strip cleanly)
+    // 2. Headings h2/h3/h4 (without inner links/images/marks/underlines — complex headings stay rich_text)
     const headingMatch = chunk.match(/^<(h[234])([^>]*)>([\s\S]*?)<\/\1>$/i);
-    if (headingMatch && !/<(?!strong\b|b\b|em\b|i\b|mark\b|u\b|\/)/i.test(headingMatch[3])) {
+    if (headingMatch && !/<(?!strong\b|b\b|em\b|i\b|\/(?:strong|b|em|i)\b)/i.test(headingMatch[3])) {
       const level = headingMatch[1].toLowerCase();
       const attrs = headingMatch[2] || '';
       const align = /has-text-align-center/i.test(attrs)
@@ -377,8 +383,11 @@ export function parseHtmlToBlocks(html) {
       }
     }
 
-    // 3. Table inside <figure> or standalone <table>
-    if (/^<(?:figure\b[^>]*>\s*)?<table\b/i.test(chunk)) {
+    // 3. Plain-text table inside <figure> or standalone <table> (tables with images, links, marks, etc. stay rich_text)
+    if (
+      /^<(?:figure\b[^>]*>\s*)?<table\b/i.test(chunk) &&
+      !RICH_INLINE_OR_NESTED_RE.test(chunk.replace(/<\/?table\b[^>]*>/gi, ''))
+    ) {
       const rows = [];
       const trRe = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
       let trM;
@@ -418,9 +427,9 @@ export function parseHtmlToBlocks(html) {
       }
     }
 
-    // 5. Simple blockquote
+    // 5. Simple blockquote (blockquotes with inner links, images, or rich markup stay rich_text)
     const quoteMatch = chunk.match(/^<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>$/i);
-    if (quoteMatch) {
+    if (quoteMatch && !RICH_INLINE_OR_NESTED_RE.test(quoteMatch[1])) {
       const inner = quoteMatch[1].trim();
       const citeMatch = inner.match(/<p\b[^>]*>\s*<strong>—\s*([\s\S]*?)<\/strong>\s*<\/p>\s*$/i);
       const citation = citeMatch ? stripTags(citeMatch[1]) : '';

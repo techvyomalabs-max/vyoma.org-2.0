@@ -414,7 +414,7 @@ export default async function VolunteerPage() {
                     </div>
                     <div className="flex flex-1 flex-col justify-center p-5 pt-2 text-left sm:p-0">
                       {(v.role || text.spotlightBadge) && (
-                        <span className="mb-2 inline-block self-start rounded-lg border border-vyoma-blue/12 bg-sky-tint px-2.5 py-1 font-sans text-[10px] font-bold uppercase leading-snug tracking-eyebrow text-teal">
+                        <span className="mb-2 inline-block self-start rounded-lg border border-vyoma-blue/12 bg-sky-tint px-2.5 py-1 font-sans text-tiny font-bold uppercase leading-snug tracking-eyebrow text-teal">
                           {v.role || text.spotlightBadge}
                         </span>
                       )}

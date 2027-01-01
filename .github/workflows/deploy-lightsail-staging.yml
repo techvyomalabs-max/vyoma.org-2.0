@@ -1,0 +1,60 @@
+name: Deploy Staging to Lightsail
+
+# Same flow as deploy-lightsail.yml (production), for the separate STAGING
+# server (staging.vyoma.org / api.staging.vyoma.org): every merge to the
+# Staging branch is deployed over SSH -- but only after this repo's CI
+# workflow has PASSED for that exact commit, and through
+# deploy/lightsail/deploy.sh (new release folder, database backup, health
+# checks, automatic rollback).
+#
+# Uses its own LIGHTSAIL_STAGING_* secrets and its own deploy key, so it can
+# never reach the production server. Until those secrets are added, the job
+# is skipped with a notice. See deploy/lightsail/README.md, "Staging server".
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [Staging]
+
+permissions:
+  contents: read
+
+# One staging deploy at a time; independent of production deploys.
+concurrency:
+  group: lightsail-deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy Staging to Lightsail
+    # Only for a successful CI run triggered by a push to Staging (a merge),
+    # never for pull-request CI runs.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'Staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check deploy secrets
+        id: secrets
+        env:
+          HOST: ${{ secrets.LIGHTSAIL_STAGING_IP }}
+          KEY: ${{ secrets.LIGHTSAIL_STAGING_SSH_KEY }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ]; then
+            echo "::notice title=Staging deploy skipped::LIGHTSAIL_STAGING_IP / LIGHTSAIL_STAGING_SSH_KEY secrets are not set yet (deploy/lightsail/README.md, 'Staging server')."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy ${{ github.event.workflow_run.head_sha }}
+        if: steps.secrets.outputs.ready == 'true'
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.LIGHTSAIL_STAGING_IP }}
+          username: ${{ secrets.LIGHTSAIL_STAGING_USER }}
+          key: ${{ secrets.LIGHTSAIL_STAGING_SSH_KEY }}
+          fingerprint: ${{ secrets.LIGHTSAIL_STAGING_HOST_FINGERPRINT }}
+          command_timeout: 40m
+          # ci-deploy.sh on the staging server reads this as $SSH_ORIGINAL_COMMAND.
+          script: deploy ${{ github.event.workflow_run.head_sha }} ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

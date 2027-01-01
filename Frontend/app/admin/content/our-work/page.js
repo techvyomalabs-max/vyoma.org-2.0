@@ -15,10 +15,11 @@ function SchoolsForm({ value, onChange }) {
       value={value}
       onChange={onChange}
       labelKey="name"
-      newItemTemplate={{ name: '', tag: '', body: '', active: true }}
+      newItemTemplate={{ name: '', tag: '', sanskritName: '', body: '', active: true }}
       fields={[
         { key: 'name', type: 'text', label: 'School name' },
-        { key: 'tag', type: 'text', label: 'Short tag' },
+        { key: 'tag', type: 'text', label: 'Short code (e.g. SOL)' },
+        { key: 'sanskritName', type: 'text', label: 'Samskrita Vibhāga name' },
         { key: 'body', type: 'textarea', label: 'Description' },
       ]}
     />

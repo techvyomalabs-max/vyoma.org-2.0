@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = pageMetadata({
   path: '/join-us/csr-projects',
   title: 'CSR Projects',
-  description: "Partner with Vyoma on measurable CSR impact in Sanskrit education and India's knowledge systems.",
+  description: "Vyoma CSR Projects (MCA Registration No. CSR00025464) supporting Sanskrit education and Indian Knowledge Systems.",
 });
 
 export default async function CsrProjectsPage() {

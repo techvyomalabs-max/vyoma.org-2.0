@@ -228,9 +228,9 @@ export function CareersBoard({ roles: rolesInput, text = CAREERS_TEXT_DEFAULTS }
             </div>
           ) : (
             <div className="flex flex-col gap-3">
-              {roles.map((r) => (
+              {roles.map((r, idx) => (
                 <article
-                  key={r.title}
+                  key={`${r.title}-${r.dept || ''}-${idx}`}
                   className="group relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-vyoma-blue/35 hover:shadow-card sm:flex-row sm:items-center sm:px-6 sm:py-4"
                 >
                   <div

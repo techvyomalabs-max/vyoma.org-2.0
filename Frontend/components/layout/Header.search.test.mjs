@@ -282,3 +282,50 @@ test('no Stage 1-4 search module, Atlas, payment, donation, or FCRA code is refe
   assert.ok(!source.includes('Razorpay'));
   assert.ok(!source.includes('mongodb'));
 });
+
+// Search query synchronization: suggestions fetched for an earlier keyword
+// must never drive the dropdown (results, typo notice, "View all" target)
+// while the newly typed keyword's suggestions are still loading.
+function activeSuggestFn() {
+  const m = source.match(/const activeSuggest = ([^;]+);/);
+  assert.ok(m, 'activeSuggest derivation not found in SearchBox()');
+  return new Function('trimmed', 'suggest', `return ${m[1]};`);
+}
+
+test('suggestions are only used when they were fetched for the keyword currently typed', () => {
+  const pick = activeSuggestFn();
+  const stale = { forQuery: 'festivals', correctedTo: 'festival', total: 3, results: [{ href: '/a' }] };
+  assert.equal(pick('bhishma', stale), null);
+  const fresh = { forQuery: 'bhishma', correctedTo: null, total: 1, results: [{ href: '/b' }] };
+  assert.equal(pick('bhishma', fresh), fresh);
+  assert.equal(pick('bhishma', null), null);
+});
+
+test('with an empty keyword the quick-guide payload is still shown', () => {
+  const pick = activeSuggestFn();
+  const guide = { results: [], suggestions: ['Donate'] };
+  assert.equal(pick('', guide), guide);
+});
+
+test('each fetched suggestion payload is tagged with the keyword it was fetched for', () => {
+  assert.match(source, /setSuggest\(\{ \.\.\.data, forQuery: trimmed \}\)/);
+});
+
+test('the dropdown render reads only activeSuggest, so a stale keyword can never reach "View all results"', () => {
+  const start = source.indexOf('const activeSuggest =');
+  const end = source.indexOf('\nfunction ', start);
+  const render = source.slice(source.indexOf('\n', start), end === -1 ? undefined : end);
+  assert.doesNotMatch(render, /\bsuggest(\?)?\./);
+  assert.match(render, /runSuggestedQuery\(activeSuggest\?\.correctedTo \|\| trimmed\)/);
+});
+
+test('mobile menu panel reserves bottom space for the fixed quick-actions bar and safe area, so the search controls are never covered', () => {
+  const panel = source.match(/className="(absolute inset-x-0 top-0 [^"]*overflow-y-auto[^"]*)"/);
+  assert.ok(panel, 'mobile menu scroll container not found');
+  const cls = panel[1].split(/\s+/);
+  assert.ok(cls.includes('pb-[calc(6rem+env(safe-area-inset-bottom))]'), 'below md the panel clears the 70px bar plus the safe-area inset');
+  assert.ok(cls.includes('md:pb-8'), 'tablet and wider keep the original bottom padding (no bar there)');
+  assert.ok(cls.includes('max-h-screen') && cls.includes('supports-[height:100dvh]:max-h-dvh'), 'panel height follows the visible viewport where supported');
+  assert.ok(cls.includes('overflow-y-auto'), 'panel stays scrollable');
+  assert.ok(cls.includes('scroll-pb-[calc(6rem+env(safe-area-inset-bottom))]') && cls.includes('md:scroll-pb-0'), 'focus and scroll-into-view stop above the bar on mobile only');
+});

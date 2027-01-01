@@ -19,7 +19,7 @@ import { isPlainObject, pageTextFieldValue, resolvePageText, validatePageText } 
 export const IMPACT_PAGE_TEXT_DEFAULTS = Object.freeze({
   eyebrow: 'Impact',
   heading: 'Measurable impact, timeless roots.',
-  intro: 'Open reporting on the people and hours we invest, what we build, and the lives transformed across Sanskrit and IKS.',
+  intro: 'Open reporting on the people and hours we dedicate, what we build, and the lives transformed across Sanskrit and IKS.',
   donateLabel: 'Support this work',
   exploreLabel: 'Explore metrics',
 });
@@ -36,7 +36,7 @@ export const HEADING_SECTIONS = Object.freeze(['IMPACT', 'INPUT', 'EVENTS', 'OUT
 
 export const DEFAULT_SECTION_HEADINGS = Object.freeze({
   IMPACT: Object.freeze({ eyebrow: 'Impact', title: 'Reach at scale' }),
-  INPUT: Object.freeze({ eyebrow: 'Input', title: 'What we invest' }),
+  INPUT: Object.freeze({ eyebrow: 'Input', title: 'What we dedicate' }),
   EVENTS: Object.freeze({ eyebrow: 'Events / Talks', title: 'Events / Talks' }),
   OUTPUT: Object.freeze({ eyebrow: 'Output Achieved', title: "What we've built" }),
 });
@@ -44,8 +44,8 @@ export const DEFAULT_SECTION_HEADINGS = Object.freeze({
 // The admin tab in which each section's heading is edited (for messages).
 const HEADING_TABS = Object.freeze({
   IMPACT: 'Reach at scale',
-  INPUT: 'What we invest',
-  EVENTS: 'What we invest',
+  INPUT: 'What we dedicate',
+  EVENTS: 'What we dedicate',
   OUTPUT: "What we've built",
 });
 

@@ -243,23 +243,37 @@ export function WhereIksExplorer({ series, categories, categoryMeta = {}, rows }
   return (
     <div className="space-y-6">
       {/* Global O-MANTRI Keyword Search + Filter Keywords Card */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] border-t-[3px] border-t-vyoma-blue bg-white p-5 shadow-card sm:p-6">
+      <div className="overflow-hidden rounded-2xl border border-vyoma-blue/12 bg-white shadow-[0_6px_24px_-10px_rgba(15,47,87,0.14)]">
+        <div aria-hidden="true" className="h-1 w-full bg-gradient-to-r from-vyoma-blue via-teal to-amber-gold" />
+        <div className="p-5 sm:p-6">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_290px] md:items-end">
           <div>
             <label htmlFor="omantri-global-search" className="mb-1.5 block font-sans text-xs font-bold uppercase tracking-wider text-vyoma-blue-deep">
               Search O-MANTRI Resources
             </label>
             <div className="relative">
-              <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-vyoma-blue/70">
-                🔍
-              </span>
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-vyoma-blue/70"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
               <input
                 id="omantri-global-search"
                 type="search"
                 value={globalQuery}
                 onChange={(e) => setGlobalQuery(e.target.value)}
-                placeholder="Search topics, domains, or website addresses"
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-sky-tint/35 py-2.5 pl-10 pr-4 font-sans text-sm text-charcoal placeholder:text-charcoal/45 focus:border-vyoma-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-vyoma-blue/20"
+                placeholder="Search topics, domains, or links…"
+                className="w-full rounded-xl border border-vyoma-blue/15 bg-sky-tint/35 py-2.5 pl-10 pr-4 font-sans text-sm text-charcoal placeholder:text-charcoal/45 focus:border-vyoma-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-vyoma-blue/20"
               />
             </div>
           </div>
@@ -271,7 +285,7 @@ export function WhereIksExplorer({ series, categories, categoryMeta = {}, rows }
               id="omantri-filter-keywords"
               value={selectedKeyword}
               onChange={(e) => setSelectedKeyword(e.target.value)}
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-sky-tint/35 px-3.5 py-2.5 font-sans text-sm text-charcoal focus:border-vyoma-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-vyoma-blue/20"
+              className="w-full rounded-xl border border-vyoma-blue/15 bg-sky-tint/35 px-3.5 py-2.5 font-sans text-sm text-charcoal focus:border-vyoma-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-vyoma-blue/20"
             >
               <option value="">All Keywords</option>
               {catalog.keywords.map((kw) => (
@@ -333,14 +347,17 @@ export function WhereIksExplorer({ series, categories, categoryMeta = {}, rows }
             )}
           </div>
         )}
+        </div>
       </div>
 
       {/* Main 2-Tier Series & Category Explorer */}
-      <div id="omantri-directory-tabs" className="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 shadow-hover sm:p-7">
+      <div id="omantri-directory-tabs" className="overflow-hidden rounded-2xl border border-vyoma-blue/12 bg-white shadow-[0_8px_28px_-10px_rgba(15,47,87,0.14)]">
+        <div aria-hidden="true" className="h-1 w-full bg-gradient-to-r from-vyoma-blue via-teal to-amber-gold" />
+        <div className="p-4 sm:p-6">
         <div
           role="tablist"
           aria-label="Series"
-          className="mb-4 flex flex-wrap gap-2 rounded-xl border border-[var(--border-subtle)] bg-sky-tint/70 p-1.5"
+          className="mb-4 grid grid-cols-1 gap-2 rounded-xl border border-vyoma-blue/12 bg-sky-tint/70 p-1.5 sm:flex sm:flex-wrap"
         >
           {safeSeries.map((s) => {
             const active = s.key === activeSeries?.key;
@@ -357,10 +374,10 @@ export function WhereIksExplorer({ series, categories, categoryMeta = {}, rows }
                   setSearch('');
                   setPage(1);
                 }}
-                className={`rounded-lg px-4 py-2.5 font-sans text-sm font-bold transition-all duration-[var(--duration-fast)] ${
+                className={`cursor-pointer rounded-lg px-4 py-2.5 text-left font-sans text-sm font-bold transition-all duration-[var(--duration-fast)] sm:text-center ${
                   active
-                    ? 'bg-vyoma-blue text-white shadow-sm'
-                    : 'bg-white/80 text-vyoma-blue-deep hover:bg-white hover:text-vyoma-blue'
+                    ? 'bg-vyoma-blue !text-white shadow-sm'
+                    : 'bg-white/85 text-vyoma-blue-deep hover:bg-white hover:text-vyoma-blue'
                 }`}
               >
                 {s.label}
@@ -370,12 +387,12 @@ export function WhereIksExplorer({ series, categories, categoryMeta = {}, rows }
         </div>
 
         {activeSeries?.description && (
-          <p className="mb-5 rounded-xl border border-vyoma-blue/15 bg-gradient-to-r from-sky-mist/55 to-white px-4 py-3 font-sans text-sm leading-relaxed text-charcoal/85 sm:text-[15px]">
+          <p className="mb-4 rounded-xl border border-vyoma-blue/15 bg-gradient-to-r from-sky-mist/55 to-white px-4 py-3 font-sans text-sm leading-relaxed text-charcoal/85 sm:text-[15px]">
             {activeSeries.description}
           </p>
         )}
 
-        <div className="mb-5 flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-4">
+        <div className="mb-5 flex flex-wrap gap-1.5 border-b border-[var(--border-subtle)] pb-4">
           {availableCategoriesForSeries.map((c) => {
             const active = c === effectiveCategory;
             return (
@@ -387,10 +404,10 @@ export function WhereIksExplorer({ series, categories, categoryMeta = {}, rows }
                   setSearch('');
                   setPage(1);
                 }}
-                className={`rounded-full border px-3.5 py-1.5 font-sans text-caption font-semibold transition-all duration-[var(--duration-fast)] ${
+                className={`cursor-pointer rounded-full border px-3 py-1.5 font-sans text-caption font-semibold transition-all duration-[var(--duration-fast)] ${
                   active
-                    ? 'border-vyoma-blue bg-vyoma-blue text-white shadow-xs'
-                    : 'border-[var(--border-subtle)] bg-sky-tint/70 text-vyoma-blue-deep hover:border-vyoma-blue/40 hover:bg-sky-mist/70'
+                    ? 'border-vyoma-blue bg-vyoma-blue !text-white shadow-xs'
+                    : 'border-vyoma-blue/15 bg-sky-tint/70 text-vyoma-blue-deep hover:border-vyoma-blue/40 hover:bg-sky-mist/70'
                 }`}
               >
                 {c}
@@ -463,7 +480,7 @@ export function WhereIksExplorer({ series, categories, categoryMeta = {}, rows }
                         {group.items.map((r, ri) => (
                           <li key={`${r.link || r.title}-${ri}`} className="font-sans text-sm">
                             {r.link ? (
-                              <a href={r.link} target="_blank" rel="noopener noreferrer" className="break-all font-semibold text-vyoma-blue hover:underline">
+                              <a href={r.link} target="_blank" rel="noopener noreferrer" className="font-semibold text-vyoma-blue [overflow-wrap:anywhere] hover:underline">
                                 {r.title}
                               </a>
                             ) : (
@@ -480,16 +497,16 @@ export function WhereIksExplorer({ series, categories, categoryMeta = {}, rows }
                 </div>
 
                 {/* Desktop grouped TablePress table */}
-                <div className="hidden overflow-x-auto rounded-xl border border-[var(--border-subtle)] shadow-xs md:block">
+                <div className="hidden overflow-x-auto rounded-xl border border-vyoma-blue/15 shadow-xs md:block">
                   <table className="w-full border-collapse font-sans text-sm sm:text-[15px]">
                     <thead>
-                      <tr className="border-b border-[var(--border-subtle)] bg-sky-mist/65 text-left">
+                      <tr className="border-b border-vyoma-blue/15 bg-gradient-to-r from-sky-mist/80 via-sky-tint/60 to-sky-mist/80 text-left">
                         {showTopicCol && (
-                          <th className="min-w-[170px] p-3.5 text-xs font-bold uppercase tracking-wider text-vyoma-blue-deep">
+                          <th className="w-[210px] p-3.5 text-xs font-bold uppercase tracking-wider text-vyoma-blue-deep">
                             {topicColLabel}
                           </th>
                         )}
-                        <th className="min-w-[230px] p-3.5 text-xs font-bold uppercase tracking-wider text-vyoma-blue-deep">
+                        <th className="min-w-[240px] p-3.5 text-xs font-bold uppercase tracking-wider text-vyoma-blue-deep">
                           {linkColLabel}
                         </th>
                         {showDescCol && (
@@ -505,25 +522,35 @@ export function WhereIksExplorer({ series, categories, categoryMeta = {}, rows }
                           <tr
                             key={`${r.link || r.title}-${gi}-${ri}`}
                             className={`border-t border-[var(--border-subtle)] align-top transition-colors hover:bg-sky-mist/35 ${
-                              gi % 2 === 1 ? 'bg-sky-tint/25' : 'bg-white'
+                              gi % 2 === 1 ? 'bg-sky-tint/20' : 'bg-white'
                             }`}
                           >
-                            {showTopicCol && (
-                              <td className="p-3.5 font-semibold text-vyoma-blue-deep">
-                                {ri === 0 ? group.topic : ''}
+                            {showTopicCol && ri === 0 && (
+                              <td
+                                rowSpan={group.items.length}
+                                className="border-r border-[var(--border-subtle)]/70 bg-sky-tint/25 p-3.5 align-top font-semibold text-vyoma-blue-deep"
+                              >
+                                {group.topic ? (
+                                  <span className="inline-block rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-vyoma-blue-deep shadow-2xs ring-1 ring-vyoma-blue/12">
+                                    {group.topic}
+                                  </span>
+                                ) : (
+                                  ''
+                                )}
                               </td>
                             )}
                             <td className="p-3.5">
                               {r.link ? (
-                                <a href={r.link} target="_blank" rel="noopener noreferrer" className="break-all font-medium text-vyoma-blue hover:underline">
-                                  {r.title}
+                                <a href={r.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-baseline gap-1 font-medium text-vyoma-blue [overflow-wrap:anywhere] hover:underline">
+                                  <span>{r.title}</span>
+                                  <span aria-hidden="true" className="shrink-0 text-xs opacity-65">↗</span>
                                 </a>
                               ) : (
                                 <span className="font-medium text-charcoal/90">{r.title}</span>
                               )}
                             </td>
                             {showDescCol && (
-                              <td className="p-3.5 text-charcoal/85">{r.desc || ''}</td>
+                              <td className="p-3.5 leading-relaxed text-charcoal/85">{r.desc || ''}</td>
                             )}
                           </tr>
                         ))
@@ -544,7 +571,7 @@ export function WhereIksExplorer({ series, categories, categoryMeta = {}, rows }
                   type="button"
                   onClick={() => setPage(currentPage - 1)}
                   disabled={currentPage <= 1}
-                  className="rounded-md border border-[var(--border-subtle)] bg-white px-3 py-1.5 font-sans text-sm font-semibold text-vyoma-blue disabled:opacity-40"
+                  className="cursor-pointer rounded-full border border-vyoma-blue/20 bg-white px-3.5 py-1.5 font-sans text-xs font-semibold text-vyoma-blue transition-colors hover:bg-sky-tint disabled:cursor-default disabled:opacity-40"
                 >
                   Previous
                 </button>
@@ -554,10 +581,10 @@ export function WhereIksExplorer({ series, categories, categoryMeta = {}, rows }
                     type="button"
                     onClick={() => setPage(n)}
                     aria-current={n === currentPage ? 'page' : undefined}
-                    className={`rounded-md border px-3 py-1.5 font-sans text-sm font-semibold ${
+                    className={`cursor-pointer rounded-full border px-3 py-1 font-sans text-xs font-semibold transition-colors ${
                       n === currentPage
-                        ? 'border-vyoma-blue bg-vyoma-blue text-white'
-                        : 'border-[var(--border-subtle)] bg-white text-charcoal'
+                        ? 'border-vyoma-blue bg-vyoma-blue !text-white shadow-xs'
+                        : 'border-vyoma-blue/15 bg-white text-charcoal hover:bg-sky-tint'
                     }`}
                   >
                     {n}
@@ -567,7 +594,7 @@ export function WhereIksExplorer({ series, categories, categoryMeta = {}, rows }
                   type="button"
                   onClick={() => setPage(currentPage + 1)}
                   disabled={currentPage >= totalPages}
-                  className="rounded-md border border-[var(--border-subtle)] bg-white px-3 py-1.5 font-sans text-sm font-semibold text-vyoma-blue disabled:opacity-40"
+                  className="cursor-pointer rounded-full border border-vyoma-blue/20 bg-white px-3.5 py-1.5 font-sans text-xs font-semibold text-vyoma-blue transition-colors hover:bg-sky-tint disabled:cursor-default disabled:opacity-40"
                 >
                   Next
                 </button>
@@ -575,6 +602,7 @@ export function WhereIksExplorer({ series, categories, categoryMeta = {}, rows }
             )}
           </>
         )}
+        </div>
       </div>
     </div>
   );

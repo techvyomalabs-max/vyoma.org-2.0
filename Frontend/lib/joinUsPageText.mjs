@@ -243,22 +243,22 @@ export const VOLUNTEER_HIGHLIGHTS_DEFAULT = Object.freeze([
 
 export const CSR_TEXT_DEFAULTS = Object.freeze({
   pageTitle: 'CSR Projects',
-  intro: "Partner with Vyoma on measurable CSR impact in Sanskrit education and India's knowledge systems.",
+  intro: 'We have registered for undertaking CSR activities in Sanskrit education and Indian Knowledge Systems.',
   registrationBadge: 'CSR-registered with MCA · Registration No. CSR00025464',
-  mandatesBadge: '14 Mandates',
+  mandatesBadge: 'CSR 2026 – 2027',
   mandatesText:
-    'Fourteen ways to partner — from a flagship infrastructure project to focused education and heritage initiatives. Each is open for full or matching-grant CSR support.',
-  partnerButton: 'Partner on this',
-  enquiryHeading: 'Partner Enquiry',
+    'Explore Vyoma’s listed CSR initiatives across education, heritage preservation, research, and institutional infrastructure.',
+  partnerButton: 'Enquire',
+  enquiryHeading: 'Kindly share your details, we will get in touch with you',
   submitLabel: 'Submit',
 });
 export const CSR_TEXT_FIELDS = [
   f('pageTitle', 'Page heading', { required: true, maxLength: 120 }),
   f('intro', 'Introduction', { multiline: true, maxLength: 300 }),
   f('registrationBadge', 'Registration badge', { maxLength: 120, hint: 'Shown under the introduction. Empty = no badge.' }),
-  f('mandatesBadge', 'Mandates banner: badge', { maxLength: 60 }),
-  f('mandatesText', 'Mandates banner: text', { multiline: true, maxLength: 400, hint: 'Leave the badge and the text empty to hide the banner.' }),
-  f('partnerButton', '"Partner on this" button text (flagship and project cards)', { required: true, maxLength: 40 }),
+  f('mandatesBadge', 'Summary banner: badge', { maxLength: 60 }),
+  f('mandatesText', 'Summary banner: text', { multiline: true, maxLength: 400, hint: 'Leave the badge and the text empty to hide the banner.' }),
+  f('partnerButton', '"Enquire" button text (mission project and project rows)', { required: true, maxLength: 40 }),
   f('enquiryHeading', 'Enquiry form heading', { maxLength: 120 }),
   f('submitLabel', 'Enquiry form submit button text', { required: true, maxLength: 40 }),
 ];
@@ -266,9 +266,9 @@ export const CSR_TEXT_FIELDS = [
 export const CSR_FLAGSHIP_DEFAULTS = Object.freeze({
   name: 'SSS Experience Center – Vyoma HQ',
   category: 'Building Infrastructure / CAPEX',
-  cost: '₹15 Crores (excluding land)',
-  body: 'A unique Sanskrit hub with classrooms, e-learning spaces, library, recording studio, auditorium, meeting rooms, and a research centre.',
-  imageCaption: 'Experience Center render',
+  cost: 'Estimated cost: Rs 15.00 Crores (Excluding Land Cost)',
+  body: 'Samskrita, Samskriti, and Samskara experience centre — a unique Sanskrit hub with classrooms, e-learning spaces, library, recording studio, auditorium, meeting rooms, and a research centre.',
+  imageCaption: '',
 });
 export const CSR_FLAGSHIP_FIELDS = [
   f('name', 'Project name', {

@@ -15,7 +15,7 @@
 // label, matched case-, space- and dash-insensitively, which reproduces the
 // widget exactly as it was designed.
 
-export const METRIC_SECTIONS = Object.freeze({ INPUT: 'What we invest', IMPACT: 'Reach at scale' });
+export const METRIC_SECTIONS = Object.freeze({ INPUT: 'What we dedicate', IMPACT: 'Reach at scale' });
 
 export const DEFAULT_HEADING = 'The people & work behind Vyoma';
 export const MAX_HEADING_LENGTH = 160;

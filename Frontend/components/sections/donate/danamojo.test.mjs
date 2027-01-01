@@ -43,6 +43,10 @@ test('the widget uses DanaMojo\'s own script and container attributes from the d
 
 test('the widget can only initialise on a fresh page load, so a second mount in the same tab reloads the page', () => {
   assert.match(widget, /if \(window\[LOADED_FLAG\]\) \{\s*window\.location\.reload\(\);/);
+  // Defers script injection via setTimeout(..., 0) cleared on cleanup so React
+  // StrictMode double-effect in dev never injects twice or triggers a reload loop.
+  assert.match(widget, /const initTimer = setTimeout\(/);
+  assert.match(widget, /clearTimeout\(initTimer\)/);
 });
 
 test('a widget that never renders shows a fallback with the bank-transfer option, after DanaMojo\'s own 20s', () => {

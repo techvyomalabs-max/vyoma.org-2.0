@@ -49,11 +49,11 @@ const metricsWithSubtitle = (section) =>
 const ReachAtScaleForm = metricsWithSubtitle('IMPACT');
 const WhatWeBuiltForm = metricsWithSubtitle('OUTPUT');
 
-// "What we invest" also holds the Events / Talks metrics (Release Functions,
+// "What we dedicate" also holds the Events / Talks metrics (Release Functions,
 // Sanskrit Camps, Talks & Lectures, Workshops), which the website shows in a
 // separate "Events / Talks" section (lib/impactMetricsFormat.mjs). That
 // section's eyebrow and heading are edited here.
-function WhatWeInvestForm({ value, onChange, data, onSectionChange }) {
+function WhatWeDedicateForm({ value, onChange, data, onSectionChange }) {
   return (
     <>
       <SectionHeadingFields section="INPUT" data={data} onSectionChange={onSectionChange} />
@@ -103,7 +103,7 @@ const SECTIONS = [
     Form: ImpactOverviewForm,
   },
   { key: 'IMPACT', label: 'Reach at scale', description: 'Section eyebrow, heading and subtitle, and the top-line impact metrics.', publicPath: '/impact', Form: ReachAtScaleForm },
-  { key: 'INPUT', label: 'What we invest', description: 'Section eyebrow, heading and subtitle, the Events / Talks heading, and input metrics.', publicPath: '/impact', Form: WhatWeInvestForm },
+  { key: 'INPUT', label: 'What we dedicate', description: 'Section eyebrow, heading and subtitle, the Events / Talks heading, and input metrics.', publicPath: '/impact', Form: WhatWeDedicateForm },
   { key: 'OUTPUT', label: "What we've built", description: 'Section eyebrow, heading and subtitle, and output metrics.', publicPath: '/impact', Form: WhatWeBuiltForm },
   {
     key: 'CTA_STRIPS',

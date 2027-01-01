@@ -110,7 +110,7 @@ test('deleted linked metric: left out publicly and refused by validation; never 
   const r = resolveImpactOverview(deleted);
   assert.equal(r.bars.find((b) => b.slot === 'workshops').ok, false);
   assert.equal(r.bars.filter((b) => b.ok).length, 4);
-  assert.match(validateImpactOverview(deleted), /"Workshops" is linked to a metric that no longer exists in "What we invest"/);
+  assert.match(validateImpactOverview(deleted), /"Workshops" is linked to a metric that no longer exists in "What we dedicate"/);
   // A new metric with the same label is NOT silently adopted.
   const readded = { ...deleted, INPUT: [...deleted.INPUT, { value: '30', label: 'Workshops', active: true }] };
   assert.equal(resolveImpactOverview(readded).bars.find((b) => b.slot === 'workshops').ok, false);

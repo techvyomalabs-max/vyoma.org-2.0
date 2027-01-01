@@ -55,7 +55,7 @@ export const SEARCH_REGISTRY = [
   { path: '/join-us', title: 'Join Us', description: "Whether you give your time, your skills, your company's support, or your career, there is a place for you in Vyoma's work." },
   { path: '/join-us/careers', title: 'Careers', description: 'Would you like to work with a purpose-driven team building free Sanskrit education at scale? Explore our open roles.' },
   { path: '/join-us/corpus-fund', title: 'Corpus Fund', description: "Vyoma's vision is to enable personal transformation in every individual through SSS consciousness (SSS = Samskrita-Samskriti-Samskara)." },
-  { path: '/join-us/csr-projects', title: 'CSR Projects', description: "Partner with Vyoma on measurable CSR impact in Sanskrit education and India's knowledge systems." },
+  { path: '/join-us/csr-projects', title: 'CSR Projects', description: "Vyoma CSR Projects (MCA Registration No. CSR00025464) supporting Sanskrit education and Indian Knowledge Systems." },
   { path: '/join-us/internship', title: 'Internship', description: 'Work on real projects at the meeting point of Sanskrit, Indian Knowledge Systems, education, and technology.' },
   { path: '/people/volunteers', title: 'Volunteer', description: "Begin your seva journey. Vyoma's mission runs on people who give their time and skills, and Sanskrit knowledge is not required." },
   { path: '/media', title: 'Media', description: "How Vyoma's work is seen, shared, and remembered — our writing, our press coverage, and moments from the field." },

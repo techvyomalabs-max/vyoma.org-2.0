@@ -148,7 +148,8 @@ export const CMS_SECTION_OWNERSHIP = deepFreeze({
 export const CMS_CORE_ONLY_SECTIONS = deepFreeze({
   'pages/home': { SEO: 'seo', STATS: 'core-decision', STATS_UPDATED_ON: 'core-decision', CSR: 'csr-pending', COMPLIANCE_STRIP: 'regulatory', HOME_TEXT: 'page-text', ECOSYSTEM_CARDS: 'page-text' },
   'pages/about': { SEO: 'seo', PATRON_TIERS: 'legacy', PATRON_TIER_ROWS: 'legacy', CTA_STRIPS: 'page-text' },
-  'pages/our-work': { SEO: 'seo', CTA_STRIPS: 'page-text' },
+  // The institution's approved Sanskrit name is a leadership decision, not an HR edit.
+  'pages/our-work': { SEO: 'seo', CTA_STRIPS: 'page-text', INSTITUTION_SANSKRIT_NAME: 'core-decision' },
   'pages/impact': { SEO: 'seo', IMPACT: 'proposed-inactive', INPUT: 'core-decision', OUTPUT: 'core-decision', IMPACT_OVERVIEW: 'core-decision', SECTION_SUBTITLES: 'core-decision', IMPACT_PAGE_TEXT: 'page-text', SECTION_HEADINGS: 'page-text', CTA_STRIPS: 'page-text' },
   'pages/credibility': { SEO: 'seo', CREDIBILITY_SECTIONS: 'structural', SOCIAL_IMPACT_ITEMS: 'proposed-inactive', CTA_STRIPS: 'page-text' },
   'pages/join-us': {

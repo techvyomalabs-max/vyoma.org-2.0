@@ -28,9 +28,9 @@ export default async function OurWorkAllPage() {
       <PageHero
         eyebrow="Our Work"
         eyebrowSize="text-[16px]"
-        pill="Provisional — the Seven Schools are under review and may change."
+        pill="व्योम-वाग्विज्ञान-विद्यापीठम् · 7 Schools of Vyoma"
         title="The Seven Schools of Vyoma"
-        body="From phonetics to applied AI, from children's value education to advanced research, each School advances one facet of a living tradition, backed by scholarship and built to reach millions."
+        body="From linguistics to technology, from Bāla Gurukulam to classical śāstras and IKS, each School advances one facet of व्योम-वाग्विज्ञान-विद्यापीठम्."
         maxWidth="max-w-[760px]"
       />
       <SchoolsGrid schools={SCHOOLS} />

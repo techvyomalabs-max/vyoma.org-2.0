@@ -108,7 +108,7 @@ function AwardMediaHeader({ images, title, yearLabel, kindLabel }) {
           type="button"
           onClick={() => setZoomOpen(true)}
           aria-label={`Open and zoom award photo: ${photos[index]?.alt || title}`}
-          className="block h-full w-full cursor-zoom-in transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          className="block h-full w-full cursor-zoom-in transition-transform duration-500 ease-out group-hover/photo:scale-105 motion-reduce:transition-none motion-reduce:group-hover/photo:scale-100"
         >
           <ImagePlaceholder src={photos[index]?.url} alt={photos[index]?.alt || title} shape="rect" caption="Photo" />
         </button>
@@ -239,43 +239,44 @@ export function AwardBlocks({ items }) {
         {/* 3-Column Prestigious Honours Grid */}
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map(({ item, yearLabel, kindLabel }) => (
-            <article
-              key={item.title}
-              className="group flex h-full flex-col overflow-hidden rounded-2xl border border-vyoma-blue/12 bg-white shadow-[0_8px_28px_-10px_rgba(0,51,136,0.12)] transition-all duration-300 ease-[var(--ease-standard)] hover:-translate-y-1.5 hover:border-vyoma-blue/40 hover:shadow-[0_20px_44px_-12px_rgba(0,51,136,0.2)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-            >
-              <div className="p-2.5 pb-0">
-                <AwardMediaHeader
-                  images={[item.image, item.image2]}
-                  title={item.title}
-                  yearLabel={yearLabel}
-                  kindLabel={kindLabel}
-                />
-                <div
-                  aria-hidden="true"
-                  className="mt-2.5 h-[3px] w-full rounded-full bg-gradient-to-r from-vyoma-blue via-teal to-amber-gold opacity-85 transition-opacity duration-300 group-hover:opacity-100"
-                />
-              </div>
-
-              <div className="flex flex-1 flex-col px-5 pb-5 pt-4">
-                <h2 className="font-display text-[18px] font-semibold leading-[1.32] text-vyoma-blue-deep transition-colors duration-[var(--duration-fast)] group-hover:text-vyoma-blue">
-                  {item.title}
-                </h2>
-                <p className="mt-2.5 flex-1 font-sans text-[14.5px] leading-[1.6] text-charcoal/85">
-                  {item.body}
-                </p>
-                <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
-                  <span className="inline-flex items-center gap-1.5 font-sans text-[11.5px] font-semibold text-teal">
-                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
-                    <span>Honour Roll</span>
-                  </span>
-                  {yearLabel && (
-                    <span className="font-sans text-xs font-bold text-vyoma-blue/80 tabular-nums">
-                      {yearLabel}
-                    </span>
-                  )}
+            <div key={item.title} className="group h-full">
+              <article
+                className="flex h-full flex-col overflow-hidden rounded-2xl border border-vyoma-blue/12 bg-white shadow-[0_8px_28px_-10px_rgba(0,51,136,0.12)] transition-[transform,box-shadow,border-color] duration-300 ease-[var(--ease-standard)] group-hover:-translate-y-1.5 group-hover:border-vyoma-blue/40 group-hover:shadow-[0_20px_44px_-12px_rgba(0,51,136,0.2)] motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+              >
+                <div className="p-2.5 pb-0">
+                  <AwardMediaHeader
+                    images={[item.image, item.image2]}
+                    title={item.title}
+                    yearLabel={yearLabel}
+                    kindLabel={kindLabel}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="mt-2.5 h-[3px] w-full rounded-full bg-gradient-to-r from-vyoma-blue via-teal to-amber-gold opacity-85 transition-opacity duration-300 group-hover:opacity-100"
+                  />
                 </div>
-              </div>
-            </article>
+
+                <div className="flex flex-1 flex-col px-5 pb-5 pt-4">
+                  <h2 className="font-display text-[18px] font-semibold leading-[1.32] text-vyoma-blue-deep transition-colors duration-[var(--duration-fast)] group-hover:text-vyoma-blue">
+                    {item.title}
+                  </h2>
+                  <p className="mt-2.5 flex-1 font-sans text-[14.5px] leading-[1.6] text-charcoal/85">
+                    {item.body}
+                  </p>
+                  <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
+                    <span className="inline-flex items-center gap-1.5 font-sans text-[11.5px] font-semibold text-teal">
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
+                      <span>Honour Roll</span>
+                    </span>
+                    {yearLabel && (
+                      <span className="font-sans text-xs font-bold text-vyoma-blue/80 tabular-nums">
+                        {yearLabel}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </article>
+            </div>
           ))}
         </div>
       </div>

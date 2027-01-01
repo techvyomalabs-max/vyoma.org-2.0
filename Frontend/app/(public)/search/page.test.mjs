@@ -277,3 +277,7 @@ test('this file imports only searchPublicContent, pageMetadata, and next/link --
     "import { pageMetadata } from '@/lib/seo';",
   ]);
 });
+
+test('the results-page input is keyed by the submitted query so client navigation always shows the latest keyword', () => {
+  assert.match(source, /<input\s+key=\{rawQuery\}\s+type="search"\s+name="q"\s+defaultValue=\{rawQuery\}/);
+});

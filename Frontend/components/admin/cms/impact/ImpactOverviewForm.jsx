@@ -150,7 +150,7 @@ export function ImpactOverviewForm({ value, onChange, data, onSectionChange }) {
   return (
     <div className="space-y-5">
       <p className="rounded-md border border-vyoma-blue/15 bg-sky-tint px-3 py-2 font-sans text-sm text-charcoal/80">
-        Values are the same figures shown in the &ldquo;What we invest&rdquo; and &ldquo;Reach at scale&rdquo; tabs. Editing a value here updates it
+        Values are the same figures shown in the &ldquo;What we dedicate&rdquo; and &ldquo;Reach at scale&rdquo; tabs. Editing a value here updates it
         there too; nothing is stored twice.
       </p>
 

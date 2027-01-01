@@ -100,8 +100,8 @@ export const CTA_STRIP_DEFINITIONS = Object.freeze({
     csrProjects: {
       title: 'CSR Projects',
       usedOn: ['/join-us/csr-projects'],
-      defaults: { badge: 'CSR Partnership', heading: 'Have a specific mandate?', subtext: '' },
-      actions: [CONTACT('contact', 'Talk to our CSR team', 'CSR partnership')],
+      defaults: { badge: 'CSR Support', heading: 'Have a specific CSR initiative in mind?', subtext: '' },
+      actions: [CONTACT('contact', 'Contact our CSR team', 'CSR enquiry')],
     },
     internship: {
       title: 'Internship',

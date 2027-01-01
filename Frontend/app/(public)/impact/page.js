@@ -101,17 +101,21 @@ export default async function ImpactPage() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--color-sky-mist),transparent_70%)]"
         />
-        <div className="relative mx-auto max-w-[740px]">
+        <div className="relative mx-auto max-w-[680px] overflow-hidden rounded-2xl border border-vyoma-blue/12 bg-white/95 px-6 py-5 shadow-card sm:px-8 sm:py-6">
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-vyoma-blue via-teal to-amber-gold"
+          />
           {text.eyebrow && (
             <div className="mb-2 flex justify-center">
-              <span className="inline-flex items-center gap-2 rounded-full border border-vyoma-blue/15 bg-white/85 px-3 py-0.5 font-sans text-xs font-bold uppercase tracking-eyebrow text-teal shadow-sm backdrop-blur-sm">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-teal" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-vyoma-blue/15 bg-sky-tint/80 px-3 py-0.5 font-sans text-xs font-bold uppercase tracking-eyebrow text-teal shadow-xs">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
                 <span>{text.eyebrow}</span>
               </span>
             </div>
           )}
           {text.heading && (
-            <h1 className="mx-auto max-w-[760px] font-display text-2xl font-semibold leading-[1.12] tracking-tight text-vyoma-blue-deep sm:text-[34px]">
+            <h1 className="mx-auto max-w-[620px] font-display text-2xl font-semibold leading-[1.12] tracking-tight text-vyoma-blue-deep sm:text-[32px]">
               {text.heading}
             </h1>
           )}
@@ -120,7 +124,7 @@ export default async function ImpactPage() {
             className="mx-auto mt-2.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-vyoma-blue/70 to-teal/70"
           />
           {text.intro && (
-            <p className={`mx-auto mt-2.5 max-w-[660px] font-sans text-sm leading-relaxed text-charcoal/80 sm:text-base ${showButtons ? 'mb-4' : ''}`}>{text.intro}</p>
+            <p className={`mx-auto mt-2.5 max-w-[660px] font-sans text-sm leading-relaxed text-charcoal/80 sm:text-[15px] ${showButtons ? 'mb-4' : ''}`}>{text.intro}</p>
           )}
           {showButtons && (
             <div className={`flex flex-wrap items-center justify-center gap-3 ${text.intro ? '' : 'mt-4'}`}>
@@ -128,7 +132,7 @@ export default async function ImpactPage() {
               {showExplore && (
                 <a
                   href={`#${BREAKDOWN_ANCHOR}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/20 bg-white/90 px-4 py-2 font-sans text-xs font-semibold text-vyoma-blue shadow-sm transition-colors hover:border-vyoma-blue/40 hover:bg-sky-mist sm:text-sm"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-vyoma-blue/20 bg-sky-tint/60 px-4 py-2 font-sans text-xs font-semibold text-vyoma-blue shadow-xs transition-colors hover:border-vyoma-blue/40 hover:bg-sky-mist sm:text-sm"
                 >
                   <span>{text.exploreLabel}</span>
                   <span aria-hidden="true">↓</span>

@@ -1,14 +1,58 @@
 // Mirrors ui_kits/vyoma-org/OurWork.jsx's hardcoded arrays, restructured for
 // the Phase C admin CMS. All text/link values preserved exactly; only
 // `active` (default true) is new.
+export const INSTITUTION_SANSKRIT_NAME = 'व्योम-वाग्विज्ञान-विद्यापीठम्';
+
 export const SCHOOLS = [
-  { name: 'School of Phonetics, Linguistics and Scriptural Experience', tag: 'Core', body: 'Safeguards the correct pronunciation, grammar, and recitation tradition that anchors all authentic Sanskrit learning.', active: true },
-  { name: 'School of Advanced Traditional Wisdom', tag: 'Shastras', body: 'Carries forward rigorous study of classical shastric texts for the most advanced scholarship.', active: true },
-  { name: 'School of Distance & Informal Learning', tag: 'Sabha Revival', body: 'Revives community sabha-style learning circles through distance and informal formats.', active: true },
-  { name: 'School of IKS Research & Application', tag: 'VIKALPA', body: 'Translates Indian Knowledge Systems into contemporary research, practice, and policy.', active: true },
-  { name: 'School of Applied IKS Intelligence', tag: 'AI & Language Lab', body: 'Applies IKS methods to modern language technology, AI, and computational linguistics.', active: true },
-  { name: 'School of Inclusive Learning', tag: 'Reach the Unreached', body: 'Extends Sanskrit education to underserved and remote communities across India.', active: true },
-  { name: 'School of Foundational Value Education', tag: 'Children', body: 'Builds value-based foundations for children, rooted in Sanskrit and Indian civilizational thought.', active: true },
+  {
+    name: 'School of Linguistics (SOL)',
+    tag: 'SOL',
+    sanskritName: 'भाषा-विभागः',
+    body: 'Safeguards authentic pronunciation, grammar, and linguistics that anchor all structured Sanskrit learning.',
+    active: true,
+  },
+  {
+    name: 'School of Anoupacharika Samskrita Education (SOAE)',
+    tag: 'SOAE',
+    sanskritName: 'अनौपचारिक-संस्कृतशिक्षण-विभागः',
+    body: 'Revives informal community sabhā-style learning and accessible open Samskrita courses for learners worldwide.',
+    active: true,
+  },
+  {
+    name: 'School of Shastras (SOS)',
+    tag: 'SOS',
+    sanskritName: 'शास्त्र-विभागः',
+    body: 'Carries forward rigorous study of classical śāstric texts under traditional scholarship.',
+    active: true,
+  },
+  {
+    name: 'School of Indian Knowledge Systems (SIKS)',
+    tag: 'SIKS',
+    sanskritName: 'भारतीय-ज्ञान-विभागः',
+    body: 'Translates Indian Knowledge Systems into contemporary research, interdisciplinary study, and real-world application.',
+    active: true,
+  },
+  {
+    name: 'School of Foundational Traditions and Values (SOFT)',
+    tag: 'SOFT',
+    sanskritName: 'बाल-गुरुकुलम्',
+    body: 'Builds foundational cultural values and lifelong samskāras for young learners through Bāla Gurukulam.',
+    active: true,
+  },
+  {
+    name: 'School of Technology (SOT)',
+    tag: 'SOT',
+    sanskritName: 'तन्त्रज्ञान-प्रयोग-विभागः',
+    body: 'Applies modern software engineering, AI, and digital language labs to scale Sanskrit and IKS tools globally.',
+    active: true,
+  },
+  {
+    name: 'School of Inclusive Learning (SOIL)',
+    tag: 'SOIL',
+    sanskritName: 'समन्वय-शिक्षण-विभागः',
+    body: 'Extends Sanskrit education inclusively to rural, tribal, underserved, senior, and special-needs communities.',
+    active: true,
+  },
 ];
 
 export const CW_PLATFORMS = [

@@ -1,9 +1,9 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Badge } from '@/components/common/Badge';
+import { ExpandableText } from '@/components/common/ExpandableText';
+import { SmartImage } from '@/components/common/SmartImage';
 import { Button } from '@/components/common/Button';
-import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
 import { submitForm } from '@/services/formService';
 import { describeSubmissionError } from '@/lib/formSubmissionErrors.mjs';
 import { trackCsrEnquirySuccess } from '@/components/analytics/formTracking.mjs';
@@ -13,23 +13,6 @@ import { CSR_TEXT_DEFAULTS, resolveCsrFlagship } from '@/lib/joinUsPageText.mjs'
 // CSR_TEXT in lib/joinUsPageText.mjs); the defaults are today's content.
 const DEFAULT_FLAGSHIP = resolveCsrFlagship(undefined);
 
-function CSRProjectCard({ p, onPick, partnerLabel }) {
-  return (
-    <div className="rounded-md border border-[var(--border-subtle)] border-t-[3px] border-t-amber-gold bg-white px-5 py-[22px] transition-all duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:-translate-y-1 hover:shadow-md">
-      <Badge tone="teal">{p.category}</Badge>
-      <h4 className="my-3 font-sans text-lg font-bold text-vyoma-blue">{p.name}</h4>
-      <div className="mb-2.5 font-sans text-[15px] font-bold text-charcoal">{p.cost}</div>
-      <p className="mb-4 font-sans text-[15px] leading-normal text-charcoal">{p.body}</p>
-      <Button variant="outline" size="sm" onClick={() => onPick(p.name)}>
-        {partnerLabel}
-      </Button>
-    </div>
-  );
-}
-
-// Holds the shared `selected` state for the flagship banner, the CSR_PROJECTS
-// grid, and the enquiry form below, since picking any "Partner on this" button
-// (flagship or grid card) must update the form's select and scroll it into view.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Unicode letters (any language/script) plus spaces, apostrophes (straight
 // or curly), and hyphens — must start with a letter. Deliberately excludes
@@ -39,43 +22,10 @@ const COMMENT_MAX_LENGTH = 2000;
 
 // QA Bug 18 — Mobile Number. Mirrors the backend's identical check
 // (forms.controller.js's isValidMobileNumber) so the two never drift.
-//
-// MOBILE_INPUT_ALLOWED_RE gates what can ever be typed or pasted into the
-// field at all, AND doubles as isValidMobileNumber's own first-stage
-// shape check below (one definition, so the two can never disagree on
-// this part): an optional SINGLE leading +, then only digits, spaces,
-// hyphens and parentheses -- nothing else, so letters/emoji/control
-// characters can never enter the value, and a second or interior + is
-// rejected at the moment it would be typed or pasted, not only at submit
-// time. It is still deliberately looser than full structural correctness
-// (it does not check parenthesis balance/content, leading/trailing
-// hyphens, or digit count) -- those remain submit-time-only, enforced by
-// isValidMobileNumber, both so an incomplete in-progress number (e.g.
-// "+91", "(", "(5") can still be typed naturally, and so the submit-time
-// validator still independently re-checks the whole value even if the
-// live input gate were ever bypassed.
 const MOBILE_INPUT_ALLOWED_RE = /^\+?[0-9()\- ]*$/;
 
-// Full structural check, used only at submit time (validate()). Accepts
-// digits with common international formatting and nothing else: an
-// optional SINGLE leading + immediately followed by a digit, no + or
-// hyphen leading/trailing the value, balanced non-nested parentheses that
-// each contain at least one digit (never empty or separator-only), and
-// (after stripping all formatting) between 7 and 15 digits -- an
-// application-specific basic format rule, not an official universal
-// E.164 minimum, chosen because Vyoma serves international
-// donors/partners and must not assume one country's fixed length. This is
-// a format check only; it does not claim the number is assigned,
-// reachable, or valid under any specific national numbering plan.
 function isValidMobileNumber(raw) {
   if (typeof raw !== 'string') return false;
-  // Strips only surrounding ORDINARY spaces (ASCII U+0020) -- a tab,
-  // newline, or any other whitespace character is never stripped, even
-  // at the very start/end, so it still fails the character-class check
-  // below like any other unsupported character. (The separate "is this
-  // empty/whitespace-only" required-field check in validate() uses a
-  // normal .trim() and runs before this function is ever called, so an
-  // all-whitespace value never reaches here in the first place.)
   const value = raw.replace(/^ +| +$/g, '');
   if (!value) return false;
   if (value.startsWith('-') || value.endsWith('-')) return false;
@@ -104,9 +54,7 @@ function isValidMobileNumber(raw) {
 }
 
 export function CSRProjectsBoard({ projects: projectsInput, flagship = DEFAULT_FLAGSHIP, text = CSR_TEXT_DEFAULTS }) {
-  // FORM01: unique per-mount prefix for this form's error-element ids --
-  // see ContactForm.jsx's identical comment for the rationale (useId() is
-  // stable per mount and guaranteed unique per component instance).
+  // FORM01: unique per-mount prefix for this form's error-element ids.
   const uid = useId();
   const nameErrorId = `${uid}-name-error`;
   const emailErrorId = `${uid}-email-error`;
@@ -114,28 +62,36 @@ export function CSRProjectsBoard({ projects: projectsInput, flagship = DEFAULT_F
   const mobileErrorId = `${uid}-mobile-error`;
   const selectedErrorId = `${uid}-selected-error`;
   const commentErrorId = `${uid}-comment-error`;
+
   const projects = projectsInput.filter((p) => p.active !== false);
+  const indexedProjects = projects.map((p, idx) => ({
+    ...p,
+    code: p.code || `CSR - ${String(idx + 1).padStart(2, '0')}`,
+  }));
+
+  const categories = ['All', ...Array.from(new Set(indexedProjects.map((p) => p.category).filter(Boolean)))];
+
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState('');
   const [fields, setFields] = useState({ name: '', email: '', organisation: '', mobile: '', comment: '' });
   const [status, setStatus] = useState('idle'); // 'idle' | 'submitting' | 'sent' | 'error'
   const [submitError, setSubmitError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
-  // QA Bug 18: true from the moment an invalid mobile change (typed or
-  // pasted) is rejected, until the user either fully corrects it (a
-  // value that itself passes isValidMobileNumber) or clears the field
-  // back to empty. While true, validate() refuses to submit even though
-  // the RETAINED mobile value (the last accepted one, from before the
-  // rejection) may itself still be a perfectly valid number -- an
-  // unresolved rejected input must never be silently waved through just
-  // because the field's current contents happen to format-check.
   const [mobileRejected, setMobileRejected] = useState(false);
 
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredProjects = indexedProjects.filter((p) => {
+    if (categoryFilter !== 'All' && p.category !== categoryFilter) return false;
+    if (!normalizedQuery) return true;
+    return [p.code, p.name, p.category, p.cost, p.body].some(
+      (field) => typeof field === 'string' && field.toLowerCase().includes(normalizedQuery),
+    );
+  });
+
   // QA Bug 4 fix: validation errors were only ever set in handleSubmit and
-  // never cleared when the CSR option changed -- every error from a prior
-  // submit attempt (not just the "project of interest" one) stayed visible
-  // after switching, even though the form hadn't been resubmitted yet. Only
-  // clear on an actual change (not a re-pick of the same option already
-  // selected), and never touch `fields`, so user-entered values survive.
+  // never cleared when the CSR option changed -- only clear on an actual
+  // change, and never touch `fields`, so user-entered values survive.
   const pick = (name) => {
     if (name !== selected) setFieldErrors({});
     setSelected(name);
@@ -144,29 +100,6 @@ export function CSRProjectsBoard({ projects: projectsInput, flagship = DEFAULT_F
 
   const setField = (key) => (e) => setFields((f) => ({ ...f, [key]: e.target.value }));
 
-  // Mobile Number needs stricter live-input handling than the generic
-  // setField -- letters/emoji/unsupported punctuation must never be
-  // accepted into the value at all, whether typed one key at a time or
-  // pasted/dropped/autofilled in bulk (this runs on every change to the
-  // controlled input, so it covers all of those the same way -- no
-  // separate onPaste/onKeyDown handler is needed). A rejected change is
-  // never partially applied: on any disallowed character, the whole
-  // change is discarded (the field snaps back to its last accepted
-  // value, via a fresh object reference so React actually re-renders and
-  // the DOM reflects it) rather than silently stripping out the bad
-  // characters -- e.g. a pasted "98765abc43210" must not quietly become
-  // the shorter, valid-looking "9876543210".
-  //
-  // A rejection also sets mobileRejected, which validate() checks first
-  // and independently of the retained value's own format -- this is what
-  // actually blocks a Submit click immediately after a rejected paste,
-  // not just the inline message (QA Bug 18 follow-up). It is resolved
-  // (cleared) only when a later change is either the field cleared back
-  // to empty, or a value that is itself fully valid per
-  // isValidMobileNumber -- an allowed-but-still-incomplete in-progress
-  // value (e.g. "123", which passes the loose character gate but is too
-  // short) deliberately does NOT resolve it, so an incomplete correction
-  // can never quietly re-open the door to submission either.
   const setMobile = (e) => {
     const next = e.target.value;
     if (!MOBILE_INPUT_ALLOWED_RE.test(next)) {
@@ -185,9 +118,6 @@ export function CSRProjectsBoard({ projects: projectsInput, flagship = DEFAULT_F
     }
   };
 
-  // Validates every field at once (not one-at-a-time, which is all the
-  // browser's native `required` popups show) and returns all the errors
-  // found, so they can all be displayed together after a single submit.
   const validate = () => {
     const errors = {};
     const name = fields.name.trim();
@@ -196,12 +126,6 @@ export function CSRProjectsBoard({ projects: projectsInput, flagship = DEFAULT_F
     if (!fields.email.trim()) errors.email = 'Email is required.';
     else if (!EMAIL_RE.test(fields.email.trim())) errors.email = 'Enter a valid email address.';
     if (!fields.organisation.trim()) errors.organisation = 'Organisation name is required.';
-    // mobileRejected (an unresolved rejected paste/type) is checked FIRST
-    // and unconditionally -- it must block submission even if the
-    // retained fields.mobile value itself already passes
-    // isValidMobileNumber, so a rejected invalid attempt can never be
-    // silently waved through just because the field still holds an
-    // earlier, still-valid number (QA Bug 18 follow-up).
     if (mobileRejected) errors.mobile = 'Enter a valid mobile number.';
     else if (!fields.mobile.trim()) errors.mobile = 'Mobile number is required.';
     else if (!isValidMobileNumber(fields.mobile)) errors.mobile = 'Enter a valid mobile number.';
@@ -211,16 +135,6 @@ export function CSRProjectsBoard({ projects: projectsInput, flagship = DEFAULT_F
     return errors;
   };
 
-  // FORM01: validates a single field on blur, reusing the existing
-  // validate() itself (no separate per-field rules/regexes/messages) --
-  // see ContactForm.jsx's identical comment for the full rationale. Unlike
-  // the other two forms' FormData-based handleBlur, this form's fields are
-  // controlled React state, so validate() (which already closes over
-  // `fields`/`selected`/`mobileRejected`) can be called directly with no
-  // extra value-reading step. Only the one named field is ever touched in
-  // fieldErrors -- every other field's existing error (or lack of one),
-  // including the mobile field's own independent live-typing gate above,
-  // is left completely alone.
   const handleFieldBlur = (fieldName) => () => {
     const errors = validate();
     setFieldErrors((prev) => {
@@ -231,10 +145,6 @@ export function CSRProjectsBoard({ projects: projectsInput, flagship = DEFAULT_F
     });
   };
 
-  // Reuses the existing generic forms backend (Backend/src/modules/forms —
-  // any formKey is accepted, no new module) with a dedicated key rather than
-  // folding this into the generic 'contact' form, since it captures fields
-  // (organisation, mobile, project of interest) that form doesn't.
   const handleSubmit = async (e) => {
     e.preventDefault();
     const errors = validate();
@@ -243,26 +153,16 @@ export function CSRProjectsBoard({ projects: projectsInput, flagship = DEFAULT_F
 
     setStatus('submitting');
     try {
-      // The generic forms backend validates every submission against a
-      // shared {name, email, message} requirement (forms.controller.js) —
-      // this form's "Comment / Message" field maps to `message` so it
-      // satisfies that check; `comment` alone would 422.
       const result = await submitForm('csr-enquiry', {
         values: { ...fields, name: fields.name.trim(), message: fields.comment, projectOfInterest: selected },
         sourceUrl: typeof window !== 'undefined' ? window.location.href : undefined,
       });
-      // Only after the server accepted the enquiry: contact_form_submit with
-      // enquiry_category 'csr'; never the form contents.
       trackCsrEnquirySuccess(result);
       setStatus('sent');
       setFields({ name: '', email: '', organisation: '', mobile: '', comment: '' });
       setSelected('');
       setMobileRejected(false);
     } catch (err) {
-      // Same shared mapping as the Contact forms: recognised API error codes
-      // get a specific message and rejected fields are marked with this
-      // form's own wording; the server's own text is never shown. The
-      // entered values (component state) are kept for a retry.
       const failure = describeSubmissionError(err, {
         name: ['name', 'Please enter a valid name without numbers or special characters.'],
         email: ['email', 'Enter a valid email address.'],
@@ -280,45 +180,263 @@ export function CSRProjectsBoard({ projects: projectsInput, flagship = DEFAULT_F
     <>
       {flagship && (
         <section className="bg-white px-4 pt-8 sm:px-8">
-          <div className="mx-auto grid max-w-[1100px] items-center gap-6 rounded-md bg-sky-mist px-5 py-6 sm:grid-cols-2 sm:px-7 sm:py-8">
-            <div>
-              {flagship.category && <Badge tone="teal">{flagship.category}</Badge>}
-              <h3 className="mt-3.5 mb-1.5 font-sans text-2xl font-bold text-vyoma-blue">{flagship.name}</h3>
-              {flagship.cost && <div className="mb-3 font-sans text-xl font-bold text-charcoal">{flagship.cost}</div>}
-              {flagship.body && (
-                <p className="mb-[18px] font-sans text-base leading-normal text-charcoal">
-                  {flagship.body}
-                </p>
+          <div className="mx-auto max-w-[1100px] overflow-hidden rounded-2xl border border-vyoma-blue/15 bg-gradient-to-br from-sky-mist/65 via-sky-tint/45 to-white shadow-card">
+            <div className="h-1 w-full bg-gradient-to-r from-vyoma-blue via-teal to-amber-gold" />
+            <div className={`grid gap-6 p-6 sm:p-7 ${flagship.image?.url ? 'md:grid-cols-[1.35fr_1fr] md:items-center' : ''}`}>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-vyoma-blue-deep px-3 py-1 font-sans text-mini font-bold uppercase tracking-wide text-white">
+                    MP - 01 · Mission Project
+                  </span>
+                  {flagship.category && (
+                    <span className="inline-flex items-center rounded-full border border-vyoma-blue/15 bg-white px-3 py-1 font-sans text-mini font-bold text-teal">
+                      {flagship.category}
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-3.5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+                  <div className="min-w-0">
+                    <h3 className="font-display text-xl font-semibold leading-snug text-vyoma-blue-deep sm:text-2xl">
+                      {flagship.name}
+                    </h3>
+                    {flagship.body && (
+                      <p className="mt-2 max-w-[740px] font-sans text-[14.5px] leading-relaxed text-charcoal/85 sm:text-[15px]">
+                        {flagship.body}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 flex-col items-start gap-3 sm:items-end">
+                    {flagship.cost && (
+                      <div className="rounded-xl border border-vyoma-blue/12 bg-white px-4 py-2 font-sans text-sm font-bold text-vyoma-blue-deep shadow-xs">
+                        {flagship.cost}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => pick(flagship.name)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-vyoma-blue px-4 py-2 font-sans text-xs font-semibold text-white shadow-xs transition-colors hover:bg-vyoma-blue-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vyoma-blue"
+                    >
+                      <span>{text.partnerButton}</span>
+                      <span aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {flagship.image?.url && (
+                <div className="relative h-[220px] w-full overflow-hidden rounded-xl border border-vyoma-blue/12 bg-white">
+                  <SmartImage src={flagship.image.url} alt={flagship.image?.alt || flagship.name} />
+                </div>
               )}
-              <Button variant="solid" onClick={() => pick(flagship.name)}>
-                {text.partnerButton}
-              </Button>
-            </div>
-            <div className="h-[220px] w-full">
-              <ImagePlaceholder
-                src={flagship.image?.url || undefined}
-                alt={flagship.image?.alt || flagship.name}
-                shape="rounded"
-                caption={flagship.imageCaption || '\u00a0'}
-              />
             </div>
           </div>
         </section>
       )}
 
-      <section className="bg-white px-4 py-12 sm:px-8">
-        <div className="mx-auto grid max-w-[1100px] grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {projects.map((p) => (
-            <CSRProjectCard key={p.name} p={p} onPick={pick} partnerLabel={text.partnerButton} />
-          ))}
+      <section className="bg-white px-4 py-8 sm:px-8 sm:py-10">
+        <div className="mx-auto max-w-[1100px] space-y-5">
+          {/* Search + Category Filter Toolbar */}
+          <div className="rounded-2xl border border-vyoma-blue/12 bg-sky-tint/35 p-4 shadow-xs sm:p-5">
+            <div className="flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between">
+              <div className="relative flex-1 md:max-w-[380px]">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-vyoma-blue/70"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search CSR ID, title, category, or cost…"
+                  aria-label="Search CSR projects"
+                  className="w-full rounded-full border border-vyoma-blue/15 bg-white py-2 pl-10 pr-4 font-sans text-sm text-charcoal placeholder:text-charcoal/50 focus:border-vyoma-blue focus:outline-none"
+                />
+              </div>
+
+              <div className="inline-flex shrink-0 items-center self-start rounded-full border border-vyoma-blue/12 bg-white px-3.5 py-1.5 font-sans text-xs font-semibold text-vyoma-blue-deep md:self-center">
+                Showing {filteredProjects.length} of {indexedProjects.length} CSR initiatives
+              </div>
+            </div>
+
+            {categories.length > 2 && (
+              <div className="mt-3.5 flex flex-wrap gap-2 border-t border-vyoma-blue/10 pt-3.5">
+                {categories.map((cat) => {
+                  const isSelected = categoryFilter === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => setCategoryFilter(cat)}
+                      className={`inline-flex cursor-pointer items-center rounded-full px-3.5 py-1.5 font-sans text-xs font-semibold transition-all duration-[var(--duration-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vyoma-blue ${
+                        isSelected
+                          ? 'border border-vyoma-blue bg-vyoma-blue !text-white shadow-xs'
+                          : 'border border-vyoma-blue/15 bg-white text-charcoal hover:border-vyoma-blue/40 hover:bg-sky-mist hover:text-vyoma-blue-deep'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {filteredProjects.length === 0 ? (
+            <div className="rounded-2xl border border-vyoma-blue/12 bg-white px-6 py-10 text-center shadow-xs">
+              <p className="m-0 font-sans text-sm font-medium text-charcoal/80">
+                No CSR initiatives matched your search.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setCategoryFilter('All');
+                }}
+                className="mt-3 inline-flex cursor-pointer items-center rounded-full border border-vyoma-blue/25 bg-sky-tint px-4 py-1.5 font-sans text-xs font-semibold text-vyoma-blue hover:bg-vyoma-blue hover:!text-white"
+              >
+                Reset filters
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* Desktop Structured CSR Listing */}
+              <div className="hidden overflow-hidden rounded-2xl border border-vyoma-blue/12 bg-white shadow-card md:block">
+                <div className="h-1 w-full bg-gradient-to-r from-vyoma-blue via-teal to-amber-gold" />
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-vyoma-blue/12 bg-sky-mist/60 font-sans text-mini font-bold uppercase tracking-wider text-vyoma-blue-deep">
+                      <th className="w-[116px] px-4 py-3.5">Project ID</th>
+                      <th className="px-4 py-3.5">CSR Initiative &amp; Scope</th>
+                      <th className="w-[156px] px-4 py-3.5">Category</th>
+                      <th className="w-[240px] px-4 py-3.5">Estimated Cost (INR)</th>
+                      <th className="w-[126px] px-4 py-3.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {filteredProjects.map((p) => (
+                      <tr
+                        key={p.name}
+                        className={`align-top transition-colors hover:bg-sky-tint/35 ${
+                          selected === p.name ? 'bg-sky-tint/55' : ''
+                        }`}
+                      >
+                        <td className="px-4 py-4">
+                          <span className="inline-flex whitespace-nowrap rounded-full border border-vyoma-blue/15 bg-sky-tint px-2.5 py-1 font-sans text-mini font-bold text-vyoma-blue-deep">
+                            {p.code}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4">
+                          <div className="font-display text-[16.5px] font-semibold leading-snug text-vyoma-blue-deep">
+                            {p.name}
+                          </div>
+                          {p.body && (
+                            <div className="mt-1.5">
+                              <ExpandableText
+                                paragraphs={[p.body]}
+                                maxChars={160}
+                                className="font-sans text-[13.5px] leading-relaxed text-charcoal/80"
+                              />
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-4">
+                          <span className="inline-flex items-center rounded-full border border-teal/20 bg-sky-mist/60 px-2.5 py-1 font-sans text-mini font-semibold text-teal">
+                            {p.category}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 font-sans text-caption font-medium leading-relaxed text-charcoal">
+                          {p.cost}
+                        </td>
+                        <td className="px-4 py-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => pick(p.name)}
+                            className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-vyoma-blue/25 bg-white px-3.5 py-1.5 font-sans text-xs font-semibold text-vyoma-blue shadow-xs transition-colors hover:border-vyoma-blue hover:bg-vyoma-blue hover:!text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vyoma-blue"
+                          >
+                            <span>{text.partnerButton}</span>
+                            <span aria-hidden="true">→</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Stacked CSR List */}
+              <div className="grid gap-3.5 md:hidden">
+                {filteredProjects.map((p) => (
+                  <div
+                    key={p.name}
+                    className={`rounded-2xl border bg-white p-4 shadow-xs ${
+                      selected === p.name ? 'border-vyoma-blue ring-1 ring-vyoma-blue/25' : 'border-vyoma-blue/12'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex rounded-full border border-vyoma-blue/15 bg-sky-tint px-2.5 py-0.5 font-sans text-mini font-bold text-vyoma-blue-deep">
+                        {p.code}
+                      </span>
+                      <span className="inline-flex rounded-full border border-teal/20 bg-sky-mist/60 px-2.5 py-0.5 font-sans text-mini font-semibold text-teal">
+                        {p.category}
+                      </span>
+                    </div>
+                    <h4 className="mt-2.5 font-display text-[17px] font-semibold leading-snug text-vyoma-blue-deep">
+                      {p.name}
+                    </h4>
+                    {p.cost && (
+                      <div className="mt-2 rounded-lg border border-vyoma-blue/10 bg-sky-tint/45 px-3 py-2 font-sans text-xs font-semibold leading-relaxed text-vyoma-blue-deep">
+                        {p.cost}
+                      </div>
+                    )}
+                    {p.body && (
+                      <div className="mt-2.5">
+                        <ExpandableText
+                          paragraphs={[p.body]}
+                          maxChars={145}
+                          className="font-sans text-[13.5px] leading-relaxed text-charcoal/85"
+                        />
+                      </div>
+                    )}
+                    <div className="mt-3.5 border-t border-[var(--border-subtle)] pt-3">
+                      <button
+                        type="button"
+                        onClick={() => pick(p.name)}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-vyoma-blue/25 bg-white px-4 py-1.5 font-sans text-xs font-semibold text-vyoma-blue transition-colors hover:border-vyoma-blue hover:bg-vyoma-blue hover:!text-white"
+                      >
+                        <span>{text.partnerButton}</span>
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </section>
 
-      <section id="csr-enquiry-form" className="bg-sky-mist px-4 py-12 sm:px-8">
+      <section id="csr-enquiry-form" className="bg-sky-mist/70 px-4 py-10 sm:px-8 sm:py-12">
         <div className="mx-auto max-w-[640px]">
-          {text.enquiryHeading && <h3 className="mb-6 text-center font-sans text-[26px] font-bold text-vyoma-blue">{text.enquiryHeading}</h3>}
+          {text.enquiryHeading && (
+            <h3 className="mb-5 text-center font-display text-2xl font-semibold text-vyoma-blue-deep sm:text-[26px]">
+              {text.enquiryHeading}
+            </h3>
+          )}
           {status === 'sent' ? (
-            <div className="rounded-md bg-white px-6 py-7 text-center">
+            <div className="rounded-2xl border border-vyoma-blue/12 bg-white px-6 py-7 text-center shadow-card">
               <div className="mx-auto mb-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-vyoma-blue/10">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--color-vyoma-blue)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M20 6L9 17l-5-5" />
@@ -327,11 +445,11 @@ export function CSRProjectsBoard({ projects: projectsInput, flagship = DEFAULT_F
               <div className="mb-1.5 font-sans text-[19px] font-bold text-vyoma-blue">Thank you for your CSR enquiry!</div>
               <p className="font-sans text-[15px] text-charcoal">
                 Your enquiry has been received successfully. Our team will connect with you to discuss potential CSR
-                collaboration opportunities.
+                initiatives.
               </p>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 rounded-md bg-white px-6 py-7">
+            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 rounded-2xl border border-vyoma-blue/12 bg-white px-6 py-7 shadow-card">
               <div>
                 <input
                   placeholder="Name"

@@ -134,7 +134,12 @@ export default async function SearchPage({ searchParams }) {
           </p>
         )}
         <form action="/search" method="GET" className="mx-auto mt-3.5 flex max-w-[540px] gap-2">
+          {/* Keyed by the submitted query so a client-side navigation to a new
+              ?q= (header search, chips, back/forward) remounts the input with
+              the latest keyword -- an uncontrolled input otherwise keeps the
+              value from its first client render. */}
           <input
+            key={rawQuery}
             type="search"
             name="q"
             defaultValue={rawQuery}

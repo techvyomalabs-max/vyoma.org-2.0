@@ -40,20 +40,48 @@ export function DanamojoWidget({ productIds = '', qrCode = 'YES', layout = 'LIST
       window.location.reload();
       return undefined;
     }
-    window[LOADED_FLAG] = true;
 
-    const script = document.createElement('script');
-    script.src = DANAMOJO_WIDGET_SRC;
-    script.async = true;
-    script.onerror = () => setFailed(true);
-    document.body.appendChild(script);
+    let active = true;
+    let script = null;
+
+    // Defer script insertion by one macrotask so React StrictMode's synchronous
+    // mount -> cleanup -> remount cycle in dev clears the first timer before any
+    // external script runs or LOADED_FLAG flips (preventing an infinite reload loop).
+    const initTimer = setTimeout(() => {
+      if (!active) return;
+      if (window[LOADED_FLAG]) {
+        window.location.reload();
+        return;
+      }
+      window[LOADED_FLAG] = true;
+
+      script = document.createElement('script');
+      script.src = DANAMOJO_WIDGET_SRC;
+      script.async = true;
+      script.onload = () => {
+        if (!active) return;
+        window[LOADED_FLAG] = true;
+      };
+      script.onerror = () => {
+        if (active) setFailed(true);
+      };
+      document.body.appendChild(script);
+    }, 0);
 
     const timer = setTimeout(() => {
+      if (!active) return;
       const html = containerRef.current?.innerHTML || '';
       if (html.length < 40 || containerRef.current?.querySelector('[data-dm-loading]')) setFailed(true);
     }, FALLBACK_AFTER_MS);
 
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(initTimer);
+      clearTimeout(timer);
+      if (script && !window[LOADED_FLAG] && script.parentNode) {
+        script.parentNode.removeChild(script);
+      }
+    };
   }, []);
 
   return (

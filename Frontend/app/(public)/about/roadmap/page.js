@@ -17,7 +17,7 @@ export const metadata = pageMetadata({
 });
 
 const SCHOOLS_TEXT =
-  'core linguistics, advanced shastras, distance learning, IKS research, applied AI, inclusive learning, and value education for children';
+  'Linguistics (SOL · भाषा-विभागः), Anoupacharika Samskrita Education (SOAE · अनौपचारिक-संस्कृतशिक्षण-विभागः), Shastras (SOS · शास्त्र-विभागः), Indian Knowledge Systems (SIKS · भारतीय-ज्ञान-विभागः), Foundational Traditions and Values (SOFT · बाल-गुरुकुलम्), Technology (SOT · तन्त्रज्ञान-प्रयोग-विभागः), and Inclusive Learning (SOIL · समन्वय-शिक्षण-विभागः)';
 
 export default async function RoadmapPage() {
   const { PHASES: PHASES_ALL, CTA_STRIPS } = await getAboutContent();
@@ -39,7 +39,7 @@ export default async function RoadmapPage() {
         <div className="mx-auto max-w-[920px] rounded-xl border border-vyoma-blue/15 border-l-4 border-l-amber-gold bg-sky-tint/55 px-5 py-3.5 text-left">
           <h2 className="mb-1 font-display text-lg font-semibold text-vyoma-blue-deep">Where we&apos;re headed</h2>
           <p className="m-0 font-sans text-sm leading-relaxed text-charcoal/85 sm:text-[15px]">
-            Vyoma&apos;s future is built on seven Schools, spanning {SCHOOLS_TEXT}. Together they form the foundation
+            Vyoma’s future — approved with the Samskrita name <strong>व्योम-वाग्विज्ञान-विद्यापीठम्</strong> — is built on seven Schools spanning {SCHOOLS_TEXT}. Together they form the foundation
             of a full virtual university. See what each School covers on our{' '}
             <Link href="/our-work" className="font-bold text-vyoma-blue">
               Our Work

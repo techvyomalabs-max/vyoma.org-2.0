@@ -3,6 +3,7 @@ import { ContentModel } from '../src/modules/content/content.model.js';
 import * as media from './seedData/media.js';
 import * as joinUs from './seedData/joinUs.js';
 import * as donate from './seedData/donate.js';
+import * as ourWork from './seedData/ourWork.js';
 
 // Idempotent targeted update for existing MongoDB databases: updates ONLY the
 // parity-fixed keys for Events, Gallery, Newsletter, Volunteers, and
@@ -43,6 +44,12 @@ async function main() {
     { $set: { 'data.HERO': donate.HERO, 'data.OTHER_WAYS': donate.OTHER_WAYS } }
   );
   console.log(`[sync] pages/donate: matched=${donateRes.matchedCount} modified=${donateRes.modifiedCount}`);
+
+  const workRes = await ContentModel.updateOne(
+    { type: 'pages/our-work' },
+    { $set: { 'data.SCHOOLS': ourWork.SCHOOLS } }
+  );
+  console.log(`[sync] pages/our-work: matched=${workRes.matchedCount} modified=${workRes.modifiedCount}`);
 
   await disconnectDb();
   process.exit(0);

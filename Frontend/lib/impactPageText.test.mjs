@@ -24,12 +24,12 @@ test('never saved: the page header and section headings are exactly today\'s tex
   assert.deepEqual(resolveImpactPageText(undefined), {
     eyebrow: 'Impact',
     heading: 'Measurable impact, timeless roots.',
-    intro: 'Open reporting on the people and hours we invest, what we build, and the lives transformed across Sanskrit and IKS.',
+    intro: 'Open reporting on the people and hours we dedicate, what we build, and the lives transformed across Sanskrit and IKS.',
     donateLabel: 'Support this work',
     exploreLabel: 'Explore metrics',
   });
   assert.deepEqual(resolveSectionHeading(undefined, 'IMPACT'), { eyebrow: 'Impact', title: 'Reach at scale' });
-  assert.deepEqual(resolveSectionHeading(undefined, 'INPUT'), { eyebrow: 'Input', title: 'What we invest' });
+  assert.deepEqual(resolveSectionHeading(undefined, 'INPUT'), { eyebrow: 'Input', title: 'What we dedicate' });
   assert.deepEqual(resolveSectionHeading(undefined, 'EVENTS'), { eyebrow: 'Events / Talks', title: 'Events / Talks' });
   assert.deepEqual(resolveSectionHeading({}, 'OUTPUT'), { eyebrow: 'Output Achieved', title: "What we've built" });
 });
@@ -38,7 +38,7 @@ test('defaults equal the headings PR #117 hardcoded on /impact (origin/main)', (
   // Wording from origin/main 6dca5ab app/(public)/impact/page.js.
   assert.deepEqual(DEFAULT_SECTION_HEADINGS, {
     IMPACT: { eyebrow: 'Impact', title: 'Reach at scale' },
-    INPUT: { eyebrow: 'Input', title: 'What we invest' },
+    INPUT: { eyebrow: 'Input', title: 'What we dedicate' },
     EVENTS: { eyebrow: 'Events / Talks', title: 'Events / Talks' },
     OUTPUT: { eyebrow: 'Output Achieved', title: "What we've built" },
   });
@@ -48,7 +48,7 @@ test('Events / Talks heading is editable and validated', () => {
   const stored = setSectionHeadingField(undefined, 'EVENTS', 'title', 'Talks & events');
   assert.equal(resolveSectionHeading(stored, 'EVENTS').title, 'Talks & events');
   assert.deepEqual(resolveSectionHeading(stored, 'INPUT'), DEFAULT_SECTION_HEADINGS.INPUT);
-  assert.match(validateSectionHeadings(setSectionHeadingField(undefined, 'EVENTS', 'title', '')), /"What we invest" tab, Events \/ Talks: "Section heading" is required/);
+  assert.match(validateSectionHeadings(setSectionHeadingField(undefined, 'EVENTS', 'title', '')), /"What we dedicate" tab, Events \/ Talks: "Section heading" is required/);
 });
 
 test('saved empty optional header fields are hidden and stay hidden', () => {
@@ -62,7 +62,7 @@ test('saved empty optional header fields are hidden and stay hidden', () => {
   assert.equal(validateImpactPageText({ IMPACT_PAGE_TEXT: { eyebrow: '', intro: '' } }), null);
 });
 
-test('"What we invest" can be renamed purely through the SECTION_HEADINGS setting', () => {
+test('"What we dedicate" can be renamed purely through the SECTION_HEADINGS setting', () => {
   const stored = setSectionHeadingField(undefined, 'INPUT', 'title', NEW_HEADING);
   assert.deepEqual(resolveSectionHeading(stored, 'INPUT'), { eyebrow: 'Input', title: NEW_HEADING });
   // Every section was written explicitly; the others are unchanged.

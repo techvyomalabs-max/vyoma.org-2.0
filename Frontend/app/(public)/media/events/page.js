@@ -31,8 +31,8 @@ export default async function EventsPage() {
         body="Where Vyoma's work meets people, talks, workshops, visits, and gatherings through the year."
       />
 
-      <section className={upcoming.length === 0 ? 'border-b border-[var(--border-subtle)] bg-white px-4 py-5 sm:px-8 sm:py-6' : 'bg-white px-4 py-10 sm:px-8'}>
-        <div className="mx-auto max-w-[1100px]">
+      <section className={upcoming.length === 0 ? 'border-b border-[var(--border-subtle)] bg-white px-4 py-5 sm:px-8 sm:py-6' : 'border-b border-[var(--border-subtle)] bg-white px-4 py-8 sm:px-8 sm:py-10'}>
+        <div className="mx-auto max-w-[1140px]">
           {upcoming.length === 0 ? (
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-vyoma-blue/15 bg-gradient-to-r from-sky-mist/65 via-sky-tint to-white px-5 py-3.5 shadow-xs">
               <div className="flex min-w-0 items-center gap-3.5">
@@ -72,10 +72,21 @@ export default async function EventsPage() {
             </div>
           ) : (
             <>
-              <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Upcoming</h2>
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {upcoming.map((e) => (
-                  <EventCard key={`${e.title}-${e.date}`} event={e} />
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-tint px-3 py-1 font-sans text-mini font-bold uppercase tracking-eyebrow text-teal">
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
+                    <span>Schedule</span>
+                  </span>
+                  <h2 className="mt-2 font-display text-h2 font-semibold text-vyoma-blue-deep">Upcoming Events</h2>
+                </div>
+                <span className="inline-flex items-center rounded-full border border-vyoma-blue/12 bg-sky-mist/60 px-3 py-1 font-sans text-xs font-semibold text-vyoma-blue-deep">
+                  {upcoming.length} {upcoming.length === 1 ? 'event' : 'events'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {upcoming.map((e, idx) => (
+                  <EventCard key={`${e.title}-${e.date}-${idx}`} event={e} />
                 ))}
               </div>
             </>
@@ -83,9 +94,15 @@ export default async function EventsPage() {
         </div>
       </section>
 
-      <section className="bg-sky-mist px-4 py-10 sm:px-8">
-        <div className="mx-auto max-w-[1100px]">
-          <h2 className="mb-6 font-sans text-h2 font-bold text-vyoma-blue">Past Events</h2>
+      <section className="bg-sky-mist/70 px-4 py-8 sm:px-8 sm:py-10">
+        <div className="mx-auto max-w-[1140px]">
+          <div className="mb-5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 font-sans text-mini font-bold uppercase tracking-eyebrow text-teal shadow-xs ring-1 ring-vyoma-blue/10">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
+              <span>Archive</span>
+            </span>
+            <h2 className="mt-2 font-display text-h2 font-semibold text-vyoma-blue-deep">Past Events</h2>
+          </div>
           <EventsPastClient events={past} categories={categories} />
         </div>
       </section>

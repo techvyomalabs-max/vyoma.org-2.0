@@ -3,24 +3,26 @@ import { PageHero } from '@/components/sections/PageHero';
 import { CmsCtaStrip } from '@/components/sections/CmsCtaStrip';
 import { ContactCta } from '@/components/sections/CtaButtons';
 import { VolunteerPhotoShowcase } from '@/components/sections/joinUs/VolunteerPhotoShowcase';
+import { ExpandableText } from '@/components/common/ExpandableText';
 import { Button } from '@/components/common/Button';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
+import { SmartImage } from '@/components/common/SmartImage';
 import { pageMetadata } from '@/lib/seo';
 import { toActiveContentArray } from '@/lib/contentArrays';
 import { labelled, resolveVolunteerHighlights, resolveVolunteerText, smGridCols } from '@/lib/joinUsPageText.mjs';
 
 const SUMMARY_LINK_CLASS =
-  'group flex items-center justify-between gap-1.5 rounded-lg border border-white/85 bg-white/85 px-2.5 py-1 shadow-xs backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-vyoma-blue/30 hover:shadow-card';
+  'group flex items-center justify-between gap-2 rounded-xl border border-white/90 bg-white/90 px-3 py-2 shadow-sm backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-vyoma-blue/35 hover:shadow-card';
 
 // One summary card: hidden by the page when both its texts were saved empty.
 function SummaryCard({ href, eyebrow, label, count }) {
   return (
     <a href={href} className={SUMMARY_LINK_CLASS}>
-      <div>
+      <div className="min-w-0">
         {eyebrow && <div className="font-sans text-tiny font-bold uppercase tracking-eyebrow text-teal">{eyebrow}</div>}
-        {label && <div className="font-sans text-mini font-semibold text-charcoal/80">{label}</div>}
+        {label && <div className="truncate font-sans text-mini font-semibold text-charcoal/85">{label}</div>}
       </div>
-      <div className="font-display text-sm font-semibold text-vyoma-blue-deep group-hover:text-vyoma-blue">{count}</div>
+      <div className="shrink-0 font-display text-base font-bold text-vyoma-blue-deep group-hover:text-vyoma-blue">{count}</div>
     </a>
   );
 }
@@ -93,12 +95,12 @@ export default async function VolunteerPage() {
             )}
             {cards[2] && <SummaryCard href="#featured-volunteers" eyebrow={text.spotlightsEyebrow} label={text.spotlightsLabel} count={VOLUNTEER_FEATURED.length} />}
             {cards[3] && (
-              <div className="flex items-center justify-between gap-1.5 rounded-lg border border-vyoma-blue/15 bg-gradient-to-br from-sky-mist/90 to-white px-2.5 py-1 shadow-xs backdrop-blur-md">
-                <div>
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-vyoma-blue/15 bg-gradient-to-br from-sky-mist/90 to-white px-3 py-2 shadow-sm backdrop-blur-md">
+                <div className="min-w-0">
                   {text.formatEyebrow && <div className="font-sans text-tiny font-bold uppercase tracking-eyebrow text-vyoma-blue">{text.formatEyebrow}</div>}
-                  {text.formatLabel && <div className="font-sans text-mini font-semibold text-vyoma-blue-deep">{text.formatLabel}</div>}
+                  {text.formatLabel && <div className="truncate font-sans text-mini font-semibold text-vyoma-blue-deep">{text.formatLabel}</div>}
                 </div>
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-amber-gold" />
               </div>
             )}
           </div>
@@ -161,60 +163,73 @@ export default async function VolunteerPage() {
               (text.requirementsEyebrow || text.requirementsHeading) && <div aria-hidden="true" className="mb-6" />
             )}
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               {VOLUNTEER_OPENINGS.map((req, idx) => (
                 <div
                   key={req.code || `${req.taskType}-${idx}`}
-                  className="flex flex-col justify-between gap-4 rounded-2xl border border-vyoma-blue/15 bg-white p-5 shadow-card"
+                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-vyoma-blue/12 bg-white shadow-[0_6px_22px_-8px_rgba(15,47,87,0.14)] transition-all duration-300 hover:-translate-y-0.5 hover:border-vyoma-blue/35 hover:shadow-hover"
                 >
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {req.code && (
-                          <span className="rounded-full bg-sky-tint px-2.5 py-0.5 font-sans text-mini font-bold uppercase tracking-wide text-teal">
-                            {req.code}
-                          </span>
-                        )}
-                        {req.effortHours && (
-                          <span className="rounded-full bg-amber-gold/20 px-2.5 py-0.5 font-sans text-mini font-semibold text-charcoal">
-                            {labelled(text.requirementEffortLabel, req.effortHours)}
+                  <div
+                    aria-hidden="true"
+                    className="h-1 w-full bg-gradient-to-r from-vyoma-blue via-teal to-amber-gold opacity-80 transition-opacity group-hover:opacity-100"
+                  />
+                  <div className="flex flex-1 flex-col justify-between gap-4 p-5 sm:p-6">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {req.code && (
+                            <span className="rounded-full bg-sky-tint px-2.5 py-0.5 font-sans text-mini font-bold uppercase tracking-wide text-teal">
+                              {req.code}
+                            </span>
+                          )}
+                          {req.effortHours && (
+                            <span className="rounded-full bg-amber-gold/20 px-2.5 py-0.5 font-sans text-mini font-semibold text-charcoal">
+                              {labelled(text.requirementEffortLabel, req.effortHours)}
+                            </span>
+                          )}
+                        </div>
+                        {req.sanskritRequired && (
+                          <span className="rounded-full border border-vyoma-blue/12 bg-sky-mist/60 px-2.5 py-0.5 font-sans text-mini font-semibold text-vyoma-blue-deep">
+                            {labelled(text.requirementSanskritLabel, req.sanskritRequired)}
                           </span>
                         )}
                       </div>
-                      {req.sanskritRequired && (
-                        <span className="font-sans text-mini font-semibold text-vyoma-blue-deep">
-                          {labelled(text.requirementSanskritLabel, req.sanskritRequired)}
-                        </span>
+
+                      <h3 className="mt-3 font-display text-xl font-semibold text-vyoma-blue-deep group-hover:text-vyoma-blue">
+                        {req.taskType}
+                      </h3>
+                      {req.description && (
+                        <div className="mt-2">
+                          <ExpandableText
+                            paragraphs={[req.description]}
+                            maxChars={145}
+                            className="font-sans text-sm leading-relaxed text-charcoal/85"
+                          />
+                        </div>
+                      )}
+                      {req.languages && (
+                        <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-sky-tint/60 px-2.5 py-1 font-sans text-xs font-medium text-vyoma-blue-deep/85">
+                          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-teal" />
+                          <span>{labelled(text.requirementLanguagesLabel, req.languages)}</span>
+                        </p>
                       )}
                     </div>
 
-                    <h3 className="mt-2.5 font-display text-lg font-semibold text-vyoma-blue-deep">
-                      {req.taskType}
-                    </h3>
-                    {req.description && (
-                      <p className="mt-1.5 font-sans text-sm leading-relaxed text-charcoal/85">{req.description}</p>
-                    )}
-                    {req.languages && (
-                      <p className="mt-2 font-sans text-xs font-medium text-charcoal/70">
-                        {labelled(text.requirementLanguagesLabel, req.languages)}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="border-t border-[var(--border-subtle)] pt-3">
-                    {VOLUNTEER_APPLY_URL ? (
-                      <a
-                        href={VOLUNTEER_APPLY_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full bg-vyoma-blue px-4 py-1.5 font-sans text-xs font-semibold text-white transition-colors hover:bg-vyoma-blue-deep"
-                      >
-                        <span>{text.requirementApplyLabel}</span>
-                        <span aria-hidden="true">↗</span>
-                      </a>
-                    ) : (
-                      <ContactCta subject={`Volunteering — ${req.taskType}`}>{text.requirementApplyLabel}</ContactCta>
-                    )}
+                    <div className="border-t border-[var(--border-subtle)] pt-3.5">
+                      {VOLUNTEER_APPLY_URL ? (
+                        <a
+                          href={VOLUNTEER_APPLY_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-vyoma-blue px-4 py-1.5 font-sans text-xs font-semibold text-white transition-colors hover:bg-vyoma-blue-deep"
+                        >
+                          <span>{text.requirementApplyLabel}</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      ) : (
+                        <ContactCta subject={`Volunteering — ${req.taskType}`}>{text.requirementApplyLabel}</ContactCta>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -245,9 +260,9 @@ export default async function VolunteerPage() {
               {whySteps.map((item) => (
                 <div
                   key={item.step}
-                  className="flex items-center gap-3 rounded-2xl border border-vyoma-blue/12 bg-sky-tint/60 p-4 shadow-xs"
+                  className="flex items-center gap-3.5 rounded-2xl border border-vyoma-blue/12 bg-gradient-to-br from-white to-sky-tint/70 p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-vyoma-blue/30"
                 >
-                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-vyoma-blue font-sans text-xs font-bold text-white">
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-vyoma-blue to-teal font-sans text-xs font-bold text-white shadow-xs">
                     {item.step}
                   </span>
                   <p className="m-0 font-sans text-sm font-semibold text-vyoma-blue-deep">{item.text}</p>
@@ -257,9 +272,9 @@ export default async function VolunteerPage() {
           )}
 
           {VOLUNTEER_STATS.length > 0 && (
-            <div className="grid grid-cols-1 gap-4 rounded-2xl border border-vyoma-blue/15 bg-gradient-to-r from-sky-mist/60 via-white to-sky-tint/70 p-5 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 rounded-2xl border border-vyoma-blue/15 bg-gradient-to-r from-sky-mist/70 via-white to-sky-tint/80 p-5 shadow-card sm:grid-cols-3 sm:divide-x sm:divide-vyoma-blue/10">
               {VOLUNTEER_STATS.map((st) => (
-                <div key={st.label} className="text-center">
+                <div key={st.label} className="px-2 text-center">
                   <div className="font-display text-3xl font-bold text-vyoma-blue-deep tabular-nums">{st.value}</div>
                   <div className="mt-1 font-sans text-xs font-bold uppercase tracking-wider text-teal">{st.label}</div>
                 </div>
@@ -269,11 +284,14 @@ export default async function VolunteerPage() {
 
           {/* VOLUNTEER_HIGHLIGHTS: value cards (never saved = the three cards below the stats; saved empty = none). */}
           {highlights.length > 0 && (
-            <div className={`grid grid-cols-1 gap-3.5 ${smGridCols(highlights.length, 3)}`}>
+            <div className={`grid grid-cols-1 gap-4 ${smGridCols(highlights.length, 3)}`}>
               {highlights.map((h, i) => (
-                <div key={i} className="rounded-2xl border border-vyoma-blue/12 bg-sky-tint p-4 text-center shadow-sm">
-                  {h.title && <div className="font-display text-lg font-semibold text-vyoma-blue-deep">{h.title}</div>}
-                  {h.body && <div className="mt-1 font-sans text-xs text-charcoal/75">{h.body}</div>}
+                <div key={i} className="overflow-hidden rounded-2xl border border-vyoma-blue/12 bg-white shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-vyoma-blue/30">
+                  <div aria-hidden="true" className="h-1 w-full bg-gradient-to-r from-vyoma-blue/70 via-teal/70 to-amber-gold/70" />
+                  <div className="p-4 text-center">
+                    {h.title && <div className="font-display text-lg font-semibold text-vyoma-blue-deep">{h.title}</div>}
+                    {h.body && <div className="mt-1 font-sans text-xs leading-relaxed text-charcoal/75">{h.body}</div>}
+                  </div>
                 </div>
               ))}
             </div>
@@ -366,33 +384,46 @@ export default async function VolunteerPage() {
               return (
                 <div
                   key={v.name}
-                  className="flex flex-col items-stretch overflow-hidden rounded-2xl border border-vyoma-blue/12 bg-white shadow-card transition-all duration-300 hover:-translate-y-0.5 hover:shadow-hover sm:flex-row sm:items-start sm:gap-5 sm:p-5"
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-vyoma-blue/12 bg-white shadow-[0_6px_22px_-8px_rgba(15,47,87,0.14)] transition-all duration-300 hover:-translate-y-0.5 hover:border-vyoma-blue/35 hover:shadow-hover"
                 >
-                  <div className="h-[220px] w-full flex-shrink-0 overflow-hidden border-b-[3px] border-b-amber-gold sm:h-[230px] sm:w-[165px] sm:rounded-xl sm:border-2 sm:border-amber-gold/80">
-                    {v.name === 'Smt. Bhuvaneshwari Subramanian' && v.image?.url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={v.image.url}
-                        alt={v.image?.alt || v.name}
-                        className="h-full w-full object-cover object-top"
+                  <div
+                    aria-hidden="true"
+                    className="h-1 w-full bg-gradient-to-r from-vyoma-blue via-teal to-amber-gold opacity-80 transition-opacity group-hover:opacity-100"
+                  />
+                  <div className="flex flex-1 flex-col items-stretch sm:flex-row sm:items-start sm:gap-5 sm:p-5">
+                    <div className="h-[220px] w-full flex-shrink-0 overflow-hidden bg-white p-2 sm:h-[210px] sm:w-[165px] sm:rounded-xl sm:border sm:border-vyoma-blue/12 sm:bg-sky-tint/25 sm:p-1.5 sm:shadow-2xs">
+                      <div className="h-full w-full overflow-hidden rounded-lg bg-white">
+                        {v.name === 'Smt. Bhuvaneshwari Subramanian' && v.image?.url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={v.image.url}
+                            alt={v.image?.alt || v.name}
+                            className="h-full w-full object-cover object-top"
+                          />
+                        ) : v.image?.url ? (
+                          <SmartImage
+                            src={v.image.url}
+                            alt={v.image?.alt || v.name}
+                            fit="flat"
+                            backdropColor="#FFFFFF"
+                          />
+                        ) : (
+                          <ImagePlaceholder src={v.image?.url} alt={v.image?.alt || v.name} shape="rounded-xl" caption="Photo" />
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-1 flex-col justify-center p-5 pt-2 text-left sm:p-0">
+                      {(v.role || text.spotlightBadge) && (
+                        <span className="mb-2 inline-block self-start rounded-lg border border-vyoma-blue/12 bg-sky-tint px-2.5 py-1 font-sans text-tiny font-bold uppercase leading-snug tracking-eyebrow text-teal">
+                          {v.role || text.spotlightBadge}
+                        </span>
+                      )}
+                      <div className="mb-2 font-display text-xl font-semibold text-vyoma-blue-deep">{v.name}</div>
+                      <ExpandableText
+                        paragraphs={paragraphs}
+                        maxChars={180}
+                        className="font-sans text-[14.5px] leading-relaxed text-charcoal/85"
                       />
-                    ) : (
-                      <ImagePlaceholder src={v.image?.url} alt={v.image?.alt || v.name} shape="rounded-xl" caption="Photo" />
-                    )}
-                  </div>
-                  <div className="flex flex-1 flex-col justify-center p-5 text-left sm:p-0">
-                    {(v.role || text.spotlightBadge) && (
-                      <span className="mb-1.5 inline-flex self-start rounded-full border border-vyoma-blue/12 bg-sky-tint px-2.5 py-0.5 font-sans text-mini font-bold uppercase tracking-eyebrow text-teal">
-                        {v.role || text.spotlightBadge}
-                      </span>
-                    )}
-                    <div className="mb-2 font-display text-xl font-semibold text-vyoma-blue-deep">{v.name}</div>
-                    <div className="space-y-2.5">
-                      {paragraphs.map((p, idx) => (
-                        <p key={idx} className="m-0 font-sans text-[14.5px] leading-relaxed text-charcoal/85">
-                          {p}
-                        </p>
-                      ))}
                     </div>
                   </div>
                 </div>

@@ -61,12 +61,12 @@ test('public Impact page reads all three subtitles from the CMS and renders none
   // Phase 1 (IM-02): headings come from SECTION_HEADINGS; defaults unchanged in lib/impactPageText.mjs.
   assert.ok(page.includes('resolveSectionHeading(SECTION_HEADINGS, s.key)'), 'headings read from the CMS');
   const defaults = read('impactPageText.mjs');
-  assert.ok(defaults.includes("title: 'Reach at scale'") && defaults.includes("title: 'What we invest'") && defaults.includes(`title: "What we've built"`), 'default headings unchanged');
+  assert.ok(defaults.includes("title: 'Reach at scale'") && defaults.includes("title: 'What we dedicate'") && defaults.includes(`title: "What we've built"`), 'default headings unchanged');
 });
 
 test('admin Impact editor: subtitle field on the three metric tabs, validated on save and publish', () => {
   const admin = read('../app/admin/content/impact/page.js');
-  assert.ok(admin.includes("Form: ReachAtScaleForm") && admin.includes("Form: WhatWeInvestForm") && admin.includes("Form: WhatWeBuiltForm"));
+  assert.ok(admin.includes("Form: ReachAtScaleForm") && admin.includes("Form: WhatWeDedicateForm") && admin.includes("Form: WhatWeBuiltForm"));
   assert.ok(admin.includes("metricsWithSubtitle('IMPACT')") && admin.includes('<SectionSubtitleField section="INPUT"') && admin.includes("metricsWithSubtitle('OUTPUT')"));
   assert.ok(admin.includes('validate={validateImpactPage}') && /validateSectionSubtitles\(data\) \|\| validateImpactOverview\(data, baseline\)/.test(admin));
   const field = read('../components/admin/cms/impact/SectionSubtitleField.jsx');

@@ -44,8 +44,8 @@ export async function GET() {
 
   const schools = toActiveContentArray(work?.SCHOOLS);
   if (schools.length) {
-    sections.push('', `## Seven Schools of Sanskrit & IKS (${SITE_URL}/our-work)`);
-    schools.forEach((s) => sections.push(`- ${s.name}: ${s.body}`));
+    sections.push('', `## Seven Schools of Vyoma — व्योम-वाग्विज्ञान-विद्यापीठम् (${SITE_URL}/our-work)`);
+    schools.forEach((s) => sections.push(`- ${s.name}${s.sanskritName ? ` (${s.sanskritName})` : ''}: ${s.body}`));
   }
 
   const impactList = toActiveContentArray(impact?.IMPACT);

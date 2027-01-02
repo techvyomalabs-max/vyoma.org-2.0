@@ -1,12 +1,21 @@
 import { cache } from 'react';
 import { getPublicContent } from './contentService.js';
 import { withPatronCategoriesCompat } from '@/lib/patronCategoriesAdapter';
+import { applySfhStats, getSfhStats } from '@/lib/sfhLiveStats.mjs';
+
+// Learner and course totals come live from Sanskrit From Home; the CMS value
+// is the fallback (see lib/sfhLiveStats.mjs).
+async function withSfhStats(contentPromise, sections) {
+  const [content, stats] = await Promise.all([contentPromise, getSfhStats()]);
+  return applySfhStats(content, stats, sections);
+}
 
 // Static/marketing pages (Home, About and its sub-pages, Our Work, Impact,
 // Credibility, Join Us, Donate, FAQ, Contact). Each page.js calls the matching
 // getXContent() below instead of importing lib/mockData directly, so swapping
 // the mock for the real content API later touches only this file.
-export const getHomeContent = () => getPublicContent('pages/home', () => import('@/lib/mockData/home'));
+export const getHomeContent = () =>
+  withSfhStats(getPublicContent('pages/home', () => import('@/lib/mockData/home')), ['STATS']);
 // Task 7D.31 — withPatronCategoriesCompat() bridges a `pages/about`
 // document still on the legacy PATRON_TIERS/PATRON_TIER_ROWS shape (see its
 // own header comment) into the PATRON_CATEGORIES shape every about/* page
@@ -17,7 +26,8 @@ export const getAboutContent = cache(async () =>
   withPatronCategoriesCompat(await getPublicContent('pages/about', () => import('@/lib/mockData/about')))
 );
 export const getOurWorkContent = () => getPublicContent('pages/our-work', () => import('@/lib/mockData/ourWork'));
-export const getImpactContent = () => getPublicContent('pages/impact', () => import('@/lib/mockData/impact'));
+export const getImpactContent = () =>
+  withSfhStats(getPublicContent('pages/impact', () => import('@/lib/mockData/impact')), ['IMPACT', 'OUTPUT']);
 export const getCredibilityContent = () =>
   getPublicContent('pages/credibility', () => import('@/lib/mockData/credibility'));
 export const getJoinUsContent = () => getPublicContent('pages/join-us', () => import('@/lib/mockData/joinUs'));

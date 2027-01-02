@@ -35,19 +35,23 @@ function MetricsForm({ value, onChange }) {
 
 // A metric list tab: section eyebrow and heading (SECTION_HEADINGS), the
 // optional subtitle (SECTION_SUBTITLES), then the metrics themselves.
-const metricsWithSubtitle = (section) =>
+const metricsWithSubtitle = (section, liveLabel) =>
   function MetricsWithSubtitleForm({ value, onChange, data, onSectionChange }) {
     return (
       <>
         <SectionHeadingFields section={section} data={data} onSectionChange={onSectionChange} />
         <SectionSubtitleField section={section} data={data} onSectionChange={onSectionChange} />
+        <p className="mb-2 font-sans text-xs text-charcoal/60">
+          &quot;{liveLabel}&quot; is updated automatically from Sanskrit From Home. The value entered here is shown only
+          if that site cannot be reached.
+        </p>
         <MetricsForm value={value} onChange={onChange} />
       </>
     );
   };
 
-const ReachAtScaleForm = metricsWithSubtitle('IMPACT');
-const WhatWeBuiltForm = metricsWithSubtitle('OUTPUT');
+const ReachAtScaleForm = metricsWithSubtitle('IMPACT', 'Transformed Individuals');
+const WhatWeBuiltForm = metricsWithSubtitle('OUTPUT', 'Courses');
 
 // "What we dedicate" also holds the Events / Talks metrics (Release Functions,
 // Sanskrit Camps, Talks & Lectures, Workshops), which the website shows in a

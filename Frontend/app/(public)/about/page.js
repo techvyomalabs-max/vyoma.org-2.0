@@ -4,6 +4,8 @@ import { PageHero } from '@/components/sections/PageHero';
 import { CmsCtaStrip } from '@/components/sections/CmsCtaStrip';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
 import { pageMetadata } from '@/lib/seo';
+import { getCommunityStats } from '@/services/communityStatsService';
+import { learnersPhrase } from '@/lib/liveCounts.mjs';
 
 // Task 7R.1: deferred to request time so a build-time-unreachable backend
 // (DNS failure, transient outage) cannot fail `next build` — see
@@ -25,7 +27,10 @@ export async function generateMetadata() {
 }
 
 export default async function AboutPage() {
+  // Started first so it loads in parallel with the page content.
+  const liveStatsPromise = getCommunityStats();
   const { EXPLORE_MORE_LINKS: LINKS_ALL, CTA_STRIPS } = await getAboutContent();
+  const liveStats = await liveStatsPromise;
   const ABOUT_TO_PEOPLE = {
     '/about/leadership': '/people/leadership',
     '/about/core-team': '/people/core-team',
@@ -48,7 +53,7 @@ export default async function AboutPage() {
           <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight text-vyoma-blue-deep sm:text-h2">Who we are</h2>
           <p className="mb-4 font-sans text-[17px] leading-relaxed text-charcoal/85">
             Founded in Bengaluru, Vyoma Linguistic Labs Foundation has grown into the organisation behind India&apos;s
-            largest free Sanskrit e-learning ecosystem, serving over a lakh learners across the world. Our work spans
+            largest free Sanskrit e-learning ecosystem, serving {learnersPhrase(liveStats.learners)} across the world. Our work spans
             structured online courses, digital libraries, language technology, research, and outreach, all built on
             the SSS framework: Saṃskṛtam (knowledge tradition), Saṃskṛtiḥ (culture and heritage), and Saṃskāraḥ
             (values and virtues).

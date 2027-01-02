@@ -9,6 +9,8 @@ import { toActiveContentArray } from '@/lib/contentArrays';
 import { resolveSectionSubtitle } from '@/lib/impactSectionSubtitles.mjs';
 import { formatImpactMetricItems, splitInputAndEvents } from '@/lib/impactMetricsFormat.mjs';
 import { resolveImpactPageText, resolveSectionHeading } from '@/lib/impactPageText.mjs';
+import { getCommunityStats } from '@/services/communityStatsService';
+import { withLiveCourseCount } from '@/lib/liveCounts.mjs';
 
 // Task 7R.1: deferred to request time so a build-time-unreachable backend
 // (DNS failure, transient outage) cannot fail `next build` — see
@@ -72,14 +74,18 @@ const METRIC_SECTIONS = [
 ];
 
 export default async function ImpactPage() {
+  // Started first so it loads in parallel with the page content.
+  const liveStatsPromise = getCommunityStats();
   const { IMPACT, INPUT, OUTPUT, EVENTS, IMPACT_OVERVIEW, SECTION_SUBTITLES, IMPACT_PAGE_TEXT, SECTION_HEADINGS, CTA_STRIPS } = await getImpactContent();
+  const liveStats = await liveStatsPromise;
   const text = resolveImpactPageText(IMPACT_PAGE_TEXT);
   const formattedImpact = formatImpactMetricItems(toActiveContentArray(IMPACT));
   const { input: formattedInput, events: splitEvents } = splitInputAndEvents(toActiveContentArray(INPUT));
   const formattedEvents = Array.isArray(EVENTS) && EVENTS.length > 0
     ? formatImpactMetricItems(toActiveContentArray(EVENTS))
     : splitEvents;
-  const formattedOutput = formatImpactMetricItems(toActiveContentArray(OUTPUT));
+  // "Courses" shows Sanskrit From Home's live total when available.
+  const formattedOutput = withLiveCourseCount(formatImpactMetricItems(toActiveContentArray(OUTPUT)), liveStats.courses);
   const items = { IMPACT: formattedImpact, INPUT: formattedInput, EVENTS: formattedEvents, OUTPUT: formattedOutput };
   // As on the live page: Events / Talks only when it has metrics; the other
   // sections are always rendered.

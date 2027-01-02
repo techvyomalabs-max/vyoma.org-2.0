@@ -155,8 +155,11 @@ test('validate() with no mobile key at all on a csr-enquiry submission is reject
   assert.equal(fieldErrors?.mobile, 'Mobile number is required.');
 });
 
-test('validate() never checks mobile for any formKey other than csr-enquiry, even with a garbage mobile value', () => {
-  for (const formKey of ['contact', 'newsletter', 'volunteer', 'internship']) {
+// BUG-06 changed one formKey on purpose: the Contact page ('contact') now
+// accepts a phone number as a contact method and validates it when given
+// (forms.contactMethods.test.js). Every other formKey still ignores it.
+test('validate() never checks mobile for any formKey other than csr-enquiry and contact, even with a garbage mobile value', () => {
+  for (const formKey of ['newsletter', 'volunteer', 'internship']) {
     const values = { name: 'A Person', email: 'person@example.test', message: 'hello', mobile: 'abcdefgh' };
     const fieldErrors = validate(values, formKey);
     assert.equal(fieldErrors?.mobile, undefined, `expected formKey "${formKey}" to ignore the mobile field entirely`);
@@ -173,4 +176,14 @@ test('validate() for csr-enquiry still enforces every pre-existing requirement (
 
 test('validate() returns null (no errors) for a fully valid csr-enquiry submission', () => {
   assert.equal(validate(baseCsrValues(), 'csr-enquiry'), null);
+});
+
+test('validate() for contact: a garbage phone is refused when given, and the contact form reuses the same phone rule as the CSR form', () => {
+  assert.equal(validate({ name: 'A Person', email: 'person@example.test', message: 'hello', mobile: 'abcdefgh' }, 'contact').mobile, 'Enter a valid phone number, including the country code if outside India.');
+  for (const value of VALID_MOBILE_NUMBERS) {
+    assert.equal(validate({ name: 'A Person', message: 'hello', mobile: value }, 'contact'), null, value);
+  }
+  for (const value of INVALID_MOBILE_NUMBERS.filter((v) => v.trim())) {
+    assert.ok(validate({ name: 'A Person', message: 'hello', mobile: value }, 'contact')?.mobile, value);
+  }
 });

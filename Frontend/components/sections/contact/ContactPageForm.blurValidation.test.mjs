@@ -13,6 +13,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { contactMethodErrors } from '../../../lib/contactMethods.mjs';
+import { isCareerApplicationTopic } from '../../../lib/careerApplicationForm.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.join(__dirname, 'ContactPageForm.jsx'), 'utf8');
@@ -49,16 +51,18 @@ function extractBalancedExpression(src, afterText) {
 }
 
 const NAME_RE = new Function(`return (${extractConst(source, 'NAME_RE')});`)();
-const EMAIL_RE = new Function(`return (${extractConst(source, 'EMAIL_RE')});`)();
 const MESSAGE_MAX_LENGTH = new Function(`return (${extractConst(source, 'MESSAGE_MAX_LENGTH')});`)();
 
 const validateExprSrc = extractBalancedExpression(source, 'const validate = ');
+// validate() now delegates the email/phone rule to lib/contactMethods.mjs
+// (BUG-06: at least one contact method); the real helpers are passed in.
 const validate = new Function(
   'NAME_RE',
-  'EMAIL_RE',
   'MESSAGE_MAX_LENGTH',
+  'contactMethodErrors',
+  'isCareerApplicationTopic',
   `return (${validateExprSrc});`
-)(NAME_RE, EMAIL_RE, MESSAGE_MAX_LENGTH);
+)(NAME_RE, MESSAGE_MAX_LENGTH, contactMethodErrors, isCareerApplicationTopic);
 
 function extractMergeUpdater(src) {
   const exprSrc = extractBalancedExpression(src, 'setFieldErrors(');
@@ -138,7 +142,15 @@ test('useId() builds unique, per-mount error-element ids', () => {
   }
 });
 
-for (const f of ['name', 'email', 'reason', 'message']) {
+// email and phone also reference the shared "email or phone" note.
+for (const f of ['email', 'mobile']) {
+  test(`the ${f} field's aria-describedby lists its error id and the contact-method note, with role="alert"`, () => {
+    assert.match(source, new RegExp(`aria-describedby=\\{\\[fieldErrors\\.${f} \\? ${f}ErrorId : null, t\\.contactMethodNote \\? contactNoteId : null\\]\\.filter\\(Boolean\\)\\.join\\(' '\\) \\|\\| undefined\\}`));
+    assert.match(source, new RegExp(`<p id=\\{${f}ErrorId\\} role="alert" className=\\{errorText\\}>`));
+  });
+}
+
+for (const f of ['name', 'reason', 'message']) {
   test(`the ${f} field's aria-describedby/error-id pairing is wired, with role="alert"`, () => {
     assert.match(source, new RegExp(`aria-describedby=\\{fieldErrors\\.${f} \\? ${f}ErrorId : undefined\\}`));
     assert.match(source, new RegExp(`<p id=\\{${f}ErrorId\\} role="alert" className=\\{errorText\\}>`));
@@ -146,7 +158,7 @@ for (const f of ['name', 'email', 'reason', 'message']) {
 }
 
 test('aria-invalid is preserved on every validated field', () => {
-  for (const f of ['name', 'email', 'reason', 'message']) {
+  for (const f of ['name', 'email', 'mobile', 'reason', 'message']) {
     assert.match(source, new RegExp(`aria-invalid=\\{!!fieldErrors\\.${f}\\}`));
   }
 });
@@ -154,7 +166,8 @@ test('aria-invalid is preserved on every validated field', () => {
 test('existing labels, the "respond within 2 business days" note, and pending/disabled submit button are unchanged', () => {
   // Phase 1 CMS: visible wording comes from CONTACT_TEXT (props); the
   // built-in defaults in lib/contactPageText.mjs are unchanged.
-  assert.match(source, /<label htmlFor="contact-reason" className=\{label\}>\{t\.reasonLabel\}<\/label>/);
+  // The label text is unchanged; a red required marker now follows it.
+  assert.match(source, /<label htmlFor="contact-reason" className=\{label\}>\s*\{t\.reasonLabel\}\s*<RequiredMark \/>\s*<\/label>/);
   const defaults = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'contactPageText.mjs'), 'utf8');
   assert.match(defaults, /reasonLabel: 'Reason for contact'/);
   assert.match(defaults, /responseNote: 'We typically respond within 2 business days\.'/);

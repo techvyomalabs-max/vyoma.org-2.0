@@ -80,6 +80,51 @@ export function isValidMobileNumber(raw) {
 // specifically are capped tighter than the generic per-field 5000 guard above.
 const MESSAGE_MAX_LENGTH = 2000;
 
+// Contact form (formKey 'contact'): at least one valid way to reach the
+// sender -- an email address or a phone number (stored as `mobile`, the key
+// the CSR form, exports and notifications already use). Whatever is given
+// must be valid. A job application (Careers / Internship topic, a chosen
+// role or an attached resume) still needs an email address, because HR
+// replies to applicants by email. Empty values are removed, so a
+// phone-only submission never carries a blank email.
+export const CONTACT_METHOD_REQUIRED = 'Please provide an email address or a phone number.';
+const CONTACT_EMAIL_INVALID = 'Enter a valid email address.';
+const CONTACT_PHONE_INVALID = 'Enter a valid phone number, including the country code if outside India.';
+const CONTACT_APPLICATION_EMAIL = 'An email address is required for job applications.';
+
+function isContactApplication(values) {
+  const topic = String(values.subject || values.reason || '').trim().toLowerCase();
+  return (
+    topic.startsWith('careers') ||
+    topic.startsWith('internship') ||
+    (typeof values.appliedRole === 'string' && values.appliedRole.trim() !== '') ||
+    (values.resume !== undefined && values.resume !== null)
+  );
+}
+
+function validateContactMethods(values, fieldErrors) {
+  const emailGiven = values.email !== undefined && values.email !== null && !(typeof values.email === 'string' && !values.email.trim());
+  const phoneGiven = values.mobile !== undefined && values.mobile !== null && !(typeof values.mobile === 'string' && !values.mobile.trim());
+  if (emailGiven) {
+    if (typeof values.email !== 'string' || !EMAIL_RE.test(values.email.trim())) fieldErrors.email = CONTACT_EMAIL_INVALID;
+    else values.email = values.email.trim();
+  } else {
+    delete values.email;
+  }
+  if (phoneGiven) {
+    if (!isValidMobileNumber(values.mobile)) fieldErrors.mobile = CONTACT_PHONE_INVALID;
+    else values.mobile = values.mobile.trim();
+  } else {
+    delete values.mobile;
+  }
+  if (!emailGiven && !phoneGiven) {
+    fieldErrors.email = CONTACT_METHOD_REQUIRED;
+    fieldErrors.mobile = CONTACT_METHOD_REQUIRED;
+  } else if (!emailGiven && isContactApplication(values)) {
+    fieldErrors.email = CONTACT_APPLICATION_EMAIL;
+  }
+}
+
 // LLD Section 8.1/14: required fields, email format, length limits, basic
 // sanitization. Not tied to one exact per-formKey shape — both the site-wide
 // Contact page form and the modal Contact form send slightly different
@@ -101,7 +146,9 @@ export function validate(values, formKey) {
       fieldErrors[key] = 'Too long.';
     }
   }
-  if (!values.email || typeof values.email !== 'string' || !EMAIL_RE.test(values.email.trim())) {
+  if (formKey === 'contact') {
+    validateContactMethods(values, fieldErrors);
+  } else if (!values.email || typeof values.email !== 'string' || !EMAIL_RE.test(values.email.trim())) {
     fieldErrors.email = 'A valid email is required.';
   } else {
     values.email = formKey === 'newsletter' ? values.email.trim().toLowerCase() : values.email.trim();
@@ -262,7 +309,9 @@ export async function submitFormHandler(req, res, next) {
       } catch (mailErr) {
         console.error('[forms] newsletter welcome email failed:', mailErr);
       }
-    } else if (formKey !== 'newsletter') {
+    } else if (formKey !== 'newsletter' && typeof submission.values?.email === 'string' && submission.values.email) {
+      // A phone-only contact message has no address to acknowledge; the
+      // team notification above still goes out and shows the phone number.
       try {
         const autoReply = buildFormAutoReplyEmail(formKey, submission.values, submission.createdAt);
         const autoResult = await sendMail({

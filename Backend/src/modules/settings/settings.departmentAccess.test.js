@@ -277,7 +277,17 @@ test('Admin and Super Admin keep the existing full read, update and validation b
     const res = await getSettings(who);
     assert.equal(res.status, 200);
     assert.equal(res.body.data.maintenanceMode, true);
-    assert.deepEqual(res.body.data.donationBankDetails, SEED.donationBankDetails);
+    // The seeded names, plus the optional account details (unset -> null).
+    assert.deepEqual(res.body.data.donationBankDetails, {
+      ...SEED.donationBankDetails,
+      indiaAccountNumber: null,
+      indiaBranch: null,
+      indiaIfsc: null,
+      fcraAccountNumber: null,
+      fcraBranch: null,
+      fcraIfsc: null,
+      fcraSwift: null,
+    });
   }
   const res = await put('admin', { donationBankDetails: { indiaBankName: 'Core Bank' }, contactInboxEmail: 'core@example.test', maintenanceMode: false });
   assert.equal(res.status, 200);

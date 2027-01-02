@@ -48,7 +48,7 @@ test('required form labels cannot be saved empty', () => {
   }
   assert.deepEqual(
     CONTACT_TEXT_FIELDS.filter((x) => x.required).map((x) => x.key).sort(),
-    ['emailLabel', 'messageLabel', 'nameLabel', 'reasonLabel', 'reasonPlaceholder', 'submitLabel'],
+    ['emailLabel', 'messageLabel', 'nameLabel', 'phoneLabel', 'reasonLabel', 'reasonPlaceholder', 'submitLabel'],
   );
 });
 

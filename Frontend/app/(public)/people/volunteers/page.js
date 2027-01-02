@@ -60,7 +60,10 @@ export default async function VolunteerPage() {
   const VOLUNTEER_DIRECTORY = toActiveContentArray(DIRECTORY_ALL);
   const totalWays = VOLUNTEER_CATEGORIES.reduce((sum, c) => sum + (Array.isArray(c.items) ? c.items.length : 0), 0);
   const cards = [
-    Boolean(text.openingsEyebrow || text.openingsLabel),
+    // Openings: shown only when there is at least one real opening -- a "0"
+    // count read as "not recruiting" while the page invites volunteers, and
+    // its #volunteer-requirements link had no section to jump to.
+    VOLUNTEER_OPENINGS.length > 0 && Boolean(text.openingsEyebrow || text.openingsLabel),
     Boolean(text.waysEyebrow || text.waysLabel),
     Boolean(text.spotlightsEyebrow || text.spotlightsLabel),
     Boolean(text.formatEyebrow || text.formatLabel),
@@ -83,7 +86,11 @@ export default async function VolunteerPage() {
         maxWidth="max-w-[700px]"
       >
         {cardCount > 0 ? (
-          <div className={`mx-auto mt-2.5 grid max-w-[620px] ${cardCount === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-1.5 text-left ${smGridCols(cardCount, 4)}`}>
+          <div
+            className={`mx-auto mt-2.5 grid max-w-[620px] ${cardCount === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-1.5 text-left ${smGridCols(cardCount, 4)}${
+              cardCount > 1 && cardCount % 2 === 1 ? ' [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1' : ''
+            }`}
+          >
             {cards[0] && <SummaryCard href="#volunteer-requirements" eyebrow={text.openingsEyebrow} label={text.openingsLabel} count={VOLUNTEER_OPENINGS.length} />}
             {cards[1] && (
               <SummaryCard

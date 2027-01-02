@@ -124,6 +124,7 @@ function buildContact(values) {
   const fields = [
     { label: 'Name', value: values.name },
     { label: 'Email', value: values.email },
+    { label: 'Phone', value: values.mobile },
     { label: 'Role Applying For', value: values.appliedRole },
     { label: 'Experience Level', value: values.experienceLevel },
     { label: 'Current Organization', value: values.organization },

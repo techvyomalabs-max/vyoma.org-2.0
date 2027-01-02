@@ -97,6 +97,13 @@ test('GET /admin/settings creates the singleton document with defaults on first 
     indiaBankName: null,
     fcraAccountName: null,
     fcraBankName: null,
+    indiaAccountNumber: null,
+    indiaBranch: null,
+    indiaIfsc: null,
+    fcraAccountNumber: null,
+    fcraBranch: null,
+    fcraIfsc: null,
+    fcraSwift: null,
   });
   assert.ok(body.data._id);
 
@@ -283,4 +290,66 @@ test('QA Bug 4: an internal contact inbox saved by an admin is never returned by
 
   const admin = await getAdminSettings(token);
   assert.equal(admin.body.data.contactInboxEmail, 'private.person@example.test');
+});
+
+// BUG-05: optional donation bank account details. Valid values are stored
+// normalised and returned publicly; invalid formats are refused with the
+// field named; empty clears a field; the existing name fields are unchanged.
+test('PUT /admin/settings stores optional bank account details in normalised form and exposes them publicly', async () => {
+  const user = await createTestUser({ email: 'settings-bank-details@example.test', roleKey: 'admin' });
+  const token = signAccessToken(user, adminRole);
+  const { res, body } = await putAdminSettings(token, {
+    donationBankDetails: {
+      indiaAccountName: 'Test Foundation',
+      indiaAccountNumber: ' 1234 5678 9012 ',
+      indiaBranch: ' Test Branch ',
+      indiaIfsc: 'abcd0123456',
+      fcraAccountNumber: '000011112222',
+      fcraIfsc: 'TEST0654321',
+      fcraSwift: 'testinbbxxx',
+    },
+  });
+  assert.equal(res.status, 200, JSON.stringify(body));
+  const bank = body.data.donationBankDetails;
+  assert.equal(bank.indiaAccountName, 'Test Foundation');
+  assert.equal(bank.indiaAccountNumber, '123456789012');
+  assert.equal(bank.indiaBranch, 'Test Branch');
+  assert.equal(bank.indiaIfsc, 'ABCD0123456');
+  assert.equal(bank.fcraSwift, 'TESTINBBXXX');
+  assert.equal(bank.fcraBranch, null);
+
+  const pub = await getPublicSettings();
+  assert.equal(pub.body.data.donationBankDetails.indiaIfsc, 'ABCD0123456');
+  assert.equal(pub.body.data.donationBankDetails.fcraAccountNumber, '000011112222');
+
+  const cleared = await putAdminSettings(token, { donationBankDetails: { indiaBranch: '', fcraSwift: null } });
+  assert.equal(cleared.res.status, 200);
+  assert.equal(cleared.body.data.donationBankDetails.indiaBranch, null);
+  assert.equal(cleared.body.data.donationBankDetails.fcraSwift, null);
+  assert.equal(cleared.body.data.donationBankDetails.indiaIfsc, 'ABCD0123456', 'untouched fields are kept');
+});
+
+test('PUT /admin/settings refuses badly formatted bank account details and stores nothing from that request', async () => {
+  const user = await createTestUser({ email: 'settings-bank-invalid@example.test', roleKey: 'admin' });
+  const token = signAccessToken(user, adminRole);
+  const before = (await getAdminSettings(token)).body.data.donationBankDetails;
+  for (const bad of [
+    { indiaAccountNumber: '12AB34' },
+    { indiaAccountNumber: '123' },
+    { indiaIfsc: 'ABCD1234567' },
+    { fcraIfsc: 'SHORT' },
+    { fcraSwift: 'NOT-A-BIC' },
+    { indiaBranch: 'x'.repeat(201) },
+    { fcraAccountNumber: 12345678 },
+  ]) {
+    const { res, body } = await putAdminSettings(token, { donationBankDetails: { ...bad, indiaBankName: 'Must Not Save' } });
+    assert.equal(res.status, 422, JSON.stringify(bad));
+    assert.equal(body.code, 'VALIDATION_ERROR');
+    assert.ok(Object.keys(body.details || body.fieldErrors || {}).length || body.message, 'an explanation is returned');
+  }
+  const after = (await getAdminSettings(token)).body.data.donationBankDetails;
+  assert.deepEqual(after, before);
+  const unknown = await putAdminSettings(token, { donationBankDetails: { indiaPin: '1234' } });
+  assert.equal(unknown.res.status, 422);
+  assert.equal(unknown.body.code, 'UNKNOWN_SETTING');
 });

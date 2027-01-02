@@ -16,18 +16,28 @@ import {
   validateResumeFileMeta,
 } from '@/lib/careerApplicationForm.mjs';
 import { resolveContactText } from '@/lib/contactPageText.mjs';
+import { contactMethodErrors } from '@/lib/contactMethods.mjs';
 
 const field =
   'w-full box-border font-sans text-[15px] text-charcoal border border-vyoma-blue/20 rounded-xl px-4 py-3 bg-sky-tint/35 placeholder:text-charcoal/45 transition-all focus:border-vyoma-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-vyoma-blue/20';
 const label = 'block font-sans text-xs font-bold uppercase tracking-wide text-vyoma-blue-deep mb-1.5';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Unicode letters (any language/script) plus spaces, apostrophes (straight
 // or curly), and hyphens — must start with a letter. Deliberately excludes
 // digits and other punctuation.
 const NAME_RE = /^\p{L}[\p{L}\s'’-]*$/u;
 const MESSAGE_MAX_LENGTH = 2000;
 const OTHER_ROLE_OPTION = 'Other / Open Application';
+
+// Visual mandatory-field marker. Screen readers get the requirement from
+// aria-required (single fields) or the email-or-phone note (that pair).
+function RequiredMark() {
+  return (
+    <span aria-hidden="true" className="ml-0.5 text-red-600">
+      *
+    </span>
+  );
+}
 
 // `text`: the page's resolved CONTACT_TEXT (lib/contactPageText.mjs) -- visible
 // labels, placeholders, button text and the response note only. Validation,
@@ -37,6 +47,8 @@ export function ContactPageForm({ reasons, text }) {
   const uid = useId();
   const nameErrorId = `${uid}-name-error`;
   const emailErrorId = `${uid}-email-error`;
+  const mobileErrorId = `${uid}-mobile-error`;
+  const contactNoteId = `${uid}-contact-note`;
   const reasonErrorId = `${uid}-reason-error`;
   const messageErrorId = `${uid}-message-error`;
   const resumeErrorId = `${uid}-resume-error`;
@@ -65,8 +77,9 @@ export function ContactPageForm({ reasons, text }) {
     const name = values.name?.trim();
     if (!name) errors.name = 'Name is required.';
     else if (!NAME_RE.test(name)) errors.name = 'Please enter a valid name without numbers or special characters.';
-    if (!values.email?.trim()) errors.email = 'Email ID is required.';
-    else if (!EMAIL_RE.test(values.email.trim())) errors.email = 'Enter a valid email address.';
+    // At least one contact method: a valid email or phone number (see
+    // lib/contactMethods.mjs); a job application still needs an email.
+    Object.assign(errors, contactMethodErrors({ email: values.email, mobile: values.mobile, isApplication: isCareerApplicationTopic(values.reason) }));
     if (!values.reason) errors.reason = 'Please select a reason.';
     if (!values.message?.trim()) errors.message = 'Description / message is required.';
     else if (values.message.length > MESSAGE_MAX_LENGTH) errors.message = `Message must be ${MESSAGE_MAX_LENGTH} characters or fewer.`;
@@ -93,8 +106,15 @@ export function ContactPageForm({ reasons, text }) {
     const errors = validate(values);
     setFieldErrors((prev) => {
       const next = { ...prev };
-      if (errors[fieldName]) next[fieldName] = errors[fieldName];
-      else delete next[fieldName];
+      // Email and phone depend on each other (at least one is required), so
+      // blurring either re-checks both -- but never flags the other field
+      // before the visitor has had a chance to fill it in.
+      const linked = fieldName === 'email' || fieldName === 'mobile' ? ['email', 'mobile'] : [fieldName];
+      for (const key of linked) {
+        if (key !== fieldName && !prev[key]) continue;
+        if (errors[key]) next[key] = errors[key];
+        else delete next[key];
+      }
       return next;
     });
   };
@@ -126,6 +146,10 @@ export function ContactPageForm({ reasons, text }) {
     const values = Object.fromEntries(new FormData(e.target).entries());
     delete values.resume;
     values.name = values.name?.trim() ?? '';
+    for (const key of ['email', 'mobile']) {
+      if (typeof values[key] === 'string') values[key] = values[key].trim();
+      if (!values[key]) delete values[key];
+    }
     const errors = validate(values);
     if (isCareerApplicationTopic(values.reason)) Object.assign(errors, validateApplication(values));
     setFieldErrors(errors);
@@ -159,6 +183,7 @@ export function ContactPageForm({ reasons, text }) {
       const failure = describeSubmissionError(err, {
         name: ['name', 'Please enter a valid name without numbers or special characters.'],
         email: ['email', 'Enter a valid email address.'],
+        mobile: ['mobile', 'Enter a valid phone number, including the country code if outside India.'],
         resume: ['resume', 'Please upload a valid PDF, DOC, or DOCX resume (max 2.5 MB).'],
         message: ['message', `Please enter a description of up to ${MESSAGE_MAX_LENGTH} characters.`],
       }, { fallback: 'Something went wrong. Please try again.' });
@@ -188,15 +213,23 @@ export function ContactPageForm({ reasons, text }) {
 
   return (
     <form onSubmit={handleSubmit} onBlur={handleBlur} noValidate>
+      <p className="mb-3 font-sans text-caption text-charcoal/70">
+        Fields marked <span aria-hidden="true" className="font-semibold text-red-600">*</span>
+        <span className="sr-only">with an asterisk</span> are required.
+      </p>
       <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="contact-name" className={label}>{t.nameLabel}</label>
+          <label htmlFor="contact-name" className={label}>
+            {t.nameLabel}
+            <RequiredMark />
+          </label>
           <input
             id="contact-name"
             name="name"
             type="text"
             className={field}
             placeholder={t.namePlaceholder || undefined}
+            aria-required="true"
             aria-invalid={!!fieldErrors.name}
             aria-describedby={fieldErrors.name ? nameErrorId : undefined}
           />
@@ -207,15 +240,20 @@ export function ContactPageForm({ reasons, text }) {
           )}
         </div>
         <div>
-          <label htmlFor="contact-email" className={label}>{t.emailLabel}</label>
+          <label htmlFor="contact-email" className={label}>
+            {t.emailLabel}
+            <RequiredMark />
+          </label>
           <input
             id="contact-email"
             name="email"
             type="email"
             className={field}
             placeholder={t.emailPlaceholder || undefined}
+            autoComplete="email"
+            aria-required={isCareerApplication ? 'true' : undefined}
             aria-invalid={!!fieldErrors.email}
-            aria-describedby={fieldErrors.email ? emailErrorId : undefined}
+            aria-describedby={[fieldErrors.email ? emailErrorId : null, t.contactMethodNote ? contactNoteId : null].filter(Boolean).join(' ') || undefined}
           />
           {fieldErrors.email && (
             <p id={emailErrorId} role="alert" className={errorText}>
@@ -223,12 +261,43 @@ export function ContactPageForm({ reasons, text }) {
             </p>
           )}
         </div>
+        <div>
+          <label htmlFor="contact-mobile" className={label}>
+            {t.phoneLabel}
+            {!isCareerApplication && <RequiredMark />}
+          </label>
+          <input
+            id="contact-mobile"
+            name="mobile"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            className={field}
+            placeholder={t.phonePlaceholder || undefined}
+            aria-invalid={!!fieldErrors.mobile}
+            aria-describedby={[fieldErrors.mobile ? mobileErrorId : null, t.contactMethodNote ? contactNoteId : null].filter(Boolean).join(' ') || undefined}
+          />
+          {fieldErrors.mobile && (
+            <p id={mobileErrorId} role="alert" className={errorText}>
+              {fieldErrors.mobile}
+            </p>
+          )}
+        </div>
+        {t.contactMethodNote && (
+          <p id={contactNoteId} className="font-sans text-caption leading-snug text-charcoal/70 sm:self-center">
+            {isCareerApplication ? 'An email address is required for job applications.' : t.contactMethodNote}
+          </p>
+        )}
       </div>
       <div className="mb-4">
-        <label htmlFor="contact-reason" className={label}>{t.reasonLabel}</label>
+        <label htmlFor="contact-reason" className={label}>
+          {t.reasonLabel}
+          <RequiredMark />
+        </label>
         <select
           id="contact-reason"
           name="reason"
+          aria-required="true"
           className={field}
           value={selectedReason}
           onChange={(e) => setSelectedReason(e.target.value)}
@@ -254,11 +323,15 @@ export function ContactPageForm({ reasons, text }) {
       {isCareerApplication && (
         <div className="mb-4 space-y-4 rounded-xl border border-vyoma-blue/15 bg-sky-tint/40 p-4">
           <div>
-            <label htmlFor="contact-applied-role" className={label}>Job / Position Applying For</label>
+            <label htmlFor="contact-applied-role" className={label}>
+              Job / Position Applying For
+              <RequiredMark />
+            </label>
             <select
               id="contact-applied-role"
               value={selectedRole}
               onChange={(e) => setSelectedRole(e.target.value)}
+              aria-required="true"
               className={field}
             >
               {roleOptions.map((r) => (
@@ -312,6 +385,7 @@ export function ContactPageForm({ reasons, text }) {
             <div>
               <label htmlFor="contact-org" className={label}>
                 {experienceLevel === 'Fresher' ? 'Current Institution (Optional)' : 'Current Organization'}
+                {experienceLevel !== 'Fresher' && <RequiredMark />}
               </label>
               <input
                 id="contact-org"
@@ -320,6 +394,7 @@ export function ContactPageForm({ reasons, text }) {
                 className={field}
                 placeholder={experienceLevel === 'Fresher' ? 'College / University or Fresher' : 'Company / Organization name'}
                 aria-invalid={!!fieldErrors.organization}
+                aria-required={experienceLevel !== 'Fresher' ? 'true' : undefined}
               />
               {fieldErrors.organization && (
                 <p role="alert" className={errorText}>
@@ -371,6 +446,7 @@ export function ContactPageForm({ reasons, text }) {
       <div className="mb-5">
         <label htmlFor="contact-message" className={label}>
           {isCareerApplication ? 'Description / Message' : t.messageLabel}
+          <RequiredMark />
         </label>
         <textarea
           id="contact-message"
@@ -378,6 +454,7 @@ export function ContactPageForm({ reasons, text }) {
           rows={5}
           maxLength={MESSAGE_MAX_LENGTH}
           onChange={(e) => setMessageLength(e.target.value.length)}
+          aria-required="true"
           className={`${field} resize-y`}
           placeholder={isCareerApplication ? 'Share your skills, background, and why you want to join Vyoma...' : t.messagePlaceholder || undefined}
           aria-invalid={!!fieldErrors.message}

@@ -7,6 +7,7 @@ import {
   PUBLIC_FORM_NOTIFICATION_LABEL,
   PUBLIC_FORM_NOTIFICATION_HELP,
 } from '@/lib/publicFormNotification.mjs';
+import { BANK_ACCOUNT_FIELDS, bankDetailFormatError } from '@/lib/bankDetailsFormat.mjs';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SOCIAL_FIELDS = ['linkedin', 'x', 'youtube', 'instagram', 'facebook'];
@@ -15,6 +16,13 @@ const BANK_FIELDS = [
   ['indiaBankName', 'India bank name'],
   ['fcraAccountName', 'FCRA account name'],
   ['fcraBankName', 'FCRA bank name'],
+  ...BANK_ACCOUNT_FIELDS,
+];
+// Shown as two separate groups so the domestic (80G) and FCRA accounts are
+// never mixed up while editing.
+const BANK_FIELD_GROUPS = [
+  ['Indian account (80G)', BANK_FIELDS.filter(([key]) => key.startsWith('india'))],
+  ['FCRA account (foreign / NRI)', BANK_FIELDS.filter(([key]) => key.startsWith('fcra'))],
 ];
 const inputClass = 'w-full box-border rounded-md border border-[var(--border-subtle)] px-2.5 py-2 font-sans text-sm text-charcoal';
 
@@ -44,6 +52,10 @@ export function SettingsForm({ initial, onSave, saving }) {
     const errors = {};
     if (values.financeContactEmail && !EMAIL_RE.test(values.financeContactEmail.trim())) {
       errors.financeContactEmail = 'Must be a valid email.';
+    }
+    for (const [key] of BANK_ACCOUNT_FIELDS) {
+      const err = bankDetailFormatError(key, values.donationBankDetails?.[key]);
+      if (err) errors[`donationBankDetails.${key}`] = err;
     }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -133,18 +145,42 @@ export function SettingsForm({ initial, onSave, saving }) {
       </div>
 
       <div className="rounded-md border border-[var(--border-subtle)] p-4">
-        <h2 className="mb-3 font-sans text-sm font-bold text-charcoal">Donation bank details</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {BANK_FIELDS.map(([key, label]) => (
-            <div key={key}>
-              <label className="mb-1 block font-sans text-xs font-bold text-charcoal/60">{label}</label>
-              <input
-                type="text"
-                value={values.donationBankDetails?.[key] || ''}
-                onChange={(e) => setField(`donationBankDetails.${key}`, e.target.value)}
-                className={inputClass}
-              />
-            </div>
+        <h2 className="mb-1 font-sans text-sm font-bold text-charcoal">Donation bank details</h2>
+        <p className="mb-3 font-sans text-xs leading-normal text-charcoal/70">
+          Shown publicly on the Donate page. Enter only verified, approved details; any field left empty shows as &quot;Provided on request&quot;.
+        </p>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {BANK_FIELD_GROUPS.map(([groupLabel, fields]) => (
+            <fieldset key={groupLabel} className="min-w-0 rounded-md border border-[var(--border-subtle)] p-3">
+              <legend className="px-1 font-sans text-xs font-bold text-charcoal">{groupLabel}</legend>
+              <div className="flex flex-col gap-3">
+                {fields.map(([key, label]) => {
+                  const inputId = `bank-${key}`;
+                  const error = fieldErrors[`donationBankDetails.${key}`];
+                  return (
+                    <div key={key}>
+                      <label htmlFor={inputId} className="mb-1 block font-sans text-xs font-bold text-charcoal/60">
+                        {label}
+                      </label>
+                      <input
+                        id={inputId}
+                        type="text"
+                        value={values.donationBankDetails?.[key] || ''}
+                        onChange={(e) => setField(`donationBankDetails.${key}`, e.target.value)}
+                        aria-invalid={error ? 'true' : undefined}
+                        aria-describedby={error ? `${inputId}-error` : undefined}
+                        className={inputClass}
+                      />
+                      {error && (
+                        <p id={`${inputId}-error`} className="mt-1 font-sans text-xs text-red-600">
+                          {error}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </fieldset>
           ))}
         </div>
       </div>

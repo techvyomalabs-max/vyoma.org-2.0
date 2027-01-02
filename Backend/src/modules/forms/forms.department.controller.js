@@ -32,7 +32,7 @@ import { parseSearchTerm, buildSearchClause } from '../../utils/searchQuery.js';
 
 // Fields a department search may match -- never the message body, notes,
 // consent or source data.
-export const FORM_SEARCH_FIELDS = Object.freeze(['values.name', 'values.email', 'values.subject', 'values.organization']);
+export const FORM_SEARCH_FIELDS = Object.freeze(['values.name', 'values.email', 'values.mobile', 'values.subject', 'values.organization']);
 
 const DEPARTMENT_PERMISSION = Object.freeze({ read: 'read', update: 'update' });
 const CORE_PERMISSION = Object.freeze({ read: 'forms:read', update: 'forms:write' });

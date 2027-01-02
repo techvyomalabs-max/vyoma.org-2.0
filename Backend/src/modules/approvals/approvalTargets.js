@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { SiteSettingsModel } from '../settings/setting.model.js';
+import { BANK_ACCOUNT_KEYS, BANK_DETAIL_KEYS, normalizeBankDetail } from '../settings/bankDetails.js';
 import { ensureSiteSettings, findSiteSettings, siteSettingsTargetFilter } from '../settings/siteSettingsStore.js';
 import { ContentModel } from '../content/content.model.js';
 import { sanitizeLegalBody } from '../content/sanitizeLegalBody.js';
@@ -48,7 +49,7 @@ import {
 // slug, payment configuration and image are never proposable.
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const BANK_KEYS = Object.freeze(['indiaAccountName', 'indiaBankName', 'fcraAccountName', 'fcraBankName']);
+const BANK_KEYS = BANK_DETAIL_KEYS;
 const MAX_PROPOSAL_BYTES = 250 * 1024;
 
 export const APPROVAL_TARGETS = Object.freeze({
@@ -135,6 +136,12 @@ export function validateProposal(targetKey, proposed) {
       if (!keys.length || keys.some((k) => !BANK_KEYS.includes(k))) return fail(`allowed fields: ${BANK_KEYS.join(', ')}`);
       const value = {};
       for (const key of keys) {
+        if (BANK_ACCOUNT_KEYS.includes(key)) {
+          const result = normalizeBankDetail(key, proposed[key]);
+          if (!result.ok) return fail(result.error);
+          value[key] = result.value;
+          continue;
+        }
         const v = typeof proposed[key] === 'string' ? proposed[key].trim() : proposed[key];
         if (!optionalText(v, 200) || v === '') return fail('each bank detail must be text of up to 200 characters, or null');
         value[key] = v;

@@ -8,7 +8,19 @@
 
 import { hasPermission } from './adminAccess.js';
 
-const BANK_KEYS = Object.freeze(['indiaAccountName', 'indiaBankName', 'fcraAccountName', 'fcraBankName']);
+const BANK_KEYS = Object.freeze([
+  'indiaAccountName',
+  'indiaBankName',
+  'indiaAccountNumber',
+  'indiaBranch',
+  'indiaIfsc',
+  'fcraAccountName',
+  'fcraBankName',
+  'fcraAccountNumber',
+  'fcraBranch',
+  'fcraIfsc',
+  'fcraSwift',
+]);
 
 export const APPROVAL_TARGETS = Object.freeze([
   { key: 'finance.donation-bank-details', department: 'finance', permission: 'settings:finance:change-request', label: 'Donation bank details', kind: 'settings', field: 'donationBankDetails' },

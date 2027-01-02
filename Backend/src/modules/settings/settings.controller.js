@@ -3,10 +3,11 @@ import { ensureSiteSettings, findSiteSettings, updateSiteSettings } from './site
 import { sendSuccess, ApiError } from '../../utils/apiResponse.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { isValidSocialLink, publicSocialLinks } from './socialLinks.js';
+import { BANK_ACCOUNT_KEYS, BANK_DETAIL_KEYS, normalizeBankDetail } from './bankDetails.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const ALLOWED_SOCIAL_KEYS = ['linkedin', 'x', 'youtube', 'instagram', 'facebook'];
-const ALLOWED_BANK_KEYS = ['indiaAccountName', 'indiaBankName', 'fcraAccountName', 'fcraBankName'];
+const ALLOWED_BANK_KEYS = BANK_DETAIL_KEYS;
 
 function actorOf(req) {
   return { _id: req.user.id, email: req.user.email };
@@ -88,8 +89,18 @@ export async function updateSettings(req, res, next) {
     }
     if (body.donationBankDetails !== undefined) {
       assertAllowedKeys(body.donationBankDetails, ALLOWED_BANK_KEYS, 'donationBankDetails');
+      const bankErrors = {};
       for (const [key, value] of Object.entries(body.donationBankDetails)) {
-        update[`donationBankDetails.${key}`] = value;
+        if (!BANK_ACCOUNT_KEYS.includes(key)) {
+          update[`donationBankDetails.${key}`] = value;
+          continue;
+        }
+        const result = normalizeBankDetail(key, value);
+        if (result.ok) update[`donationBankDetails.${key}`] = result.value;
+        else bankErrors[key] = result.error;
+      }
+      if (Object.keys(bankErrors).length) {
+        throw new ApiError(422, 'VALIDATION_ERROR', 'Some bank details are not in a valid format.', bankErrors);
       }
     }
     if (body.financeContactEmail !== undefined) {

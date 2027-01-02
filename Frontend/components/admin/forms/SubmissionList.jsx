@@ -57,7 +57,7 @@ export function SubmissionList({ items }) {
               <Link href={`/admin/forms/${s._id}`} className="min-w-0 flex-1 font-sans text-sm text-charcoal">
                 <div className="font-bold text-vyoma-blue">{subjectLabel(s)}</div>
                 <div className="text-xs text-charcoal/70">
-                  {s.formKey} — {s.values?.name || '(no name)'} · {s.values?.email || '(no email)'}
+                  {s.formKey} — {s.values?.name || '(no name)'} · {s.values?.email || s.values?.mobile || '(no email)'}
                 </div>
                 {(v.appliedRole || v.experienceLevel || v.organization || hasResume) && (
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">

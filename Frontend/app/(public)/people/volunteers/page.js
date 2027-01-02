@@ -6,7 +6,7 @@ import { VolunteerPhotoShowcase } from '@/components/sections/joinUs/VolunteerPh
 import { ExpandableText } from '@/components/common/ExpandableText';
 import { Button } from '@/components/common/Button';
 import { ImagePlaceholder } from '@/components/common/ImagePlaceholder';
-import { SmartImage } from '@/components/common/SmartImage';
+import { FeaturedVolunteerPhoto } from '@/components/sections/joinUs/FeaturedVolunteerPhoto';
 import { pageMetadata } from '@/lib/seo';
 import { toActiveContentArray } from '@/lib/contentArrays';
 import { labelled, resolveVolunteerHighlights, resolveVolunteerText, smGridCols } from '@/lib/joinUsPageText.mjs';
@@ -375,7 +375,10 @@ export default async function VolunteerPage() {
           )}
           {text.featuredHeading && <h2 className="mb-8 text-center font-sans text-h2 font-bold text-vyoma-blue">{text.featuredHeading}</h2>}
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {/* One card per row below lg (tablets, incl. iPad 768/820), where two
+              side-by-side cards left the text column too narrow; the photo
+              frame is a 4:3 box when stacked (< sm) and 165x210 beside the text. */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {VOLUNTEER_FEATURED.map((v) => {
               const paragraphs = String(v.note || '')
                 .split(/\n\s*\n/)
@@ -391,22 +394,10 @@ export default async function VolunteerPage() {
                     className="h-1 w-full bg-gradient-to-r from-vyoma-blue via-teal to-amber-gold opacity-80 transition-opacity group-hover:opacity-100"
                   />
                   <div className="flex flex-1 flex-col items-stretch sm:flex-row sm:items-start sm:gap-5 sm:p-5">
-                    <div className="h-[220px] w-full flex-shrink-0 overflow-hidden bg-white p-2 sm:h-[210px] sm:w-[165px] sm:rounded-xl sm:border sm:border-vyoma-blue/12 sm:bg-sky-tint/25 sm:p-1.5 sm:shadow-2xs">
+                    <div className="aspect-[4/3] w-full flex-shrink-0 overflow-hidden bg-white p-2 sm:aspect-auto sm:h-[210px] sm:w-[165px] sm:rounded-xl sm:border sm:border-vyoma-blue/12 sm:bg-sky-tint/25 sm:p-1.5 sm:shadow-2xs">
                       <div className="h-full w-full overflow-hidden rounded-lg bg-white">
-                        {v.name === 'Smt. Bhuvaneshwari Subramanian' && v.image?.url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={v.image.url}
-                            alt={v.image?.alt || v.name}
-                            className="h-full w-full object-cover object-top"
-                          />
-                        ) : v.image?.url ? (
-                          <SmartImage
-                            src={v.image.url}
-                            alt={v.image?.alt || v.name}
-                            fit="flat"
-                            backdropColor="#FFFFFF"
-                          />
+                        {v.image?.url ? (
+                          <FeaturedVolunteerPhoto src={v.image.url} alt={v.image?.alt || v.name} />
                         ) : (
                           <ImagePlaceholder src={v.image?.url} alt={v.image?.alt || v.name} shape="rounded-xl" caption="Photo" />
                         )}

@@ -36,6 +36,10 @@ export function StatsForm({ value, onChange, data, onSectionChange }) {
               Shown in small text on the right side above &quot;Read full impact report&quot;. Edit the metrics below and
               update this label monthly, then click <strong>Save draft</strong> or <strong>Publish</strong>.
             </p>
+            <p className="mt-1 font-sans text-xs text-charcoal/70">
+              &quot;Transformed Individuals&quot; is updated automatically from Sanskrit From Home. The value entered
+              here is shown only if that site cannot be reached.
+            </p>
           </div>
           {previewLabel && (
             <span className="rounded-full border border-vyoma-blue/15 bg-white px-3 py-1 font-sans text-xs font-medium text-charcoal/80">

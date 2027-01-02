@@ -67,7 +67,7 @@ test('public Impact page reads all three subtitles from the CMS and renders none
 test('admin Impact editor: subtitle field on the three metric tabs, validated on save and publish', () => {
   const admin = read('../app/admin/content/impact/page.js');
   assert.ok(admin.includes("Form: ReachAtScaleForm") && admin.includes("Form: WhatWeDedicateForm") && admin.includes("Form: WhatWeBuiltForm"));
-  assert.ok(admin.includes("metricsWithSubtitle('IMPACT')") && admin.includes('<SectionSubtitleField section="INPUT"') && admin.includes("metricsWithSubtitle('OUTPUT')"));
+  assert.ok(admin.includes("metricsWithSubtitle('IMPACT', 'Transformed Individuals')") && admin.includes('<SectionSubtitleField section="INPUT"') && admin.includes("metricsWithSubtitle('OUTPUT', 'Courses')"));
   assert.ok(admin.includes('validate={validateImpactPage}') && /validateSectionSubtitles\(data\) \|\| validateImpactOverview\(data, baseline\)/.test(admin));
   const field = read('../components/admin/cms/impact/SectionSubtitleField.jsx');
   assert.ok(field.includes("onSectionChange('SECTION_SUBTITLES'"));

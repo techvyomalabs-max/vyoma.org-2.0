@@ -13,10 +13,17 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
-test('formatStatsUpdatedLabel prefixes "Updated on" cleanly without double-prefixing', () => {
-  assert.equal(formatStatsUpdatedLabel(undefined), `Updated on ${DEFAULT_STATS_UPDATED_ON}`);
-  assert.equal(formatStatsUpdatedLabel('January 2027'), 'Updated on January 2027');
+test('formatStatsUpdatedLabel: "Updated in" for a month and year, "Updated on" for a specific date, never double-prefixed', () => {
+  assert.equal(formatStatsUpdatedLabel(undefined), `Updated in ${DEFAULT_STATS_UPDATED_ON}`);
+  assert.equal(formatStatsUpdatedLabel(undefined), 'Updated in December 2026');
+  assert.equal(formatStatsUpdatedLabel('January 2027'), 'Updated in January 2027');
+  assert.equal(formatStatsUpdatedLabel('Dec 2026'), 'Updated in Dec 2026');
+  assert.equal(formatStatsUpdatedLabel('2027'), 'Updated in 2027');
+  assert.equal(formatStatsUpdatedLabel('Q4 2026'), 'Updated in Q4 2026');
   assert.equal(formatStatsUpdatedLabel('31 Dec 2026'), 'Updated on 31 Dec 2026');
+  assert.equal(formatStatsUpdatedLabel('1 January 2027'), 'Updated on 1 January 2027');
+  assert.equal(formatStatsUpdatedLabel('Dec 31, 2026'), 'Updated on Dec 31, 2026');
+  assert.equal(formatStatsUpdatedLabel('2026-12-31'), 'Updated on 2026-12-31');
   assert.equal(formatStatsUpdatedLabel('Updated on Feb 2027'), 'Updated on Feb 2027');
   assert.equal(formatStatsUpdatedLabel('updated Jan 2027'), 'updated Jan 2027');
   assert.equal(formatStatsUpdatedLabel('   '), null);

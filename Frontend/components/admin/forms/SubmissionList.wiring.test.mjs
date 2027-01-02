@@ -28,10 +28,12 @@ test('the subject is rendered prominently (bold, primary color, its own headline
   assert.ok(subjectIndex < formKeyLineIndex, 'subject must render before (above) the formKey/name/email line');
 });
 
-test('formKey, name, email, status and date are all still rendered, unchanged', () => {
+// BUG-06: a Contact-page message may carry a phone number instead of an
+// email, so the row falls back to the phone before "(no email)".
+test('formKey, name, email (or phone when there is no email), status and date are all still rendered', () => {
   assert.match(source, /\{s\.formKey\}/);
   assert.match(source, /\{s\.values\?\.name \|\| '\(no name\)'\}/);
-  assert.match(source, /\{s\.values\?\.email \|\| '\(no email\)'\}/);
+  assert.match(source, /\{s\.values\?\.email \|\| s\.values\?\.mobile \|\| '\(no email\)'\}/);
   assert.match(source, /\{s\.status\}/);
   assert.match(source, /new Date\(s\.submittedAt\)\.toLocaleDateString\(\)/);
 });

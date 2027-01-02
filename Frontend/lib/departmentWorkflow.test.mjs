@@ -58,7 +58,20 @@ test('approval targets follow the effective change-request permissions of the ow
 
 test('initial proposals start from the readable current value, or an empty value of the right shape', () => {
   const bank = targetByKey('finance.donation-bank-details');
-  assert.deepEqual(initialProposal(bank, { indiaBankName: 'X', other: 'ignored' }), { indiaAccountName: '', indiaBankName: 'X', fcraAccountName: '', fcraBankName: '' });
+  // BUG-05: the Finance proposal also offers the optional account details.
+  assert.deepEqual(initialProposal(bank, { indiaBankName: 'X', indiaIfsc: 'ABCD0123456', other: 'ignored' }), {
+    indiaAccountName: '',
+    indiaBankName: 'X',
+    indiaAccountNumber: '',
+    indiaBranch: '',
+    indiaIfsc: 'ABCD0123456',
+    fcraAccountName: '',
+    fcraBankName: '',
+    fcraAccountNumber: '',
+    fcraBranch: '',
+    fcraIfsc: '',
+    fcraSwift: '',
+  });
   assert.equal(initialProposal(targetByKey('finance.finance-contact-email'), undefined), '');
   assert.deepEqual(initialProposal(targetByKey('hr.privacy-policy'), { BODY: '<p>x</p>' }), { TITLE: '', BODY: '<p>x</p>', EFFECTIVE_DATE: '' });
 });

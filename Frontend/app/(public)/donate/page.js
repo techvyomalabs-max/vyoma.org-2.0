@@ -6,6 +6,7 @@ import { Button } from '@/components/common/Button';
 import { QuickDonate } from '@/components/sections/donate/QuickDonate';
 import { SchemesGrid } from '@/components/sections/donate/SchemesGrid';
 import { pageMetadata } from '@/lib/seo';
+import { bankAccountRows } from '@/lib/bankDetailsFormat.mjs';
 
 // Task 7S.1: the scheme grid below comes from getDonationSchemes() (active
 // schemes only) — without this, the page would be statically cached at
@@ -227,10 +228,12 @@ export default async function DonatePage({ searchParams }) {
                     <dt className="text-charcoal/65">Bank</dt>
                     <dd className="break-words text-right font-medium text-vyoma-blue-deep">{bank.indiaBankName || 'Provided on request'}</dd>
                   </div>
-                  <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
-                    <dt className="text-charcoal/65">Branch &amp; IFSC</dt>
-                    <dd className="text-right font-medium text-charcoal/85">Provided on request</dd>
-                  </div>
+                  {bankAccountRows(bank, 'india').map((row, idx, rows) => (
+                    <div key={row.label} className={`flex flex-wrap justify-between gap-x-3 gap-y-1${idx < rows.length - 1 ? ' border-b border-vyoma-blue/10 pb-1' : ''}`}>
+                      <dt className="text-charcoal/65">{row.label}</dt>
+                      <dd className={`break-words text-right font-medium ${row.value ? 'text-vyoma-blue-deep' : 'text-charcoal/85'}`}>{row.value || 'Provided on request'}</dd>
+                    </div>
+                  ))}
                 </dl>
               </div>
 
@@ -252,10 +255,12 @@ export default async function DonatePage({ searchParams }) {
                     <dt className="text-charcoal/65">Bank</dt>
                     <dd className="break-words text-right font-medium text-vyoma-blue-deep">{bank.fcraBankName || 'Provided on request'}</dd>
                   </div>
-                  <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
-                    <dt className="text-charcoal/65">Branch &amp; SWIFT</dt>
-                    <dd className="text-right font-medium text-charcoal/85">Provided on request</dd>
-                  </div>
+                  {bankAccountRows(bank, 'fcra').map((row, idx, rows) => (
+                    <div key={row.label} className={`flex flex-wrap justify-between gap-x-3 gap-y-1${idx < rows.length - 1 ? ' border-b border-teal/10 pb-1' : ''}`}>
+                      <dt className="text-charcoal/65">{row.label}</dt>
+                      <dd className={`break-words text-right font-medium ${row.value ? 'text-vyoma-blue-deep' : 'text-charcoal/85'}`}>{row.value || 'Provided on request'}</dd>
+                    </div>
+                  ))}
                 </dl>
               </div>
             </div>

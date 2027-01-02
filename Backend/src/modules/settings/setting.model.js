@@ -29,6 +29,15 @@ const siteSettingsSchema = new mongoose.Schema(
       indiaBankName: { type: String, default: null },
       fcraAccountName: { type: String, default: null },
       fcraBankName: { type: String, default: null },
+      // Optional account details (bankDetails.js validates their formats).
+      // Unset -> "Provided on request" on the Donate page.
+      indiaAccountNumber: { type: String, default: null },
+      indiaBranch: { type: String, default: null },
+      indiaIfsc: { type: String, default: null },
+      fcraAccountNumber: { type: String, default: null },
+      fcraBranch: { type: String, default: null },
+      fcraIfsc: { type: String, default: null },
+      fcraSwift: { type: String, default: null },
     },
     // Phase D decision: kept deliberately separate from contactInboxEmail —
     // a different operational purpose (bank-transfer/receipt confirmations
